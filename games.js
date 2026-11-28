@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "72";
+window.GAMES_VERSION = "73";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -622,5 +622,14 @@ window.GAMES = [
     emoji: "🚧",
     color: "#2b2013",
     accent: "#ffcf3a"
+  },
+  {
+    id: "blow-dart-forest",
+    title: "BLOW DART KING 森の雷狩り",
+    description: "飛び出す動物を雷の吹き矢で仕留めろ！息をためて離して発射、ためきると電撃の矢が獲物に連鎖。朝→夕→夜の90秒、最後に森のヌシが現れる。",
+    path: "games/blow-dart-forest/index.html",
+    emoji: "⚡",
+    color: "#1f4a2a",
+    accent: "#ffe14d"
   }
 ];
