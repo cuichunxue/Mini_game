@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "73";
+window.GAMES_VERSION = "74";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -631,5 +631,14 @@ window.GAMES = [
     emoji: "⚡",
     color: "#1f4a2a",
     accent: "#ffe14d"
+  },
+  {
+    id: "hyaku-legs-king",
+    title: "100 LEGS KING 百足暴走王",
+    description: "100人の足首を紐でつないだ紅組を操り、白組AIより先に100mを走り切れ！左右の足をリズムよく交互に出す、一歩間違えば全員大暴走の3Dレース。",
+    path: "games/hyaku-legs-king/index.html",
+    emoji: "🦶",
+    color: "#7a1020",
+    accent: "#ffd23f"
   }
 ];
