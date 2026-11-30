@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>縄跳び王 JUMP ROPE KING</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜の体育館からの実況中継。熱く、ちょっと馬鹿馬鹿しく
+   IDEA: スポーツ中継の画面 — スコアバグ、技テロップ、段階バナー
+   PICTURE: 3Dアリーナ中央で跳ぶ選手と、残像になって光る縄
+   COLOUR/TYPE: 夜の体育館 #120b0a・競技レッド #e8173a・金 #ffc83d / Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 全画面3D、四隅にスコアバグ、中央に技テロップ、下に跳躍パワー */
+:root{--bg:#120b0a;--ink:#fff7ee;--red:#e8173a;--gold:#ffc83d;--glass:rgba(18,11,10,.72);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.dela{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.hud.on{opacity:1}
+.bug{position:absolute;top:calc(env(safe-area-inset-top) + 12px);background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:10px;padding:6px 12px 8px;border-top:3px solid var(--red)}
+.bug .l{font-size:12px;font-weight:700;opacity:.75}
+.bug .n{font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+#scoreBug{left:14px}
+#comboLine{font-size:13px;font-weight:700;color:var(--gold);min-height:19px}
+#timeBug{right:14px;text-align:right}
+#stagePill{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 84px);background:var(--red);color:#fff;font-weight:900;font-size:13px;padding:5px 14px;border-radius:99px;white-space:nowrap;box-shadow:0 4px 18px rgba(232,23,58,.45)}
+#speed{position:absolute;right:16px;top:42%;width:16px;height:170px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+#speedFill{position:absolute;left:0;right:0;bottom:0;height:10%;background:linear-gradient(#fff,var(--gold) 40%,var(--red));border-radius:9px;transition:height .15s}
+#speedLbl{position:absolute;right:8px;top:calc(42% + 178px);text-align:center;font-size:12px;font-weight:700;width:60px;margin-right:-22px}
+#speedLbl b{display:block;font-size:20px;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-variant-numeric:tabular-nums}
+#pop{position:absolute;left:0;right:0;top:27%;text-align:center;padding:0 12px}
+#judge{font-weight:900;font-size:20px;letter-spacing:.04em;min-height:30px}
+#judge.perfect{color:var(--gold);text-shadow:0 0 18px rgba(255,200,61,.8)}
+#judge.good{color:#fff}
+#judge.early{color:#ff9aa9}
+#popMain{font-size:clamp(34px,11vw,76px);line-height:1.05;color:#fff;text-shadow:0 4px 0 var(--red),0 0 30px rgba(232,23,58,.7);text-wrap:balance}
+#popSub{font-size:18px;font-weight:900;color:var(--gold);min-height:27px}
+.bump{animation:bump .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{0%{transform:scale(.4);opacity:0}40%{opacity:1}100%{transform:scale(1)}}
+#power{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 30px);width:min(64vw,300px);height:14px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden;opacity:0;transition:opacity .2s}
+#power.on{opacity:1}
+#powerZone{position:absolute;top:0;bottom:0;right:0;width:0;background:repeating-linear-gradient(45deg,rgba(232,23,58,.75) 0 6px,rgba(232,23,58,.4) 6px 12px)}
+#powerFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:8px}
+#powerLbl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 48px);text-align:center;font-size:12px;font-weight:700;opacity:0;transition:opacity .2s}
+#powerLbl.on{opacity:.85}
+#hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 64px);text-align:center;font-weight:700;font-size:14px;text-shadow:0 2px 8px #000;transition:opacity .6s}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(80px,26vw,180px);color:#fff;text-shadow:0 6px 0 var(--red)}
+#banner{position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;background:var(--red);padding:14px 16px 16px;opacity:0;clip-path:inset(0 100% 0 0)}
+#banner.show{animation:ban 2.4s ease forwards}
+@keyframes ban{0%{opacity:1;clip-path:inset(0 100% 0 0)}14%{clip-path:inset(0 0 0 0)}82%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 100%)}}
+#banner .t{font-size:clamp(26px,7vw,44px);line-height:1.1;color:#fff}
+#banner .s{font-weight:900;color:#ffe1e6;font-size:15px;margin-top:4px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:fl .5s ease}
+@keyframes fl{0%{opacity:.7}100%{opacity:0}}
+#failCap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 90px);text-align:center;padding:0 16px;opacity:0;transition:opacity .3s}
+#failCap.on{opacity:1}
+#failCap .t{display:inline-block;background:#fff;color:var(--bg);font-size:clamp(22px,6.5vw,38px);padding:6px 16px 8px;transform:skew(-6deg);box-shadow:6px 6px 0 var(--red)}
+#failCap .s{font-weight:900;font-size:16px;margin-top:12px;text-shadow:0 2px 8px #000}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 60%,rgba(18,11,10,.25),rgba(18,11,10,.88) 75%);overflow-y:auto;touch-action:pan-y}
+.panel[hidden]{display:none}
+.card{width:min(440px,100%);text-align:center}
+.logo{font-size:clamp(52px,17vw,92px);line-height:1;color:#fff;text-shadow:0 5px 0 var(--red),0 0 40px rgba(232,23,58,.55);margin:0}
+.en{font-family:"Dela Gothic One",sans-serif;letter-spacing:.12em;color:var(--gold);font-size:15px;margin:10px 0 4px}
+.tag{font-weight:900;font-size:17px;margin:0 0 18px}
+.stages{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;font-weight:700}
+.stages span{background:rgba(255,255,255,.1);border-radius:99px;padding:4px 10px}
+.stages i{font-style:normal;color:var(--red)}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;background:var(--glass);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:14px}
+.ctl dt{font-weight:900;color:var(--gold);white-space:nowrap}
+.ctl dd{margin:0}
+.btn{appearance:none;border:0;border-radius:14px;background:var(--red);color:#fff;font:400 22px "Dela Gothic One",sans-serif;height:58px;width:100%;cursor:pointer;box-shadow:0 6px 0 #8e0b22;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8e0b22}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font:900 16px "Zen Kaku Gothic New",sans-serif;height:48px;margin-top:10px}
+.best{font-size:13px;opacity:.8;margin-top:12px;min-height:20px}
+.rtitle{font-size:clamp(26px,8vw,40px);line-height:1.1;margin:0 0 4px;color:#fff;text-wrap:balance}
+.rsub{font-weight:700;opacity:.85;margin:0 0 14px;font-size:15px}
+.total{font-size:clamp(44px,14vw,68px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.totl{font-size:13px;font-weight:700;opacity:.75;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--glass);border-radius:10px;padding:8px 10px;text-align:left}
+.stat .l{font-size:12px;font-weight:700;opacity:.75}
+.stat .v{font-size:22px;font-family:"Dela Gothic One",sans-serif;white-space:nowrap}
+.stat .nb{color:var(--gold);font-size:11px;font-weight:900;margin-left:4px;font-family:"Zen Kaku Gothic New"}
+.rank{background:var(--glass);border-radius:12px;padding:10px 14px;margin-bottom:16px;text-align:left}
+.rank h3{margin:0 0 6px;font-size:14px}
+.rank ol{margin:0;padding-left:1.6em;font-size:14px;font-variant-numeric:tabular-nums}
+.rank li{display:flex;justify-content:space-between;gap:8px}
+.rank li.me{color:var(--gold);font-weight:900}
+.rank small{display:block;opacity:.6;font-size:12px;margin-top:6px}
+#nogl{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg);z-index:20}
+#nogl[hidden]{display:none}
+.panel{z-index:10}
+/* portal: keep the main buttons reachable on short phones */
+#title .card,#result .card{max-height:100%;overflow:auto}
+#startBtn,#againBtn{position:sticky;bottom:-4px;z-index:3;box-shadow:0 -12px 14px rgba(20,12,12,.9),0 6px 0 #8e0b22}
+@media (max-height:520px){
+  .panel{padding:6px 14px}#title .card,#result .card{max-width:640px}
+  .logo{font-size:34px!important;line-height:1!important}.en{font-size:11px!important}.tag{font-size:12px!important;margin:2px 0 4px!important}.stages{margin:2px 0 6px!important;font-size:11px!important}
+  .ctl{font-size:11.5px!important;line-height:1.35!important;margin:4px 0 6px!important}.btn{height:42px;font-size:18px}.btn.ghost{height:36px;font-size:14px;margin-top:6px}.best{font-size:11px}
+  .rtitle{font-size:24px!important}.rsub{font-size:12px!important;margin:2px 0!important}.total{font-size:38px!important}.totl{font-size:11px!important}.stat{padding:4px 8px}.stat .v{font-size:16px}.stats{margin-bottom:6px}
+  .rank{display:none}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.bump,#banner.show,#flash.go{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud" id="hud">
+  <div class="bug" id="scoreBug"><div class="l">得点</div><div class="n dela" id="score">0</div><div id="comboLine"></div></div>
+  <div class="bug" id="timeBug"><div class="l">残り</div><div class="n dela" id="time">1:30</div></div>
+  <div id="stagePill">段階① 普通の縄跳び</div>
+  <div id="speed"><div id="speedFill"></div></div>
+  <div id="speedLbl"><b id="speedNum">1.5</b>回転/秒</div>
+  <div id="pop"><div id="judge"></div><div id="popMain" class="dela"></div><div id="popSub"></div></div>
+  <div id="powerLbl">跳躍パワー</div>
+  <div id="power"><div id="powerZone"></div><div id="powerFill"></div></div>
+  <div id="hint">縄が足元に来る直前にタップ！</div>
+  <div id="count" class="dela"></div>
+  <div id="banner"><div class="t dela" id="banT"></div><div class="s" id="banS"></div></div>
+  <div id="failCap"><div class="t dela" id="failT"></div><div class="s" id="failS"></div></div>
+</div>
+<div id="flash"></div>
+
+<div class="panel" id="title">
+  <div class="card">
+    <h1 class="logo dela">縄跳び王</h1>
+    <div class="en">JUMP ROPE KING</div>
+    <p class="tag">跳べ！加速しろ！人間の限界を超えろ！</p>
+    <div class="stages"><span>① 普通</span><i>▶</i><span>② 超高速</span><i>▶</i><span>③ 超人</span></div>
+    <dl class="ctl">
+      <dt>タップ</dt><dd>ジャンプ（縄が足元に来る直前が完璧）</dd>
+      <dt>長押し</dt><dd>高くジャンプ → 多重跳び</dd>
+      <dt>空中スワイプ</dt><dd>↑宙返り　←→交差跳び　↓空中回転</dd>
+      <dt>PC</dt><dd>Space＝跳ぶ／長押し、矢印キー＝技</dd>
+    </dl>
+    <button class="btn" id="startBtn">スタート</button>
+    <div class="best" id="bestLine"></div>
+  </div>
+</div>
+
+<div class="panel" id="result" hidden>
+  <div class="card">
+    <h2 class="rtitle dela" id="rTitle"></h2>
+    <p class="rsub" id="rSub"></p>
+    <div class="total dela" id="rTotal">0</div>
+    <div class="totl">総合得点</div>
+    <div class="stats" id="rStats"></div>
+    <div class="rank"><h3>ランキング（総合得点）</h3><ol id="rRank"></ol><small>この端末に保存された記録です</small></div>
+    <button class="btn" id="againBtn">もう一度跳ぶ</button>
+    <button class="btn ghost" id="copyBtn">記録をコピー</button>
+  </div>
+</div>
+
+<div id="nogl" hidden><div><h2 class="dela">縄跳び王</h2><p>3D表示を読み込めませんでした。通信状態を確認して再読み込みしてください。</p></div></div>
+
+<script src="../shared/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('nogl').hidden=false;$('title').hidden=true;}else{
+const TAU=Math.PI*2,G=22,CEIL=11.5,V0=5.2,GAME_LEN=90,ROPE_R=1.0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas=$('c');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}catch(e){$('nogl').hidden=false;$('title').hidden=true;throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0807);scene.fog=new THREE.Fog(0x0d0807,16,38);
+const camera=new THREE.PerspectiveCamera(45,1,.1,90);
+const M=(c,r=.6,m=0,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||0});
+
+/* ---------- arena ---------- */
+scene.add(new THREE.HemisphereLight(0xffe6d0,0x2a1410,.55));
+const spot=new THREE.SpotLight(0xfff1dd,2.4,40,.5,.45,1);spot.position.set(2.5,12,6);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.camera.near=4;spot.shadow.camera.far=30;scene.add(spot,spot.target);
+const rim=new THREE.PointLight(0xff2a4a,1.8,14,2);rim.position.set(-2.5,2.6,-2.5);scene.add(rim);
+const fillL=new THREE.DirectionalLight(0xbfd4ff,.35);fillL.position.set(-4,3,6);scene.add(fillL);
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
+const woodTex=canvasTex(1024,1024,(g,w)=>{for(let i=0;i<16;i++){const hu=26+Math.random()*7,l=46+Math.random()*10;g.fillStyle=`hsl(${hu},55%,${l}%)`;g.fillRect(0,i*64,w,64);for(let k=0;k<34;k++){g.strokeStyle=`hsla(${hu},50%,${l-14}%,.22)`;g.beginPath();const y=i*64+Math.random()*64;g.moveTo(0,y);g.bezierCurveTo(300,y+5,700,y-5,w,y+2);g.stroke();}g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,i*64,w,2);g.fillRect(Math.random()*w,i*64,2,64);}
+  g.strokeStyle='#e8173a';g.lineWidth=14;g.beginPath();g.arc(512,512,300,0,TAU);g.stroke();g.lineWidth=6;g.beginPath();g.arc(512,512,110,0,TAU);g.stroke();g.fillStyle='rgba(232,23,58,.18)';g.beginPath();g.arc(512,512,110,0,TAU);g.fill();});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({map:woodTex,roughness:.45,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(70,70),M(0x24120e,.9));outer.rotation.x=-Math.PI/2;outer.position.y=-.01;outer.receiveShadow=true;scene.add(outer);
+const seatM=M(0x5a0f1c,.8),seatM2=M(0x3d0a13,.8);
+for(let r=0;r<6;r++){const h=(r+1)*.55,b=new THREE.Mesh(new THREE.BoxGeometry(26,h,1),r%2?seatM:seatM2);b.position.set(0,h/2,-7.2-r);b.receiveShadow=true;scene.add(b);}
+for(const sx of[-1,1])for(let r=0;r<5;r++){const h=(r+1)*.55,b=new THREE.Mesh(new THREE.BoxGeometry(1,h,11),r%2?seatM:seatM2);b.position.set(sx*(8.2+r),h/2,-.5);scene.add(b);}
+const bannerTex=canvasTex(2048,512,()=>{});
+function drawBanner(){const c=bannerTex.image,g=c.getContext('2d');g.fillStyle='#8e0b22';g.fillRect(0,0,2048,512);g.fillStyle='#e8173a';g.fillRect(0,40,2048,432);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='220px "Dela Gothic One", sans-serif';g.fillText('縄跳び王',1024,230);g.fillStyle='#ffc83d';g.font='70px "Dela Gothic One", sans-serif';g.fillText('J U M P   R O P E   K I N G',1024,400);bannerTex.needsUpdate=true;}
+drawBanner();
+const banner=new THREE.Mesh(new THREE.PlaneGeometry(16,4),new THREE.MeshBasicMaterial({map:bannerTex,color:0xbbbbbb}));banner.position.set(0,7.6,-13);scene.add(banner);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,16),M(0x1a0c0a,.95));wall.position.set(0,8,-13.2);scene.add(wall);
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),M(0x2a2420,.9));ceil.rotation.x=Math.PI/2;ceil.position.y=CEIL;scene.add(ceil);
+const lampG=new THREE.BoxGeometry(1.6,.08,.5),lampM=new THREE.MeshBasicMaterial({color:0xfff4dd});
+for(let x=-3;x<=3;x++)for(let z=-3;z<=2;z++){const l=new THREE.Mesh(lampG,lampM);l.position.set(x*2.6,CEIL-.05,z*2.6);scene.add(l);}
+const beamM=M(0x3a322c,.7);for(let z=-4;z<=3;z++){const bm=new THREE.Mesh(new THREE.BoxGeometry(40,.4,.25),beamM);bm.position.set(0,CEIL-.3,z*2.6+1.3);scene.add(bm);}
+const crackTex=canvasTex(512,512,(g)=>{const gr=g.createRadialGradient(256,256,10,256,256,250);gr.addColorStop(0,'rgba(10,5,4,1)');gr.addColorStop(.35,'rgba(20,10,6,.9)');gr.addColorStop(1,'rgba(20,10,6,0)');g.fillStyle=gr;g.fillRect(0,0,512,512);g.strokeStyle='rgba(8,4,3,.95)';for(let i=0;i<16;i++){g.lineWidth=2+Math.random()*5;g.beginPath();let x=256,y=256,a=Math.random()*TAU;g.moveTo(x,y);for(let k=0;k<6;k++){a+=(Math.random()-.5)*.8;x+=Math.cos(a)*38;y+=Math.sin(a)*38;g.lineTo(x,y);}g.stroke();}});
+const crater=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false}));crater.rotation.x=-Math.PI/2;crater.position.y=.012;crater.visible=false;scene.add(crater);
+const ceilCrack=crater.clone();ceilCrack.rotation.x=Math.PI/2;ceilCrack.position.y=CEIL-.02;scene.add(ceilCrack);
+
+/* crowd */
+const crowd=[];
+for(let r=0;r<6;r++)for(let i=0;i<26;i++)crowd.push({x:-12+i*.95+(r%2)*.45,y:(r+1)*.55+.3,z:-7.2-r});
+for(const sx of[-1,1])for(let r=0;r<5;r++)for(let i=0;i<10;i++)crowd.push({x:sx*(8.2+r),y:(r+1)*.55+.3,z:-5.2+i*1.05});
+const NC=crowd.length,shirts=[0xe8173a,0xffc83d,0xf4f1ea,0x2b6cff,0x24242c,0x3fbf7f,0xff7a1a],skins=[0xe8b48f,0xc68863,0x8d5a3b,0xf2c9a8];
+const bodies=new THREE.InstancedMesh(new THREE.CylinderGeometry(.17,.21,.6,8),M(0xffffff,.8),NC);
+const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,10,8),M(0xffffff,.7),NC);
+const col=new THREE.Color();
+crowd.forEach((c,i)=>{c.ph=Math.random()*TAU;c.sp=Math.random()*3;c.hitT=-1;bodies.setColorAt(i,col.setHex(shirts[i%7]));heads.setColorAt(i,col.setHex(skins[(i*7)%4]));});
+scene.add(bodies,heads);
+let excite=.1;const dm=new THREE.Object3D();
+function updCrowd(t,dt){excite=Math.max(.08,excite-dt*.22);
+  crowd.forEach((c,i)=>{let y=c.y+Math.abs(Math.sin(t*(5+c.sp)+c.ph))*(.02+excite*.32),rx=0;
+    if(c.hitT>=0){c.hitT+=dt;const k=c.hitT;y+=Math.max(0,10*k-6*k*k);rx=k*14;if(k>1.7)c.hitT=-1;}
+    dm.position.set(c.x,y,c.z);dm.rotation.set(rx,0,0);dm.updateMatrix();bodies.setMatrixAt(i,dm.matrix);dm.translateY(.42);dm.updateMatrix();heads.setMatrixAt(i,dm.matrix);});
+  bodies.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;}
+
+/* ---------- athlete ---------- */
+const skin=M(0xd9a07a,.55),shirt=M(0xe8173a,.5),shorts=M(0x1b1b22,.7),shoe=M(0xf4f1ea,.5),bandM=M(0xffffff,.6),hairM=M(0x1a1110,.85),eyeM=M(0x111111,.4),handleM=M(0x1d1d24,.4,.3);
+function limb(len,r1,r2,mat){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,10),mat);m.position.y=-len/2;m.castShadow=true;g.add(m);const j=new THREE.Mesh(new THREE.SphereGeometry(r1,10,8),mat);j.castShadow=true;g.add(j);return g;}
+const root=new THREE.Group();scene.add(root);
+const pivot=new THREE.Group();pivot.position.y=.95;root.add(pivot);
+const add=(p,m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=true;p.add(m);return m;};
+add(pivot,new THREE.Mesh(new THREE.CylinderGeometry(.19,.15,.52,14),shirt),0,.3,0);
+add(pivot,new THREE.Mesh(new THREE.CylinderGeometry(.155,.165,.2,14),shorts),0,.02,0);
+add(pivot,new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.12,10),skin),0,.6,0);
+const head=new THREE.Group();head.position.y=.75;pivot.add(head);
+add(head,new THREE.Mesh(new THREE.SphereGeometry(.125,18,14),skin),0,0,0);
+add(head,new THREE.Mesh(new THREE.SphereGeometry(.132,18,12,0,TAU,0,1.25),hairM),0,.012,-.008);
+const bandMesh=add(head,new THREE.Mesh(new THREE.TorusGeometry(.128,.02,8,24),bandM),0,.04,0);bandMesh.rotation.x=Math.PI/2;
+for(const s of[-1,1])add(head,new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),eyeM),s*.045,.01,.115);
+const arms=[],legs=[];
+for(const s of[-1,1]){
+  const sh=limb(.28,.055,.048,skin);sh.position.set(s*.235,.5,0);pivot.add(sh);
+  const el=limb(.26,.047,.04,skin);el.position.y=-.28;el.rotation.order='YXZ';sh.add(el);
+  const hand=new THREE.Group();hand.position.y=-.27;el.add(hand);
+  add(hand,new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),skin),0,0,0);
+  add(hand,new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.17,8),handleM),0,-.02,0);
+  arms.push({s,sh,el,hand});
+  const hip=limb(.43,.082,.062,shorts);hip.position.set(s*.095,-.03,0);pivot.add(hip);
+  const knee=limb(.42,.06,.045,skin);knee.position.y=-.43;hip.add(knee);
+  add(knee,new THREE.Mesh(new THREE.BoxGeometry(.11,.075,.25),shoe),0,-.43,.05);
+  legs.push({hip,knee});
+}
+/* rope meshes */
+const ropeMat=M(0xf6f2ff,.35,0,0x000000);
+function makeRope(mat){const segs=44,sides=6,g=new THREE.BufferGeometry(),n=(segs+1)*sides*3;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n),3));const idx=[];for(let i=0;i<segs;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,a+sides,b,b,a+sides,b+sides);}g.setIndex(idx);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.userData={segs,sides};scene.add(m);return m;}
+const rope=makeRope(ropeMat);rope.castShadow=true;
+const ghosts=[...Array(7)].map(()=>{const m=makeRope(new THREE.MeshBasicMaterial({color:0xfff1c9,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;return m;});
+const pts=[...Array(45)].map(()=>new THREE.Vector3()),tv=new THREE.Vector3(),nv=new THREE.Vector3(),bv=new THREE.Vector3(),uv=new THREE.Vector3();
+function setRope(m,L,R,th,R0,rad){const{segs,sides}=m.userData;uv.set(0,Math.cos(th),Math.sin(th));
+  for(let i=0;i<=segs;i++){const s=i/segs;pts[i].lerpVectors(L,R,s).addScaledVector(uv,R0*Math.pow(Math.sin(Math.PI*s),.55));}
+  const pos=m.geometry.attributes.position.array,nor=m.geometry.attributes.normal.array;
+  for(let i=0;i<=segs;i++){tv.subVectors(pts[Math.min(segs,i+1)],pts[Math.max(0,i-1)]).normalize();nv.crossVectors(tv,uv);if(nv.lengthSq()<1e-6)nv.set(0,0,1);nv.normalize();bv.crossVectors(tv,nv);
+    for(let j=0;j<sides;j++){const an=j/sides*TAU,cx=Math.cos(an),sy=Math.sin(an),k=(i*sides+j)*3,ox=nv.x*cx+bv.x*sy,oy=nv.y*cx+bv.y*sy,oz=nv.z*cx+bv.z*sy;pos[k]=pts[i].x+ox*rad;pos[k+1]=pts[i].y+oy*rad;pos[k+2]=pts[i].z+oz*rad;nor[k]=ox;nor[k+1]=oy;nor[k+2]=oz;}}
+  m.geometry.attributes.position.needsUpdate=true;m.geometry.attributes.normal.needsUpdate=true;}
+/* gag props */
+const spiralPts=[];for(let i=0;i<=260;i++){const t=i/260,y=.04+t*1.8,r=(y<.95?.2:y<1.55?.25:.17)+Math.sin(i*1.7)*.015;spiralPts.push(new THREE.Vector3(Math.cos(t*TAU*17)*r,y,Math.sin(t*TAU*17)*r));}
+const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts),700,.03,6),ropeMat);spiral.castShadow=true;spiral.visible=false;root.add(spiral);
+const rotor=new THREE.Group();rotor.position.y=2.25;root.add(rotor);rotor.visible=false;
+for(let i=0;i<2;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,.02,.06),ropeMat);b.rotation.y=i*Math.PI/2;rotor.add(b);}
+rotor.add(new THREE.Mesh(new THREE.CircleGeometry(1.2,32),new THREE.MeshBasicMaterial({color:0xfff1c9,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false})));rotor.children[2].rotation.x=-Math.PI/2;
+const parts=[];const debrisG=new THREE.BoxGeometry(.09,.035,.14),debrisM=M(0xa8642e,.6),confG=new THREE.PlaneGeometry(.07,.11),pieceG=new THREE.CylinderGeometry(.014,.014,1.3,6);
+function spawn(geo,mat,p,v,life,spin){const m=new THREE.Mesh(geo,mat);m.position.copy(p);m.castShadow=geo!==confG;scene.add(m);parts.push({m,v,life,spin:spin||new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8),g:geo===confG?2:G*.6});return m;}
+function updParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.v.y-=p.g*dt;if(p.g===2){p.v.multiplyScalar(.985);}p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.02&&p.v.y<0&&p.g!==2){p.m.position.y=.02;p.v.set(p.v.x*.5,-p.v.y*.3,p.v.z*.5);}p.m.rotation.x+=p.spin.x*dt;p.m.rotation.y+=p.spin.y*dt;p.m.rotation.z+=p.spin.z*dt;if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}}}
+
+/* ---------- audio ---------- */
+let AC=null,nb=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});}
+function tone(f,d,type,v,slide){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+function noise(d,f,q,v,type){if(!AC)return;if(!nb){nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}const t=AC.currentTime,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+d+.02);}
+const sfx={pass:()=>noise(.07,900+S*160,2.5,.14),jump:()=>tone(300,.12,'sine',.1,1.9),perfect:()=>{tone(1320,.14,'triangle',.08);setTimeout(()=>tone(1760,.18,'triangle',.08),70);},land:()=>noise(.06,300,1,.18,'lowpass'),
+  fail:()=>{noise(.7,220,.7,.45,'lowpass');tone(190,.6,'sawtooth',.1,.25);},cheer:()=>noise(1.4,1500,.4,.14),trick:()=>tone(520,.25,'square',.05,2.4),stage:()=>{tone(523,.15,'square',.06);setTimeout(()=>tone(784,.3,'square',.06),130);}};
+
+/* ---------- state ---------- */
+let state='title',S=2.4,gameT=0,score=0,combo=0,maxCombo=0,totalPasses=0,tricks=0,maxMulti=0,stage=1,shownStage=1,failType='',failT=0,countT=0,clearT=0,shake=0,camY=0,hintT=0,lastResult=null;
+const P={y:0,vy:0,grounded:true,holding:false,holdT:0,passes:0,crossed:false,cross:0,trick:null,trickT:0,trickDone:false,judge:'',squat:0,tuck:0};
+const rp={th:-1.2,w:0,plan:null};
+const stageNames=['','段階① 普通の縄跳び','段階② 超高速縄跳び','段階③ 超人縄跳び'];
+const KN='〇一二三四五六七八九';
+const kanji=n=>n<10?KN[n]:(Math.floor(n/10)>1?KN[Math.floor(n/10)]:'')+'十'+(n%10?KN[n%10]:'');
+const multiName=n=>n<=1?'':kanji(n)+'重跳び';
+const stageOf=s=>s<3?1:s<7?2:3;
+const holdMax=()=>stage===3?.45:.28, thrust=()=>stage===3?60:26, SAFE3=.30;
+const f0=()=>1.15+.4*Math.min(1,gameT/GAME_LEN);
+
+function resetWorld(){
+  for(const p of parts)scene.remove(p.m);parts.length=0;
+  Object.assign(P,{y:0,vy:0,grounded:true,holding:false,holdT:0,passes:0,crossed:false,cross:0,trick:null,trickT:0,trickDone:false,judge:'',squat:0,tuck:0,_hit:false,_tgt:null});
+  rp.th=-1.2;rp.w=0;rp.plan=null;
+  root.position.set(0,0,0);root.rotation.set(0,0,0);pivot.rotation.set(0,0,0);head.rotation.set(0,0,0);
+  spiral.visible=false;rotor.visible=false;rope.visible=true;crater.visible=false;ceilCrack.visible=false;crowd.forEach(c=>c.hitT=-1);
+}
+function startGame(){audio();resetWorld();S=1.5;gameT=0;score=0;combo=0;maxCombo=0;totalPasses=0;tricks=0;maxMulti=0;stage=1;shownStage=1;countT=0;hintT=0;
+  state='count';$('title').hidden=true;$('result').hidden=true;$('hud').classList.add('on');$('failCap').classList.remove('on');$('hint').style.opacity=1;setPop('','','');}
+
+/* ---------- HUD helpers ---------- */
+function setPop(j,main,sub,jc){const J=$('judge'),Mn=$('popMain'),Sb=$('popSub');J.textContent=j;J.className=jc||'';Mn.textContent=main;Sb.textContent=sub;for(const e of[J,Mn,Sb]){e.classList.remove('bump');void e.offsetWidth;if(e.textContent)e.classList.add('bump');}}
+let popClear=0;
+function showBanner(t,s){$('banT').textContent=t;$('banS').textContent=s;const b=$('banner');b.classList.remove('show');void b.offsetWidth;b.classList.add('show');flash();}
+function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');}
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+
+/* ---------- jump / tricks ---------- */
+function doJump(auto){
+  const rel=(((rp.th-Math.PI)%TAU)+TAU)%TAU,t2b=(TAU-rel)/Math.max(rp.w,1);
+  if(!auto){
+    P.judge=t2b<=.12?'perfect':t2b<=.26?'good':'early';
+    S=Math.min(13.5,Math.max(1.3,S*(P.judge==='perfect'?1.08:P.judge==='good'?1.035:.93)));
+    if(P.judge==='perfect')sfx.perfect();
+    setPop(P.judge==='perfect'?'完璧！':P.judge==='good'?'ナイス':'早い…','','',P.judge);popClear=.9;
+    if(hintT===0){hintT=1;$('hint').style.opacity=0;}
+  }
+  if(auto)P.judge='';P.grounded=false;P.vy=V0;P.holding=!auto;P.holdT=0;P.passes=0;P.trick=null;P.trickT=0;P.trickDone=false;rp.plan=null;
+  sfx.jump();
+}
+function press(){if(state==='play'&&P.grounded)doJump(false);}
+function release(){P.holding=false;}
+function trick(dir){if(state!=='play'||P.grounded)return;P.holding=false;
+  if(dir==='side'&&!P.crossed){P.crossed=true;sfx.trick();}
+  else if((dir==='up'||dir==='down')&&!P.trick){P.trick=dir==='up'?'flip':'spin';P.trickT=0;P.trickDone=false;sfx.trick();}}
+
+function land(){
+  P.grounded=true;P.vy=0;P.squat=1;sfx.land();
+  if(rp.plan!=null)rp.th=rp.plan;rp.plan=null;
+  if(P.trick==='flip'&&!P.trickDone)return fail('crater');
+  pivot.rotation.x=0;root.rotation.y=0;
+  const n=P.passes;
+  if(state==='play'&&n>0){
+    if(P.judge==='early')combo=0;combo++;maxCombo=Math.max(maxCombo,combo);maxMulti=Math.max(maxMulti,n);
+    const cm=Math.min(3,1+combo*.05),jm=P.judge==='perfect'?1.5:P.judge==='good'?1.15:1;
+    let pts=10*n*(1+(n-1)*.6);if(P.crossed){pts+=40*n;tricks++;}
+    pts=Math.round(pts*cm*jm);score+=pts;excite=Math.min(1,excite+n*.05+(P.crossed?.1:0));
+    if(n>=2||P.crossed){setPop($('judge').textContent,(P.crossed?'交差':'')+(multiName(n)||'跳び'),'+'+fmt(pts),$('judge').className);popClear=1.2;if(n>=5)sfx.cheer();}
+  }
+  P.crossed=false;P.trick=null;
+}
+function fail(type){
+  if(state!=='play')return;state='fail';failType=type;failT=0;sfx.fail();shake=type==='crater'?.5:.25;excite=1;
+  const T={mummy:['ミイラ化','縄が全身に絡まった'],heli:['ヘリコプター化','回転しすぎて飛んでいった'],ceiling:['天井に刺さった','跳びすぎた。人間の限界は天井だった'],snap:['縄、切れる','縄が観客席へ飛んでいった！'],crater:['床、陥没','着地に失敗した']}[type];
+  $('failT').textContent=T[0];$('failS').textContent=T[1];$('failCap').classList.add('on');setPop('','','');$('power').classList.remove('on');$('powerLbl').classList.remove('on');
+  lastResult={title:T[0],sub:T[1]};
+  if(type==='mummy'){spiral.visible=true;spiral.geometry.setDrawRange(0,0);rope.visible=false;}
+  if(type==='heli'){rotor.visible=true;rope.visible=false;}
+  if(type==='ceiling'){ceilCrack.visible=true;ceilCrack.scale.setScalar(.8);for(let i=0;i<24;i++)spawn(debrisG,M(0x777068,.8),new THREE.Vector3((Math.random()-.5)*.6,CEIL-.1,(Math.random()-.5)*.6),new THREE.Vector3((Math.random()-.5)*4,-Math.random()*2,(Math.random()-.5)*4),3);}
+  if(type==='snap'){rope.visible=false;const tgt=crowd[13+Math.floor(Math.random()*3)];P._tgt=tgt;
+    for(const a of arms){const p=new THREE.Vector3();a.hand.getWorldPosition(p);const tp=new THREE.Vector3(tgt.x,tgt.y+.4,tgt.z),tt=1;const v=new THREE.Vector3((tp.x-p.x)/tt,(tp.y-p.y)/tt+G*.6*tt/2,(tp.z-p.z)/tt);spawn(pieceG,ropeMat,p,v,1.05,new THREE.Vector3(9,3,12));}}
+  if(type==='crater'){crater.visible=true;crater.scale.setScalar(.2);for(let i=0;i<34;i++){const a=Math.random()*TAU,sp=2+Math.random()*4;spawn(debrisG,debrisM,new THREE.Vector3(Math.cos(a)*.4,.05,Math.sin(a)*.4),new THREE.Vector3(Math.cos(a)*sp*.5,3+Math.random()*5,Math.sin(a)*sp*.5),2.5);}}
+}
+function finish(){state='clear';clearT=0;score+=2000;sfx.cheer();excite=1;lastResult={title:'人間の限界、突破！',sub:'90秒を跳び切った。あなたが縄跳び王だ'};
+  $('failT').textContent='人間の限界、突破！';$('failS').textContent='完走ボーナス +2,000';$('failCap').classList.add('on');setPop('','','');
+  const cols=[0xe8173a,0xffc83d,0xffffff,0x2b6cff];for(let i=0;i<140;i++)spawn(confG,new THREE.MeshBasicMaterial({color:cols[i%4],side:THREE.DoubleSide}),new THREE.Vector3((Math.random()-.5)*8,6+Math.random()*4,(Math.random()-.5)*5),new THREE.Vector3((Math.random()-.5)*2,-1-Math.random(),(Math.random()-.5)*2),5);}
+
+/* ---------- simulation ---------- */
+function crossBottom(a,b){return Math.floor((b-Math.PI)/TAU)-Math.floor((a-Math.PI)/TAU);}
+function sim(dt,auto){
+  const w0=TAU*f0();
+  if(P.grounded){
+    if(auto){const rel=(((rp.th-Math.PI)%TAU)+TAU)%TAU;if((TAU-rel)/w0<.07){doJump(true);P.holding=Math.random()<.6;P._autoHold=.06+Math.random()*.2;}}
+    else{const prev=rp.th;rp.w=w0;rp.th+=w0*dt;if(crossBottom(prev,rp.th)>0)return fail(S>8.5?'heli':Math.random()<.55?'mummy':'snap');}
+    if(P.grounded){rp.w=w0;if(auto)rp.th+=w0*dt;return;}
+  }
+  if(auto&&P.holding&&P.holdT>P._autoHold)P.holding=false;
+  if(P.holding&&P.vy>0&&P.holdT<holdMax()){P.vy+=thrust()*dt;P.holdT+=dt;}
+  P.vy-=G*dt;P.y+=P.vy*dt;
+  if(P.y+1.85>=CEIL){P.y=CEIL-1.85;return fail('ceiling');}
+  if(P.judge==='early'&&!auto){rp.w=w0;rp.plan=null;}
+  else if(P.vy>0){rp.w+=(S*TAU-rp.w)*Math.min(1,dt*12);}
+  else{const tl=(P.vy+Math.sqrt(P.vy*P.vy+2*G*Math.max(0,P.y)))/G;
+    if(rp.plan==null){let T=TAU*Math.round((rp.th+S*TAU*tl)/TAU);while(T<rp.th+.25)T+=TAU;rp.plan=T;}
+    rp.w=Math.max(2,(rp.plan-rp.th)/Math.max(tl,.016));}
+  const prev=rp.th;rp.th+=rp.w*dt;if(rp.plan!=null&&rp.th>rp.plan)rp.th=rp.plan;
+  const k=crossBottom(prev,rp.th);
+  for(let i=0;i<k;i++){if(P.y<.08&&!auto)return fail(stage>=2?'crater':'mummy');P.passes++;if(!auto){totalPasses++;}sfx.pass&&!auto&&sfx.pass();}
+  if(P.trick){P.trickT+=dt;const dur=P.trick==='flip'?.55:.42,pr=Math.min(1,P.trickT/dur),e=pr<.5?2*pr*pr:1-2*(1-pr)*(1-pr);
+    if(P.trick==='flip')pivot.rotation.x=-TAU*e;else root.rotation.y=TAU*e;
+    if(pr>=1&&!P.trickDone){P.trickDone=true;if(!auto){tricks++;const b=Math.round((P.trick==='flip'?250:150)*(1+S/4)*Math.min(3,1+combo*.05));score+=b;excite=Math.min(1,excite+.25);setPop($('judge').textContent,P.trick==='flip'?'宙返り！':'空中回転！','+'+fmt(b),$('judge').className);popClear=1.1;}}}
+  if(P.y<=0){P.y=0;land();}
+}
+
+/* ---------- pose ---------- */
+const L=new THREE.Vector3(),R=new THREE.Vector3();
+function pose(dt,t){
+  const th=rp.th;
+  P.squat=Math.max(0,P.squat-dt*6);
+  const tuckT=P.grounded?0:Math.min(1,.35+S/10)*Math.min(1,Math.max(0,P.y)*3);
+  P.tuck+=(tuckT-P.tuck)*Math.min(1,dt*14);
+  P.cross+=((P.crossed?1:0)-P.cross)*Math.min(1,dt*16);
+  let sq=P.squat*.6+(P.grounded?Math.max(0,Math.sin(t*TAU*f0()))*.08:0);
+  root.position.y=P.y;
+  legs.forEach(l=>{l.hip.rotation.set(-P.tuck*1.25-sq*.9,0,0);l.knee.rotation.x=P.tuck*2.1+sq*1.8;});
+  pivot.position.y=.95-sq*.16;
+  arms.forEach(a=>{const s=a.s,c=P.cross;a.sh.rotation.set(-.25+Math.cos(th)*.12,0,s*(.32*(1-c)-.12*c));a.el.rotation.set(-1.15+Math.sin(th)*.18,-s*1.05*c,0);});
+  if(state==='fail')failPose(dt,t);
+  if(state==='clear'){arms.forEach(a=>{a.sh.rotation.set(0,0,a.s*2.6);a.el.rotation.set(0,0,0);});}
+  root.updateMatrixWorld(true);
+  arms[0].hand.getWorldPosition(L);arms[1].hand.getWorldPosition(R);
+  const ay=(L.y+R.y)/2,R0=Math.max(.45,Math.min(ROPE_R,ay-P.y-.02+(P.grounded?0:.03)));
+  const glow=Math.min(1,Math.max(0,(S-3)/8));
+  ropeMat.emissive.setRGB(glow*.9,glow*.6,glow*.15);
+  if(rope.visible)setRope(rope,L,R,th,R0,.016+glow*.006);
+  const fast=rope.visible&&rp.w>9;const sp=Math.min(.42,rp.w*.016/3);
+  ghosts.forEach((g,i)=>{g.visible=fast;if(fast){g.material.opacity=Math.min(.5,(rp.w-9)/40)*(1-i/ghosts.length);setRope(g,L,R,th-sp*(i+1),R0,.02+glow*.012);}});
+}
+function failPose(dt,t){
+  const ft=failT;
+  if(failType==='mummy'){const pr=Math.min(1,ft/1.1);spiral.geometry.setDrawRange(0,Math.floor(spiral.geometry.index.count*pr));
+    arms.forEach(a=>{a.sh.rotation.set(0,0,a.s*.06);a.el.rotation.set(-.1,0,0);});legs.forEach(l=>{l.hip.rotation.set(0,0,0);l.knee.rotation.x=0;});
+    pivot.position.y=.95;const f=Math.min(1,Math.max(0,(ft-1.4)/.45));root.rotation.x=-Math.PI/2*f*f;root.position.y=P.y+.2*f;}
+  if(failType==='heli'){arms.forEach(a=>{a.sh.rotation.set(0,0,a.s*2.9);a.el.rotation.set(0,0,0);});root.rotation.y+=dt*(14+ft*30);rotor.rotation.y+=dt*40;
+    const u=Math.max(0,ft-.45);P.y+=dt*u*u*9;root.position.set(u*u*1.6,P.y,-u*u*.8);legs.forEach((l,i)=>{l.hip.rotation.x=Math.sin(ft*20+i*3)*.4;l.knee.rotation.x=.4;});}
+  if(failType==='ceiling'){P.y=CEIL-1.85+.3;root.position.y=P.y;legs.forEach((l,i)=>{l.hip.rotation.x=Math.sin(ft*16+i*Math.PI)*.7-.2;l.knee.rotation.x=.6+Math.sin(ft*16+i)*.5;});
+    arms.forEach((a,i)=>{a.sh.rotation.set(Math.sin(ft*12+i)*.5,0,a.s*(1+Math.sin(ft*9)*.4));a.el.rotation.set(-.3,0,0);});}
+  if(failType==='snap'){arms.forEach(a=>{a.sh.rotation.set(-.4,0,a.s*1.2);a.el.rotation.set(-.4,0,0);});head.rotation.y=Math.min(1,ft*2)*2.2;pivot.rotation.y=Math.min(1,ft*2)*.9;
+    if(ft>1&&P._tgt&&P._tgt.hitT<0&&!P._hit){P._tgt.hitT=0;P._hit=true;sfx.cheer();shake=.15;}}
+  if(failType==='crater'){const k=Math.min(1,ft/.12);crater.scale.setScalar(.2+.8*Math.min(1,ft/.25));
+    if(P.trick==='flip'){pivot.rotation.x=-Math.PI;root.position.y=-.38*k;legs.forEach((l,i)=>{l.hip.rotation.x=Math.sin(ft*15+i*Math.PI)*.6;l.knee.rotation.x=.5+Math.sin(ft*15+i)*.5;});}
+    else{root.position.y=-.5*k;arms.forEach((a,i)=>{a.sh.rotation.set(-2.6+Math.sin(ft*14+i)*.4,0,a.s*.5);});}}
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),clock=0;
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;clock+=dt;
+  if(state==='title'){S=2.6;gameT=20;sim(dt,true);}
+  else if(state==='count'){countT+=dt;const n=3-Math.floor(countT/.7);$('count').textContent=n>0?n:'跳べ！';if(countT>2.1){state='play';$('count').textContent='';}}
+  else if(state==='play'){gameT+=dt;S=Math.min(13.5,S+.01*dt);sim(dt,false);
+    if(state==='play'){const st=stageOf(S);stage=st;if(st>shownStage){shownStage=st;sfx.stage();excite=1;showBanner(stageNames[st],st===2?'縄が残像になるほど加速する':'長押しの赤ゾーンは天井に注意');}
+      if(gameT>=GAME_LEN&&P.grounded)finish();}}
+  else if(state==='fail'){failT+=dt;if(failT>3)showResult();}
+  else if(state==='clear'){clearT+=dt;P.y+=dt*.6;if(clearT>3.4)showResult();}
+  if(popClear>0){popClear-=dt;if(popClear<=0)setPop('','','');}
+  pose(dt,clock);updCrowd(clock,dt);updParts(dt);hud();
+  // camera
+  const W=innerWidth,H=innerHeight,asp=W/H,far=asp<.7?1.75:asp<1.1?1.3:1;
+  const ty=state==='fail'&&(failType==='heli'||failType==='ceiling')?Math.min(P.y,CEIL-3):Math.max(0,P.y*.85);
+  camY+=(ty-camY)*Math.min(1,dt*(state==='play'?5:2.5));
+  shake=Math.max(0,shake-dt);const sh=reduce?0:shake*shake*1.2;
+  const d=far*(1+camY*.03);
+  camera.fov=asp<.7?52:45;camera.updateProjectionMatrix();
+  camera.position.set(2.5*d+(Math.random()-.5)*sh,1.75+camY+(Math.random()-.5)*sh,5.3*d);
+  camera.lookAt(failType==='heli'&&state==='fail'?root.position.x*.5:0,1.05+camY*.95,0);
+  spot.target.position.set(root.position.x,P.y+1,0);
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+let lastHud='';
+function hud(){
+  if(state!=='play'&&state!=='count')return;
+  const left=Math.max(0,GAME_LEN-gameT),key=[Math.round(score),combo,Math.ceil(left),S.toFixed(1),stage].join('|');
+  if(key!==lastHud){lastHud=key;$('score').textContent=fmt(score);$('comboLine').textContent=combo>1?`連続 ${combo}`:'';
+    const s=Math.ceil(left);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    $('speedNum').textContent=S.toFixed(1);$('speedFill').style.height=Math.min(100,S/13.5*100)+'%';$('stagePill').textContent=stageNames[stage];}
+  const on=state==='play'&&!P.grounded&&P.vy>0&&P.holdT>0;
+  $('power').classList.toggle('on',on||state==='play'&&!P.grounded&&P.holding);$('powerLbl').classList.toggle('on',on);
+  $('powerFill').style.width=Math.min(100,P.holdT/holdMax()*100)+'%';
+  $('powerZone').style.width=stage===3?(100-SAFE3/holdMax()*100)+'%':'0';
+  $('powerFill').style.background=stage===3&&P.holdT>SAFE3?'#ff3b5c':'#fff';
+}
+
+/* ---------- results & ranking ---------- */
+const KEY='jrk-records-v1';
+function loadRec(){try{return JSON.parse(localStorage.getItem(KEY))||null;}catch(e){return null;}}
+function saveRec(r){try{localStorage.setItem(KEY,JSON.stringify(r));}catch(e){}}
+function showResult(){
+  if(!$('result').hidden)return;
+  state='over';$('hud').classList.remove('on');$('failCap').classList.remove('on');
+  const rec=loadRec()||{scores:[],passes:0,combo:0,tricks:0,multi:0};
+  const nb={passes:totalPasses>rec.passes,combo:maxCombo>rec.combo,tricks:tricks>rec.tricks,multi:maxMulti>rec.multi};
+  rec.passes=Math.max(rec.passes,totalPasses);rec.combo=Math.max(rec.combo,maxCombo);rec.tricks=Math.max(rec.tricks,tricks);rec.multi=Math.max(rec.multi,maxMulti);
+  const me={s:Math.round(score),m:maxMulti,d:Date.now()};rec.scores.push(me);rec.scores.sort((a,b)=>b.s-a.s);rec.scores=rec.scores.slice(0,5);saveRec(rec);
+  $('rTitle').textContent=lastResult.title;$('rSub').textContent=lastResult.sub;$('rTotal').textContent=fmt(score);
+  const st=[['回転数',fmt(totalPasses)+'回',nb.passes],['最大連続',fmt(maxCombo)+'回',nb.combo],['技',fmt(tricks)+'回',nb.tricks],['最高記録',maxMulti>1?multiName(maxMulti):maxMulti?'一重跳び':'—',nb.multi]];
+  $('rStats').innerHTML=st.map(s=>`<div class="stat"><div class="l">${s[0]}${s[2]?'<span class="nb">自己ベスト</span>':''}</div><div class="v">${s[1]}</div></div>`).join('');
+  $('rRank').innerHTML=rec.scores.map(r=>`<li class="${r===me?'me':''}"><span>${fmt(r.s)}</span><span>${r.m>1?multiName(r.m):''}</span></li>`).join('');
+  $('result').hidden=false;$('againBtn').focus({preventScroll:true});
+}
+function bestLine(){const r=loadRec();$('bestLine').textContent=r&&r.scores.length?`自己ベスト ${fmt(r.scores[0].s)}点　最高 ${r.multi>1?multiName(r.multi):'一重跳び'}`:'';}
+bestLine();
+
+/* ---------- input ---------- */
+let ptr=null;
+addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel:not([hidden])'))return;audio();ptr={x:e.clientX,y:e.clientY,id:e.pointerId,used:false};press();e.preventDefault();},{passive:false});
+addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id||ptr.used)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;if(Math.hypot(dx,dy)>34){ptr.used=true;trick(Math.abs(dx)>Math.abs(dy)?'side':dy<0?'up':'down');}});
+const up=e=>{if(ptr&&e.pointerId===ptr.id){ptr=null;release();}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{const k=e.code;
+  if(k==='Space'){e.preventDefault();if(e.repeat)return;audio();if(state==='title'||state==='over')return startGame();press();}
+  else if(k==='Enter'&&(state==='title'||state==='over')){e.preventDefault();startGame();}
+  else if(k==='ArrowUp'||k==='KeyW'){e.preventDefault();trick('up');}else if(k==='ArrowDown'||k==='KeyS'){e.preventDefault();trick('down');}
+  else if(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD'){e.preventDefault();trick('side');}});
+addEventListener('keyup',e=>{if(e.code==='Space')release();});
+addEventListener('contextmenu',e=>e.preventDefault());
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+$('copyBtn').addEventListener('click',async()=>{const t=`縄跳び王 JUMP ROPE KING｜総合 ${fmt(score)}点｜最高 ${maxMulti>1?multiName(maxMulti):'一重跳び'}｜最大連続 ${maxCombo}｜回転数 ${totalPasses}`;const b=$('copyBtn');try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';}catch(e){b.textContent=t;}setTimeout(()=>b.textContent='記録をコピー',2200);});
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+if(document.fonts&&document.fonts.load)document.fonts.load('220px "Dela Gothic One"','縄跳び王').then(drawBanner).catch(()=>{});
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

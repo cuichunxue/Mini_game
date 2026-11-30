@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "74";
+window.GAMES_VERSION = "75";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -639,6 +639,15 @@ window.GAMES = [
     path: "games/hyaku-legs-king/index.html",
     emoji: "🦶",
     color: "#7a1020",
+    accent: "#ffd23f"
+  },
+  {
+    id: "jump-rope-king",
+    title: "縄跳び王 JUMP ROPE KING",
+    description: "跳べ！加速しろ！人間の限界を超えろ！普通の縄跳びから超高速、超人へ。縄が足元に来る直前にタップ、長押しで多重跳び、空中スワイプで宙返り。",
+    path: "games/jump-rope-king/index.html",
+    emoji: "🪢",
+    color: "#14284a",
     accent: "#ffd23f"
   }
 ];
