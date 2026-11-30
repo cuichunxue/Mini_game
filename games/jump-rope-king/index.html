@@ -95,8 +95,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 #nogl[hidden]{display:none}
 .panel{z-index:10}
 /* portal: keep the main buttons reachable on short phones */
-#title .card,#result .card{max-height:100%;overflow:auto}
-#startBtn,#againBtn{position:sticky;bottom:-4px;z-index:3;box-shadow:0 -12px 14px rgba(20,12,12,.9),0 6px 0 #8e0b22}
 @media (max-height:520px){
   .panel{padding:6px 14px}#title .card,#result .card{max-width:640px}
   .logo{font-size:34px!important;line-height:1!important}.en{font-size:11px!important}.tag{font-size:12px!important;margin:2px 0 4px!important}.stages{margin:2px 0 6px!important;font-size:11px!important}
@@ -318,7 +316,7 @@ function doJump(auto){
   if(auto)P.judge='';P.grounded=false;P.vy=V0;P.holding=!auto;P.holdT=0;P.passes=0;P.trick=null;P.trickT=0;P.trickDone=false;rp.plan=null;
   sfx.jump();
 }
-function press(){if(state==='play'&&P.grounded)doJump(false);}
+function press(){if(typeof dbg!=='undefined')dbg.press++;if(state==='play'&&P.grounded){doJump(false);if(typeof dbg!=='undefined')dbg.jump++;}}
 function release(){P.holding=false;}
 function trick(dir){if(state!=='play'||P.grounded)return;P.holding=false;
   if(dir==='side'&&!P.crossed){P.crossed=true;sfx.trick();}
@@ -425,7 +423,7 @@ function failPose(dt,t){
 /* ---------- loop ---------- */
 let last=performance.now(),clock=0;
 function frame(now){
-  const dt=Math.min(.033,(now-last)/1000);last=now;clock+=dt;
+  const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;clock+=dt;
   if(state==='title'){S=2.6;gameT=20;sim(dt,true);}
   else if(state==='count'){countT+=dt;const n=3-Math.floor(countT/.7);$('count').textContent=n>0?n:'跳べ！';if(countT>2.1){state='play';$('count').textContent='';}}
   else if(state==='play'){gameT+=dt;S=Math.min(13.5,S+.01*dt);sim(dt,false);
@@ -484,9 +482,19 @@ bestLine();
 
 /* ---------- input ---------- */
 let ptr=null;
-addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel:not([hidden])'))return;audio();ptr={x:e.clientX,y:e.clientY,id:e.pointerId,used:false};press();e.preventDefault();},{passive:false});
+let lastDown=0;const DBG=/[?&]debug=1/.test(location.search);const dbg={pd:0,ts:0,md:0,press:0,jump:0};let dbgEl=null;
+if(DBG){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;background:#000c;color:#0f0;font:12px monospace;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(dbgEl);
+  setInterval(()=>{dbgEl.textContent=`pointerdown ${dbg.pd}  touchstart ${dbg.ts}  mousedown ${dbg.md}\npress ${dbg.press}  jump ${dbg.jump}  state ${state}  grounded ${P.grounded}`},200);}
+function down(x,y,id,t){if(t&&t.closest&&t.closest('button,.panel:not([hidden])'))return false;const n=performance.now();if(n-lastDown<40)return false;lastDown=n;audio();ptr={x,y,id,used:false};press();return true;}
+addEventListener('pointerdown',e=>{dbg.pd++;if(down(e.clientX,e.clientY,e.pointerId,e.target))e.preventDefault();},{passive:false,capture:true});
+/* fallbacks for browsers that do not deliver pointer events to the game frame (de-duplicated by timestamp) */
+addEventListener('touchstart',e=>{dbg.ts++;const t=e.changedTouches[0];if(t&&down(t.clientX,t.clientY,-1,e.target))e.preventDefault();},{passive:false,capture:true});
+addEventListener('mousedown',e=>{dbg.md++;down(e.clientX,e.clientY,-2,e.target);},{capture:true});
 addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id||ptr.used)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;if(Math.hypot(dx,dy)>34){ptr.used=true;trick(Math.abs(dx)>Math.abs(dy)?'side':dy<0?'up':'down');}});
-const up=e=>{if(ptr&&e.pointerId===ptr.id){ptr=null;release();}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+const up=e=>{if(ptr&&(e.pointerId===ptr.id||ptr.id<0)){ptr=null;release();}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('touchend',()=>{if(ptr&&ptr.id===-1){ptr=null;release();}},{capture:true});addEventListener('touchcancel',()=>{if(ptr&&ptr.id===-1){ptr=null;release();}},{capture:true});
+addEventListener('mouseup',()=>{if(ptr&&ptr.id===-2){ptr=null;release();}},{capture:true});
+addEventListener('touchmove',e=>{if(!ptr||ptr.id!==-1||ptr.used)return;const t=e.changedTouches[0];const dx=t.clientX-ptr.x,dy=t.clientY-ptr.y;if(Math.hypot(dx,dy)>34){ptr.used=true;trick(Math.abs(dx)>Math.abs(dy)?'side':dy<0?'up':'down');}},{passive:true,capture:true});
 addEventListener('keydown',e=>{const k=e.code;
   if(k==='Space'){e.preventDefault();if(e.repeat)return;audio();if(state==='title'||state==='over')return startGame();press();}
   else if(k==='Enter'&&(state==='title'||state==='over')){e.preventDefault();startGame();}
