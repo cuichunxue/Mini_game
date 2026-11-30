@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "79";
+window.GAMES_VERSION = "80";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -649,6 +649,16 @@ window.GAMES = [
     noAudioHelper: true, // iPhone Safari: the portal audio helper stops taps from reaching this game
     emoji: "🪢",
     color: "#14284a",
+    accent: "#ffd23f"
+  },
+  {
+    id: "mochi-dash-king",
+    title: "MOCHI DASH KING 餅伸ばし疾走王",
+    description: "長押しで走るほど餅が伸びる！でも張力が100になると切れる。指を離して張力を下げつつ、日本橋から120秒、餅を切らさず走り切れ。",
+    path: "games/mochi-dash-king/index.html",
+    noAudioHelper: true, // window-level taps like Jump Rope King: keep the iPhone Safari audio helper off
+    emoji: "🍡",
+    color: "#2a1a2a",
     accent: "#ffd23f"
   }
 ];
