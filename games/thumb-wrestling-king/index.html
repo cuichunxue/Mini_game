@@ -301,12 +301,13 @@ const PLAYER = { skin: '#dba07a', sc: 1.0, mass: 1.2, spd: 3.1, pow: 1.15, pinSt
 
 /* ---------- geometry constants ---------- */
 // 手は「握手のように」縦向きに組む。親指は手の上から生える。
-const Y0 = 1.2, YD = 1.38, YP = 1.0, YV = 0.95, AR = 0.62;
+const Y0 = 1.25, YD = 1.42, YP = 1.06, YV = 1.0, AR = 0.62;
 const UP = new THREE.Vector3(0, 1, 0);
 const cylG = new THREE.CylinderGeometry(1, 1, 1, 22, 1, true); cylG.translate(0, 0.5, 0);
 const taperG = new THREE.CylinderGeometry(0.86, 1, 1, 26, 1, true); taperG.translate(0, 0.5, 0);
 const sphG = new THREE.SphereGeometry(1, 26, 18);
-const nailMat = new THREE.MeshStandardMaterial({ color: 0xd8a090, roughness: 0.5, metalness: 0.0, emissive: 0x2a0a06, emissiveIntensity: 0.4 });
+const nailMat = new THREE.MeshStandardMaterial({ color: 0xc98a7c, roughness: 0.6, metalness: 0.0, emissive: 0x2a0a06, emissiveIntensity: 0.4 });
+nailMat.color.convertSRGBToLinear(); nailMat.emissive.convertSRGBToLinear();
 const nailEdgeMat = new THREE.MeshStandardMaterial({ color: 0xfff4ec, roughness: 0.3 });
 function roundedBox(w, h, d, r) {
   const g = new THREE.BoxGeometry(w, h, d, 12, 12, 12), p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
@@ -317,12 +318,58 @@ function roundedBox(w, h, d, r) {
   }
   g.computeVertexNormals(); return g;
 }
-const palmG = roundedBox(0.3, 0.6, 0.64, 0.13);
-// 2点間に円柱を置く
-function place(mesh, a, b, r0, r1) {
-  const d = new THREE.Vector3().subVectors(b, a), len = d.length(); d.divideScalar(len || 1);
-  mesh.position.copy(a); mesh.quaternion.setFromUnitVectors(UP, d); mesh.scale.set((r0 + r1) / 2, len, (r0 + r1) / 2);
+/* ---------- なめらかな指（可変半径チューブ＋丸い指先） ---------- */
+const LIMB_S = 22;
+function makeLimbGeo(R) {
+  const Sv = LIMB_S + 1, g = new THREE.BufferGeometry();
+  const pos = new Float32Array(R * Sv * 3), uv = new Float32Array(R * Sv * 2), idx = [];
+  for (let r = 0; r < R; r++) for (let s = 0; s < Sv; s++) { const i = r * Sv + s; uv[i * 2] = s / LIMB_S; uv[i * 2 + 1] = r / (R - 1); }
+  for (let r = 0; r < R - 1; r++) for (let s = 0; s < LIMB_S; s++) { const a = r * Sv + s, b = a + 1, c = a + Sv, d = c + 1; idx.push(a, b, c, b, d, c); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.userData.R = R; return g;
 }
+const _sw = { t: new THREE.Vector3(), d: new THREE.Vector3(), sd: new THREE.Vector3(), p: new THREE.Vector3() };
+// centers: 中心線, poleFn(i,c)→背側の向き, prof(i)→[横半径, 背腹半径, 腹のふくらみ]
+function sweep(geo, centers, poleFn, prof) {
+  const pos = geo.attributes.position.array, R = centers.length, Sv = LIMB_S + 1, { t, d, sd } = _sw;
+  for (let i = 0; i < R; i++) {
+    const a = centers[Math.max(0, i - 1)], b = centers[Math.min(R - 1, i + 1)];
+    t.subVectors(b, a); if (t.lengthSq() < 1e-12) t.set(0, 1, 0); t.normalize();
+    d.copy(poleFn(i, centers[i])); d.addScaledVector(t, -d.dot(t)); if (d.lengthSq() < 1e-8) d.set(1, 0, 0); d.normalize();
+    sd.crossVectors(t, d);
+    const [rx, ry, pad] = prof(i), c = centers[i];
+    for (let s = 0; s < Sv; s++) {
+      const an = s / LIMB_S * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
+      const ryy = ca < 0 ? ry * (1 + pad * -ca) : ry;       // 腹側（指紋側）を少しふくらませる
+      const k = (r => r * 3)(i * Sv + s);
+      pos[k] = c.x + d.x * ca * ryy + sd.x * sa * rx; pos[k + 1] = c.y + d.y * ca * ryy + sd.y * sa * rx; pos[k + 2] = c.z + d.z * ca * ryy + sd.z * sa * rx;
+    }
+  }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+}
+// 曲線の本体 nb 本＋指先キャップ nc 本の中心と、各リングの位置パラメータ u を返す
+function limbCenters(curve, nb, nc, capR, out) {
+  out = out || []; let k = 0;
+  for (let i = 0; i < nb; i++) { const u = i / (nb - 1); out[k] = curve.getPoint(u, out[k] || new THREE.Vector3()); out[k].u = u; out[k].cap = 0; k++; }
+  const end = out[nb - 1], tan = curve.getTangent(1).normalize();
+  for (let j = 1; j <= nc; j++) { const ph = j / nc * Math.PI / 2; out[k] = (out[k] || new THREE.Vector3()).copy(end).addScaledVector(tan, capR * Math.sin(ph)); out[k].u = 1; out[k].cap = Math.max(0.02, Math.cos(ph)); k++; }
+  return out;
+}
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const bump = (u, c, w) => Math.exp(-Math.pow((u - c) / w, 2));
+// 手のひら：手首側を細く、指の付け根側を厚く
+const palmG = (() => {
+  const g = roundedBox(0.3, 0.6, 0.66, 0.14), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const w = smooth(0.0, 0.33, v.z);                 // +z = 手首側
+    v.y *= 1 - 0.2 * w; v.x *= 1 - 0.12 * w;
+    v.x += 0.025 * Math.cos(v.y * 4) * (v.x > 0 ? 1 : 0); // 手の甲のゆるい丸み
+    if (v.x < 0 && v.y > 0.1) v.x -= 0.03 * smooth(0.1, 0.3, v.y) * (1 - Math.abs(v.z) * 2); // 母指球側のふくらみ
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+})();
 
 /* ---------- hands ---------- */
 let handsGroup = null;
@@ -335,34 +382,44 @@ function buildHands(pMat, cMat) {
     const add = (geo, mm, f) => { const me = new THREE.Mesh(geo, mm || m); me.castShadow = true; me.receiveShadow = true; f && f(me); g.add(me); return me; };
     const V = (x, y, z) => new THREE.Vector3(x * s, y, z * s);
     const hx = 0.17;
-    // 手のひら（縦向き）
-    add(palmG, m, me => me.position.copy(V(hx, 0.44, 0.2)));
-    // 母指球（親指の付け根のふくらみ）
-    add(sphG, m, me => { me.position.copy(V(0.1, 0.66, 0.26)); me.scale.set(0.13, 0.15, 0.22); });
-    add(sphG, m, me => { me.position.copy(V(0.12, 0.78, 0.18)); me.scale.set(0.12, 0.09, 0.13); });
-    // 手首・前腕
-    const wrist = V(hx + 0.02, 0.42, 0.48), elbow = V(hx + 0.16, 0.28, s > 0 ? 1.9 : 2.6);
-    add(taperG, m, me => place(me, elbow, wrist, 0.26, 0.2));
-    add(sphG, m, me => { me.position.copy(wrist); me.scale.set(0.16, 0.24, 0.2); });
-    // 4本の指：相手の手を包むように曲げる
+    add(palmG, m, me => { me.position.copy(V(hx, 0.44, 0.2)); if (s < 0) me.rotation.y = Math.PI; });
+    // 母指球
+    add(sphG, m, me => { me.position.copy(V(0.1, 0.64, 0.27)); me.scale.set(0.12, 0.15, 0.21); });
+    // 前腕〜手首（なめらかなチューブ）
+    {
+      const cv = new THREE.CatmullRomCurve3([V(hx + 0.2, 0.26, s > 0 ? 2.0 : 2.7), V(hx + 0.1, 0.33, 1.0), V(hx + 0.03, 0.42, 0.5), V(hx, 0.44, 0.3)]);
+      const cs = limbCenters(cv, 18, 1, 0.01), geo = makeLimbGeo(cs.length);
+      sweep(geo, cs, () => new THREE.Vector3(s, 0, 0), i => { const u = cs[i].u; const rr = 0.25 - 0.07 * smooth(0.45, 0.85, u) + 0.03 * smooth(0.85, 1, u); return [rr * 0.82, rr, 0]; });
+      add(geo, m);
+    }
+    // 4本の指：相手の手を包むように曲げる（関節のふくらみ付き）
     const ys = [0.67, 0.52, 0.37, 0.23].map(y => y - (s < 0 ? 0.035 : 0));
     const len = [1.0, 1.06, 1.0, 0.82];
     ys.forEach((y, i) => {
-      const k = len[i], r = [0.068, 0.07, 0.066, 0.058][i];
-      const K = V(0.2, y, -0.1);
-      const pts = [K, V(0.2 - 0.06 * k, y, -0.1 - 0.2 * k), V(0.2 - 0.3 * k, y, -0.12 - 0.27 * k), V(0.2 - 0.47 * k, y, -0.1 - 0.15 * k)];
-      add(sphG, m, me => { me.position.copy(K); me.scale.setScalar(r * 1.18); });            // 拳のこぶ
-      for (let j = 0; j < 3; j++) {
-        const r0 = r * (1 - j * 0.07), r1 = r * (1 - (j + 1) * 0.07);
-        add(cylG, m, me => place(me, pts[j], pts[j + 1], r0, r1));
-        add(sphG, m, me => { me.position.copy(pts[j + 1]); me.scale.setScalar(r1 * 1.02); });
-      }
-      // 爪（指先の外側）
-      const tip = pts[3], dir = new THREE.Vector3().subVectors(pts[3], pts[2]).normalize();
-      const out = new THREE.Vector3().subVectors(tip, V(-0.17, y, -0.2)).setY(0).normalize();
-      add(sphG, nailMat, me => { me.position.copy(tip).addScaledVector(out, r * 0.62).addScaledVector(dir, -r * 0.2); me.quaternion.setFromUnitVectors(UP, out); me.scale.set(r * 0.62, r * 0.18, r * 0.75); });
+      const k = len[i], r = [0.066, 0.068, 0.064, 0.056][i];
+      const pts = [V(0.22, y, 0.04), V(0.21, y, -0.1), V(0.2 - 0.06 * k, y, -0.1 - 0.2 * k), V(0.2 - 0.3 * k, y, -0.12 - 0.27 * k), V(0.2 - 0.46 * k, y, -0.1 - 0.15 * k)];
+      const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const cs = limbCenters(cv, 30, 6, r * 0.9), geo = makeLimbGeo(cs.length);
+      const ctr = V(-0.17, y, -0.2);
+      sweep(geo, cs, (j, c) => new THREE.Vector3(c.x - ctr.x, 0, c.z - ctr.z).normalize().add(new THREE.Vector3(0, 0.15, 0)), j => {
+        const u = cs[j].u, cap = cs[j].cap || 1;
+        const rr = r * (1.12 + 0.12 * bump(u, 0.25, 0.07) + 0.06 * bump(u, 0.5, 0.05) + 0.05 * bump(u, 0.75, 0.05) - 0.18 * u) * cap;
+        return [rr * 1.04, rr * 0.9, u > 0.8 ? 0.15 : 0.05];
+      });
+      add(geo, m);
+      // 爪
+      const tip = cs[29], prev = cs[27], dir = new THREE.Vector3().subVectors(tip, prev).normalize();
+      const out = new THREE.Vector3(tip.x - ctr.x, 0, tip.z - ctr.z).normalize().add(new THREE.Vector3(0, 0.15, 0)); out.addScaledVector(dir, -out.dot(dir)).normalize();
+      const sd = new THREE.Vector3().crossVectors(dir, out);
+      add(sphG, nailMat, me => { me.position.copy(tip).addScaledVector(out, r * 0.62).addScaledVector(dir, -r * 0.35); me.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, dir, out)); me.scale.set(r * 0.6, r * 0.78, r * 0.16); });
     });
   }
+}
+
+// 2点間に円柱を置く
+function place(mesh, a, b, r0, r1) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length(); d.divideScalar(len || 1);
+  mesh.position.copy(a); mesh.quaternion.setFromUnitVectors(UP, d); mesh.scale.set((r0 + r1) / 2, len, (r0 + r1) / 2);
 }
 
 /* ---------- thumbs ---------- */
@@ -376,8 +433,8 @@ class Thumb {
     this.mat = skinMat(prm);
     this.g = new THREE.Group(); scene.add(this.g);
     const mk = (geo, m) => { const me = new THREE.Mesh(geo, m); me.castShadow = true; me.receiveShadow = true; this.g.add(me); return me; };
-    this.knuckle = mk(sphG, this.mat); this.prox = mk(cylG, this.mat); this.joint = mk(sphG, this.mat); this.dist = mk(cylG, this.mat); this.tip = mk(sphG, this.mat);
-    this.nail = mk(sphG, nailMat); this.nailEdge = mk(sphG, nailEdgeMat);
+    this.limb = mk(makeLimbGeo(THUMB_NB + THUMB_NC), this.mat); this.limb.frustumCulled = false;
+    this.nail = mk(sphG, nailMat);
     this.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd23f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(this.aura);
     this.J = new THREE.Vector3(); this.T = new THREE.Vector3();
     this.seed = Math.random() * 10;
@@ -431,7 +488,7 @@ function solveIK(t, tx, ty, tz, outJ, outT) {
   if (d > maxL) { outT.sub(B).multiplyScalar(maxL / d).add(B); d = maxL; }
   const dir = new THREE.Vector3().subVectors(outT, B).divideScalar(d || 1);
   const a = (t.L1 * t.L1 - t.L2 * t.L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, t.L1 * t.L1 - a * a));
-  const pole = new THREE.Vector3(0.25 * t.side, 1, 0.6 * t.side).normalize(); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+  const pole = new THREE.Vector3(0.2 * t.side, 0.75, 1.0 * t.side).normalize(); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
   outJ.copy(B).addScaledVector(dir, a).addScaledVector(pole, h);
 }
 
@@ -953,36 +1010,53 @@ function stepThumb(t, dt) {
 }
 
 /* ---------- thumb rendering ---------- */
-const _J = new THREE.Vector3(), _T = new THREE.Vector3(), _d = new THREE.Vector3(), _pp = new THREE.Vector3(), _tmp = new THREE.Vector3(), _B = new THREE.Vector3();
+const _J = new THREE.Vector3(), _T = new THREE.Vector3(), _d = new THREE.Vector3(), _pp = new THREE.Vector3(), _tmp = new THREE.Vector3(), _B = new THREE.Vector3(), _B0 = new THREE.Vector3();
+const THUMB_NB = 26, THUMB_NC = 7;
 function renderThumb(t, rdt) {
   const f = 1 - t.deflate * 0.45;
+  // 慣性のしなり：加速と逆向きに関節が遅れてついてくる
+  const ax = (t.v.x - (t.pvx || 0)) / Math.max(rdt, 1e-3), az = (t.v.z - (t.pvz || 0)) / Math.max(rdt, 1e-3); t.pvx = t.v.x; t.pvz = t.v.z;
+  const w = t.wob || (t.wob = { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }), dt = Math.min(rdt, 0.033);
+  w.vx += (-130 * w.x - 11 * w.vx - clamp(ax, -120, 120) * 0.12) * dt; w.vz += (-130 * w.z - 11 * w.vz - clamp(az, -120, 120) * 0.12) * dt;
+  w.vy += (-130 * w.y - 11 * w.vy) * dt; w.x += w.vx * dt; w.z += w.vz * dt; w.y += w.vy * dt;
+  if (t.sq > 0.2 && !t.wobKick) { t.wobKick = true; w.vy -= t.sq * 1.5; } if (t.sq < 0.05) t.wobKick = false;
+  w.x = clamp(w.x, -0.06, 0.06); w.z = clamp(w.z, -0.06, 0.06); w.y = clamp(w.y, -0.05, 0.05);
   let tx = t.T.x, ty = t.T.y, tz = t.T.z;
-  if (t.charging) { const j = t.charge * 0.01; tx += rnd(-j, j); tz += rnd(-j, j); ty += rnd(-j, j); }   // 力むと震える
-  if (t.pinnedBy) { const j = 0.004 + t.struggle * 0.012; tx += rnd(-j, j); tz += rnd(-j, j); }
-  // 横の傾き（押し合い・被弾で指がしなる）
-  tx += t.lean * 0.08 * t.side; 
+  if (t.charging) { const j = t.charge * 0.008; tx += rnd(-j, j); tz += rnd(-j, j); ty += rnd(-j, j); }   // 力むと震える
+  if (t.pinnedBy) { const j = 0.003 + t.struggle * 0.01; tx += rnd(-j, j); tz += rnd(-j, j); }
+  tx += t.lean * 0.07 * t.side;
   if (t.deflate) { ty = Y0 - t.deflate * 0.3; tx = t.p.x + t.side * t.deflate * 0.05; tz = t.p.z + t.side * t.deflate * 0.12; }
-  solveIK(t, tx, ty, tz, _J, _T);
-  _B.copy(t.base);
-  const r = t.r, tense = 1 + t.charge * 0.13 + (t.pinning ? 0.08 : 0) + (t.pinnedBy ? 0.1 : 0);
-  t.knuckle.position.copy(_B); t.knuckle.scale.set(r * 1.4 * f, r * 1.25 * f, r * 1.4 * f);
-  place(t.prox, _B, _J, r * 1.32 * tense * f, r * 1.1 * tense * f);
-  t.joint.position.copy(_J); t.joint.scale.setScalar(r * 1.12 * tense * f);
-  place(t.dist, _J, _T, r * 1.08 * f, r * 0.97 * f);
-  // 指先：腹は少し平たい。衝突で一瞬つぶれる
-  _d.subVectors(_T, _J).normalize();
-  t.tip.position.copy(_T); t.tip.quaternion.setFromUnitVectors(UP, _d);
-  const sq = t.sq; t.tip.scale.set(r * 0.98 * (1 + sq) * f, r * 1.05 * (1 - sq * 0.6), r * 0.92 * (1 + sq) * f);
-  // 爪：指の背側
-  const pole = new THREE.Vector3(0.25 * t.side, 1, 0.6 * t.side).normalize(); _pp.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
-  t.nail.position.copy(_T).addScaledVector(_d, -r * 0.3).addScaledVector(_pp, r * 0.8 * f);
-  t.nail.quaternion.setFromUnitVectors(UP, _pp); t.nail.rotateY(0); t.nail.scale.set(r * 0.68 * f, r * 0.2, r * 0.8 * f);
-  t.nail.lookAt(_tmp.copy(t.nail.position).add(_pp)); t.nail.rotateX(Math.PI / 2);
-  t.nail.scale.set(r * 0.68 * f, r * 0.82, r * 0.2);
-  t.nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(_d, _pp).normalize(), _d, _pp));
-  t.nail.scale.set(r * 0.66 * f, r * 0.82, r * 0.2);
-  t.nailEdge.position.copy(_T).addScaledVector(_d, r * 0.42).addScaledVector(_pp, r * 0.72 * f);
-  t.nailEdge.visible = false;
+  // 見た目用：指先が付け根に近すぎると芋虫のように折れ曲がるので、最低限伸ばして立たせる
+  { const mL = (t.L1 + t.L2), minD = mL * (t.pinning ? 0.72 : t.pinnedBy ? 0.78 : t.mode === 'press' ? 0.82 : 0.93);
+    const dx = tx - t.base.x, dz = tz - t.base.z, h2 = dx * dx + dz * dz, dy = ty - t.base.y;
+    if (h2 + dy * dy < minD * minD && !t.deflate) ty = t.base.y + Math.sqrt(Math.max(0, minD * minD - h2)); }
+  solveIK(t, tx + w.x * 0.4, ty + w.y * 0.4, tz + w.z * 0.4, _J, _T);
+  _J.x += w.x; _J.z += w.z; _J.y += w.y;
+  // 押さえ込み中は第1関節を強く曲げて指の腹で押す / 回避中は反らせる
+  const curl = t.pinning ? 0.04 : t.mode === 'press' ? 0.025 : t.mode === 'dodge' ? -0.03 : 0;
+  _J.y += curl; 
+  _B.copy(t.base); _B0.copy(t.base).add(new THREE.Vector3(0.01 * t.side, -0.13, 0.07 * t.side));
+  const curve = t.curve || (t.curve = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], false, 'centripetal'));
+  curve.points[0].copy(_B0); curve.points[1].copy(_B); curve.points[2].copy(_J); curve.points[3].copy(_T);
+  const r = t.r, tense = 1 + t.charge * 0.1 + (t.pinning ? 0.06 : 0) + (t.pinnedBy ? 0.08 : 0), sq = t.sq;
+  t.cs = limbCenters(curve, THUMB_NB, THUMB_NC, r * 0.95, t.cs);
+  const pole = new THREE.Vector3(0.2 * t.side, 0.75, 1.0 * t.side).normalize();
+  sweep(t.limb.geometry, t.cs, () => pole, i => {
+    const u = t.cs[i].u, cap = t.cs[i].cap || 1;
+    let p;
+    if (u < 1 / 3) p = 1.55 - 0.85 * smooth(0, 1 / 3, u);                     // 付け根（母指球に埋まる）
+    else p = 1.22 - 0.25 * smooth(1 / 3, 0.62, u) + 0.07 * bump(u, 0.67, 0.045) - 0.08 * smooth(0.7, 0.86, u) + 0.06 * smooth(0.86, 1, u);
+    p *= r * f * cap * (u < 0.67 ? tense : 1);
+    const tipK = smooth(0.72, 1, u);
+    return [p * 1.07 * (1 + sq * tipK), p * 0.86 * (1 - sq * 0.5 * tipK), 0.16 * tipK];
+  });
+  // 爪：指先の背側に沿わせる
+  const ni = Math.round((THUMB_NB - 1) * 0.9), nc = t.cs[ni], nn = t.cs[ni + 1];
+  _d.subVectors(nn, nc).normalize(); _pp.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
+  const sdv = _tmp.crossVectors(_d, _pp).normalize();
+  t.nail.position.copy(nc).addScaledVector(_pp, r * 0.7 * f).addScaledVector(_d, r * 0.1);
+  t.nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sdv.clone(), _d.clone(), _pp.clone()));
+  t.nail.scale.set(r * 0.58 * f, r * 0.72, r * 0.14);
   if (t.gold > 0) t.mat.emissive.setRGB(0.9 * t.gold, 0.65 * t.gold, 0.1 * t.gold);
   const glow = t.isP ? Math.max(t.charge, t.counterT > 0 ? 0.6 : 0, t.clutchT > 0 ? 0.9 : 0) : t.charge * 0.8;
   t.aura.position.copy(_T); t.aura.scale.setScalar(0.28 + glow * 0.35 + Math.sin(now * 30) * 0.02);
