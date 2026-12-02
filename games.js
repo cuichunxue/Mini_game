@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "81";
+window.GAMES_VERSION = "82";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -659,6 +659,16 @@ window.GAMES = [
     noAudioHelper: true, // window-level taps like Jump Rope King: keep the iPhone Safari audio helper off
     emoji: "🍡",
     color: "#2a1a2a",
+    accent: "#ffd23f"
+  },
+  {
+    id: "thumb-wrestling-king",
+    title: "THUMB WRESTLING KING 3D指相撲王",
+    description: "逃げろ！誘え！ぶつかれ！押さえ込め！3Dの親指で指相撲。強くぶつかるほど火花→稲妻→爆発→龍虎の5段階特効。8人の親指を勝ち抜け。",
+    path: "games/thumb-wrestling-king/index.html",
+    noAudioHelper: true, // canvas pointer input: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "👍",
+    color: "#2a160c",
     accent: "#ffd23f"
   }
 ];
