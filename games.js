@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "84";
+window.GAMES_VERSION = "85";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -670,5 +670,15 @@ window.GAMES = [
     emoji: "👍",
     color: "#2a160c",
     accent: "#ffd23f"
+  },
+  {
+    id: "tsunami-shot-king",
+    title: "TSUNAMI SHOT KING 津波撃退魔球王",
+    description: "画面をなぞってシュート！炎龍・白虎・竜巻・絶対零度・雷神・ブラックホール…形で変わる必殺魔球で、巨大津波から街を守れ。",
+    path: "games/tsunami-shot-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🌊",
+    color: "#06222f",
+    accent: "#3fd8ff"
   }
 ];
