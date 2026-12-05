@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "86";
+window.GAMES_VERSION = "87";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -680,5 +680,15 @@ window.GAMES = [
     emoji: "🌊",
     color: "#06222f",
     accent: "#3fd8ff"
+  },
+  {
+    id: "spring-run-king",
+    title: "SPRING RUN KING バネ人間爆走王",
+    description: "両足がバネの男が無限の道を爆走！長押しで圧縮、離して反発。PERFECTを繋げて音速・神速を超え、人間の限界速度をぶっ壊せ。",
+    path: "games/spring-run-king/index.html",
+    noAudioHelper: true, // pointer/space input: game unlocks its own audio
+    emoji: "🌀",
+    color: "#10213f",
+    accent: "#ff6a1a"
   }
 ];
