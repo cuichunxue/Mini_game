@@ -92,6 +92,12 @@ body.state-title .pad,body.state-title #lane,body.state-result .pad,body.state-r
 .logo h1 .a{color:var(--p1)}.logo h1 .b{color:var(--p2)}
 .logo p{margin-top:10px;font-size:14px;font-weight:700;color:#d8d9ff;text-wrap:balance}
 .card{width:min(460px,100%);display:flex;flex-direction:column;gap:12px}
+.opts{display:flex;flex-direction:column;gap:12px}.opt{display:flex;flex-direction:column;gap:12px}
+@media (orientation:landscape) and (max-height:520px){
+ #titleScr .card{width:min(640px,100%);gap:8px}#titleScr .how{display:none}
+ .opts{display:grid;grid-template-columns:1.7fr 1fr;gap:10px}.opt{gap:6px}
+ .logo{margin-top:0}.logo h1{font-size:clamp(30px,8vh,44px)}.logo h1 br{display:none}.logo h1 .a::after{content:" "}.logo p{margin-top:4px;font-size:12px}
+}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .how div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;line-height:1.35}
 .how b{display:block;font-family:var(--disp);font-size:18px;color:var(--gold)}
@@ -155,8 +161,10 @@ body.state-title .pad,body.state-title #lane,body.state-result .pad,body.state-r
   <div class="logo"><h1><span class="a">DANCE</span><br>SYNC <span class="b">KING</span></h1><p data-t="tag"></p></div>
   <div class="card">
     <div class="how"><div><b>◀ ▶</b><span data-t="how1"></span></div><div><b>◀+▶</b><span data-t="how2"></span></div><div><b>HOLD</b><span data-t="how3"></span></div></div>
-    <div class="lbl" data-t="diff"></div>
-    <div class="seg" id="diffSeg"><button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button data-d="3">KING</button></div>
+    <div class="opts"><div class="opt"><div class="lbl" data-t="diff"></div>
+    <div class="seg" id="diffSeg"><button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button data-d="3">KING</button></div></div>
+    <div class="opt"><div class="lbl" data-t="char"></div>
+    <div class="seg" id="charSeg" style="grid-template-columns:1fr 1fr"><button data-c="robot">🤖 ROBOT</button><button data-c="muse">💃 MUSE</button></div></div></div>
     <button class="big" id="startBtn">START</button>
     <div class="row"><button class="chip" id="jumpChip" data-t="jumpBtn"></button><button class="chip" id="sndChip"></button><button class="chip" id="langChip">日本語 / EN</button></div>
     <div class="best" id="bestLbl"></div>
@@ -1106,7 +1114,7 @@ function prog(vs, fs) {
     const sh = gl.createShader(t); gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh);
   }
-  gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aNrm'); gl.bindAttribLocation(p, 2, 'aCol'); gl.bindAttribLocation(p, 3, 'aMat'); gl.linkProgram(p);
+  gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aNrm'); gl.bindAttribLocation(p, 2, 'aCol'); gl.bindAttribLocation(p, 3, 'aMat'); gl.bindAttribLocation(p, 4, 'aJ'); gl.bindAttribLocation(p, 5, 'aW'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
@@ -1130,6 +1138,14 @@ void main(){vec3 N=normalize(vN);vec3 V=normalize(uCam-vW);if(gl_FrontFacing!=(u
  col*=0.9;col=clamp((col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14),0.0,1.0);if(uFlip<0.0)col*=0.5*clamp(1.0-vW.y/1.5,0.0,1.0);o=vec4(pow(col,vec3(1.0/2.2)),1.0);}`;
 const VSS = QROT + `in vec3 aPos;uniform mat4 uVP;uniform vec4 uQ;uniform vec3 uT;uniform vec3 uL;
 void main(){vec3 w=qrot(uQ,aPos)+uT;w.xz-=uL.xz*(w.y/uL.y);w.y=0.002;gl_Position=uVP*vec4(w,1.0);}`;
+const SKIN = QROT + `in vec4 aJ;in vec4 aW;uniform vec4 uSQ[16];uniform vec4 uST[16];
+vec3 skP(vec3 v){vec3 r=vec3(0.0);for(int k=0;k<4;k++){int i=int(aJ[k]+0.5);r+=aW[k]*(qrot(uSQ[i],v)+uST[i].xyz);}return r;}
+vec3 skN(vec3 v){vec3 r=vec3(0.0);for(int k=0;k<4;k++){int i=int(aJ[k]+0.5);r+=aW[k]*qrot(uSQ[i],v);}return r;}\n`;
+const VSK = SKIN + `in vec3 aPos;in vec3 aNrm;in vec3 aCol;in vec3 aMat;uniform mat4 uVP;uniform float uFlip;
+out vec3 vW;out vec3 vN;out vec3 vC;out vec3 vM;
+void main(){vW=skP(aPos);vN=skN(aNrm);vC=aCol;vM=aMat;vec3 pw=vW;pw.y*=uFlip;gl_Position=uVP*vec4(pw,1.0);}`;
+const VSKS = SKIN + `in vec3 aPos;uniform mat4 uVP;uniform vec3 uL;
+void main(){vec3 w=skP(aPos);w.xz-=uL.xz*(w.y/uL.y);w.y=0.002;gl_Position=uVP*vec4(w,1.0);}`;
 const FSS = `out vec4 o;void main(){o=vec4(0.0,0.0,0.0,0.45);}`;
 const VSF = `in vec3 aPos;uniform mat4 uVP;out vec3 vW;void main(){vW=aPos;gl_Position=uVP*vec4(aPos,1.0);}`;
 const HUE = 'vec3 hue(float h){return 0.5+0.5*cos(6.2832*(h-vec3(0.0,0.3333,0.6667)));}\n';
@@ -1157,7 +1173,7 @@ void main(){vec2 q=vec2(vU.x*uAs,vU.y);vec3 c=uBg*(1.15-0.45*smoothstep(0.2,1.4,
   float w=0.015+al*0.11;float bm=smoothstep(w,0.0,pe)*smoothstep(0.0,0.4,al)*smoothstep(2.4,0.6,al);
   c+=mix(vec3(0.5,0.3,1.0),hue(fi*0.19+uBeat*0.02),0.4+0.6*uFever)*bm*(0.05+0.13*uFever+0.04*uPulse);}
  o=vec4(pow(max(c,0.0),vec3(1.0/2.2)),1.0);}`;
-let pM, pS, pF, pB, floorVAO, bgVAO;
+let pM, pS, pF, pB, pK, pKS, floorVAO, bgVAO;
 const ROBOTS = {};
 const BG = [0.03, 0.025, 0.07];
 const PAL = {
@@ -1182,9 +1198,118 @@ function buildRobot(pal) {
   gl.bindVertexArray(null);
   return { meshes, tris };
 }
+// ================================================================ NOIR MUSE — static glTF figure, auto-rigged onto the RAIJIN skeleton at load
+// The figure ships without bones: each vertex is bound to the nearest body segment (arm/leg/torso capsules + per-material rules),
+// then driven by the same pose solver as the robots (GPU linear-blend skinning, 16 bones).
+const MUSE = { ready: false, loading: null, vao: {}, n: 0 };
+const MB = ['Pelvis', 'Spine', 'Neck', 'Head', 'UpperArm_L', 'LowerArm_L', 'Hand_L', 'UpperArm_R', 'LowerArm_R', 'Hand_R', 'UpperLeg_L', 'LowerLeg_L', 'Foot_L', 'UpperLeg_R', 'LowerLeg_R', 'Foot_R'];
+const MPAR = { Spine: 'Pelvis', Neck: 'Spine', Head: 'Neck', UpperArm_L: 'Spine', LowerArm_L: 'UpperArm_L', Hand_L: 'LowerArm_L', UpperArm_R: 'Spine', LowerArm_R: 'UpperArm_R', Hand_R: 'LowerArm_R', UpperLeg_L: 'Pelvis', LowerLeg_L: 'UpperLeg_L', Foot_L: 'LowerLeg_L', UpperLeg_R: 'Pelvis', LowerLeg_R: 'UpperLeg_R', Foot_R: 'LowerLeg_R' };
+const MUSE_DY = 0.05; // her heels: ankles sit 5 cm higher than the robot's, so the whole skeleton is lifted
+// upper-body offsets in the parent frame (bones hanging straight down); legs reuse the robot's so the IK feet land on the floor
+const MOFF = { Spine: [0, 0.10, 0], Neck: [0, 0.52, 0], Head: [0, 0.08, 0], UpperArm_L: [0.19, 0.43, 0], UpperArm_R: [-0.19, 0.43, 0], LowerArm_L: [0, -0.29, 0], LowerArm_R: [0, -0.29, 0], Hand_L: [0, -0.25, 0], Hand_R: [0, -0.25, 0] };
+// bind skeleton measured on the mesh: [joint, segment end, capsule radius]
+const MBIND = {
+  Pelvis: [[0, 1.02, 0], [0, 0.9, 0], 0.13], Spine: [[0, 1.12, 0], [0, 1.6, 0], 0.12], Neck: [[0, 1.64, 0], [0, 1.72, 0], 0.05], Head: [[0, 1.72, 0], [0, 1.98, 0], 0.1],
+  UpperArm_L: [[0.19, 1.55, 0], [0.262, 1.27, 0], 0.045], LowerArm_L: [[0.262, 1.27, 0], [0.236, 1.03, 0.06], 0.035], Hand_L: [[0.236, 1.03, 0.06], [0.24, 0.92, 0.05], 0.03],
+  UpperLeg_L: [[0.1, 0.98, 0.08], [0.12, 0.56, 0.095], 0.075], LowerLeg_L: [[0.12, 0.56, 0.095], [0.089, 0.14, 0.11], 0.05], Foot_L: [[0.089, 0.14, 0.11], [0.089, 0.03, 0.24], 0.045],
+};
+for (const k in MBIND) if (k.endsWith('_L')) { const m = v => [-v[0], v[1], k.startsWith('UpperLeg') || k.startsWith('LowerLeg') || k.startsWith('Foot') ? v[2] : v[2]]; const b = MBIND[k]; MBIND[k.slice(0, -1) + 'R'] = [m(b[0]), m(b[1]), b[2]]; }
+// her right leg stands a step behind the left
+MBIND.UpperLeg_R = [[-0.1, 0.98, 0.0], [-0.12, 0.56, -0.06], 0.075]; MBIND.LowerLeg_R = [[-0.12, 0.56, -0.06], [-0.089, 0.14, -0.045], 0.05]; MBIND.Foot_R = [[-0.089, 0.14, -0.045], [-0.089, 0.03, 0.085], 0.045];
+const qFromTo = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2], w = 1 + d, l = Math.hypot(c[0], c[1], c[2], w) || 1; return [c[0] / l, c[1] / l, c[2] / l, w / l]; };
+const MBQ = MB.map(n => { if (/Arm|Hand|Leg/.test(n)) { const [a, b] = MBIND[n], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); return qFromTo([0, -1, 0], d.map(v => v / l)); } return [0, 0, 0, 1]; });
+const MBP = MB.map(n => MBIND[n][0]);
+function museWeights(x, y, z, mat, cls) {
+  const side = x >= 0 ? 'L' : 'R', B = n => MB.indexOf(n);
+  if ((mat >= 5 && mat <= 17) || (mat === 2 && y > 1.7)) return [[B('Head'), 1]];
+  if (mat === 1 && y > 0.5) { // skirt: follows the hips, hem pulled a little by the thighs
+    const wl = Math.min(1, Math.max(0, (1.0 - y) / 0.12)) * 0.28 * Math.min(1, Math.abs(x) / 0.06);
+    return wl > 0.01 ? [[B('Pelvis'), 1 - wl], [B('UpperLeg_' + side), wl]] : [[B('Pelvis'), 1]];
+  }
+  // cls = which limb the connected mesh piece belongs to (an arm piece never grabs the hips, and vice versa)
+  const ok = cls === 'leg' ? n => n === 'Pelvis' || (n.endsWith(side) && /Leg|Foot/.test(n)) : cls === 'arm' ? n => n.endsWith(side) && /Arm|Hand/.test(n)
+    : y < 0.5 ? n => n.endsWith(side) && /Leg|Foot/.test(n)
+    : (mat === 4 || ((mat === 2 || mat === 3) && y < 1.42)) ? n => n === 'Spine' || n === 'Pelvis' : () => true; // belt & blouse hem stay on the torso
+  let best = -1, bd = 9; const ds = new Float32Array(MB.length).fill(9);
+  for (let i = 0; i < MB.length; i++) {
+    const n = MB[i]; if (!ok(n)) continue;
+    const [a, b, r] = MBIND[n], ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [x - a[0], y - a[1], z - a[2]];
+    const t = Math.max(0, Math.min(1, (ab[0] * ap[0] + ab[1] * ap[1] + ab[2] * ap[2]) / (ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2])));
+    const d = Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t) - r; ds[i] = d; if (d < bd) { bd = d; best = i; }
+  }
+  let b2 = -1, d2 = 9; const nb = MB[best];
+  for (let i = 0; i < MB.length; i++) { const n = MB[i]; if (ok(n) && (MPAR[n] === nb || MPAR[nb] === n) && ds[i] < d2) { d2 = ds[i]; b2 = i; } }
+  const w2 = b2 < 0 ? 0 : Math.exp(-(d2 - bd) / 0.014);
+  return w2 > 0.02 ? [[best, 1 / (1 + w2)], [b2, w2 / (1 + w2)]] : [[best, 1]];
+}
+async function loadMuse() {
+  if (MUSE.ready) return true; if (MUSE.loading) return MUSE.loading;
+  return MUSE.loading = (async () => {
+    const ab = await (await fetch('noir-muse.glb')).arrayBuffer(), dv = new DataView(ab), jl = dv.getUint32(12, true);
+    const J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bo = 20 + jl + 8;
+    const acc = i => { const a = J.accessors[i], bv = J.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], o = bo + (bv.byteOffset || 0) + (a.byteOffset || 0); return a.componentType === 5126 ? new Float32Array(ab.slice(o, o + a.count * n * 4)) : a.componentType === 5125 ? new Uint32Array(ab.slice(o, o + a.count * 4)) : Uint32Array.from(new Uint16Array(ab.slice(o, o + a.count * 2))); };
+    // hair texture → baked into vertex colours (the stage shader has no texture path)
+    let tex = null;
+    if (J.images && J.images.length) {
+      const im = J.images[0], bv = J.bufferViews[im.bufferView], blob = new Blob([new Uint8Array(ab, bo + (bv.byteOffset || 0), bv.byteLength)], { type: im.mimeType });
+      const bmp = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = Math.min(512, bmp.width); c.height = Math.min(512, bmp.height);
+      const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height); tex = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
+    }
+    const lin = v => Math.pow(v / 255, 2.2);
+    const pos = [], nrm = [], colP = [], colA = [], mat = [], jj = [], ww = [], idx = [];
+    // rival palette: teal knit top, ivory skirt, raven hair
+    const RIV = { 3: [0.02, 0.3, 0.42], 1: [0.78, 0.74, 0.7] };
+    for (const p of J.meshes[0].primitives) {
+      const P = acc(p.attributes.POSITION), N = acc(p.attributes.NORMAL), UV = p.attributes.TEXCOORD_0 != null ? acc(p.attributes.TEXCOORD_0) : null, I = acc(p.indices);
+      const M = J.materials[p.material].pbrMetallicRoughness, base = pos.length / 3, mi = p.material;
+      // connected pieces (welded by position) → limb class from the piece's bounding box
+      const nv = P.length / 3, par = new Int32Array(nv).map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, seen = new Map();
+      for (let i = 0; i < nv; i++) { const k = Math.round(P[i * 3] * 1e4) + ',' + Math.round(P[i * 3 + 1] * 1e4) + ',' + Math.round(P[i * 3 + 2] * 1e4); if (seen.has(k)) par[f(i)] = f(seen.get(k)); else seen.set(k, i); }
+      for (let i = 0; i < I.length; i += 3) { par[f(I[i])] = f(I[i + 1]); par[f(I[i + 1])] = f(I[i + 2]); }
+      const bb = {}; for (let i = 0; i < nv; i++) { const r = f(i), b = bb[r] || (bb[r] = [9, -9, 9, -9]); const x = Math.abs(P[i * 3]), y = P[i * 3 + 1]; b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], y); b[3] = Math.max(b[3], y); }
+      const clsOf = r => { const b = bb[r]; if (mi !== 0) return null; if (b[2] < 0.5 && b[3] < 1.25) return 'leg'; if (b[0] > 0.12 && b[2] > 0.85 && b[3] < 1.66) return 'arm'; return null; };
+      for (let i = 0; i < P.length / 3; i++) {
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+        pos.push(x, y, z); nrm.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
+        let c = M.baseColorFactor.slice(0, 3);
+        if (M.baseColorTexture && tex && UV) { const u = ((UV[i * 2] % 1) + 1) % 1, v = ((UV[i * 2 + 1] % 1) + 1) % 1, k = (Math.min(tex.h - 1, Math.floor(v * tex.h)) * tex.w + Math.min(tex.w - 1, Math.floor(u * tex.w))) * 4; c = [lin(tex.d[k]), lin(tex.d[k + 1]), lin(tex.d[k + 2])]; }
+        colP.push(c[0], c[1], c[2]);
+        const rc = mi === 16 || mi === 17 ? c.map(v => v * 0.35) : RIV[mi] && !(mi === 1 && y < 0.5) ? RIV[mi] : c; colA.push(rc[0], rc[1], rc[2]);
+        mat.push(M.metallicFactor || 0, M.roughnessFactor == null ? 0.5 : M.roughnessFactor, 0);
+        const w = museWeights(x, y, z, mi, clsOf(f(i))); for (let k = 0; k < 4; k++) { jj.push(w[k] ? w[k][0] : 0); ww.push(w[k] ? w[k][1] : 0); }
+      }
+      for (let i = 0; i < I.length; i++) idx.push(I[i] + base);
+    }
+    const mkBuf = (a, loc, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b, loc, n }; };
+    const shared = [mkBuf(pos, 0, 3), mkBuf(nrm, 1, 3), mkBuf(mat, 3, 3), mkBuf(jj, 4, 4), mkBuf(ww, 5, 4)];
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    for (const [key, col] of [['pl', colP], ['ai', colA]]) {
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      for (const s of shared.concat([mkBuf(col, 2, 3)])) { gl.bindBuffer(gl.ARRAY_BUFFER, s.b); gl.enableVertexAttribArray(s.loc); gl.vertexAttribPointer(s.loc, s.n, gl.FLOAT, false, 0, 0); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); if (key === 'pl') gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW);
+      MUSE.vao[key] = vao;
+    }
+    gl.bindVertexArray(null);
+    MUSE.n = idx.length; MUSE.ready = true; RD.fitKey = ''; return true;
+  })().catch(e => { console.error(e); MUSE.loading = null; return false; });
+}
+const museOn = () => CFG.char === 'muse' && MUSE.ready;
+const MSQ = new Float32Array(MB.length * 4), MST = new Float32Array(MB.length * 4);
+function museBones(W) {
+  const wp = {};
+  MB.forEach((n, i) => {
+    const ji = R.JI[n], w = W[ji]; let p;
+    if (n === 'Pelvis' || /Leg|Foot/.test(n)) p = [w.p[0], w.p[1] + MUSE_DY, w.p[2]];
+    else { const par = MPAR[n], pq = W[R.JI[par]].q, r = R.qrot(pq, MOFF[n]), pp = wp[par]; p = [pp[0] + r[0], pp[1] + r[1], pp[2] + r[2]]; }
+    wp[n] = p;
+    const bq = MBQ[i], q = R.qmul(w.q, [-bq[0], -bq[1], -bq[2], bq[3]]), t = R.qrot(q, MBP[i]);
+    MSQ.set(q, i * 4); MST.set([p[0] - t[0], p[1] - t[1], p[2] - t[2], 0], i * 4);
+  });
+  return wp;
+}
 function quadVAO(v) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); return vao; }
 function initGL() {
-  pM = prog(VS, FS); pS = prog(VSS, FSS); pF = prog(VSF, FSF); pB = prog(VSB, FSB);
+  pM = prog(VS, FS); pS = prog(VSS, FSS); pK = prog(VSK, FS); pKS = prog(VSKS, FSS); pF = prog(VSF, FSF); pB = prog(VSB, FSB);
   ROBOTS.pl = buildRobot(PAL.pl); ROBOTS.ai = buildRobot(PAL.ai);
   floorVAO = quadVAO([-10, 0, -10, -10, 0, 10, 10, 0, -10, 10, 0, -10, -10, 0, 10, 10, 0, 10]);
   bgVAO = quadVAO([-1, -1, 0, 1, -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1, 1, 0]);
@@ -1221,6 +1346,20 @@ function drawSet(P, set, W, isMain, glow, rim) {
   if (isMain) { gl.uniform3fv(P.u.uGlow, glow); if (rim) gl.uniform3fv(P.u.uRim, rim); }
   for (const m of set.meshes) { const j = W[m.joint]; gl.uniform4fv(P.u.uQ, j.q); gl.uniform3fv(P.u.uT, j.p); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
 }
+function drawDancer(key, S, mode, rim) { // mode: 'main' | 'shadow'
+  const W = S.W[key];
+  if (!museOn()) { if (mode === 'shadow') drawSet(pS, ROBOTS[key], W, false); else drawSet(pM, ROBOTS[key], W, true, S.glow[key], rim); return; }
+  museBones(W);
+  const cull = gl.isEnabled(gl.CULL_FACE); gl.disable(gl.CULL_FACE);
+  if (mode === 'shadow') { gl.useProgram(pKS.p); gl.uniformMatrix4fv(pKS.u.uVP, false, RD.VP); gl.uniform3fv(pKS.u.uL, Ld); gl.uniform4fv(pKS.u['uSQ[0]'], MSQ); gl.uniform4fv(pKS.u['uST[0]'], MST); }
+  else {
+    const P = pK; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, RD.VP); gl.uniform3fv(P.u.uCam, RD.eye); gl.uniform3fv(P.u.uL, Ld); gl.uniform1f(P.u.uFlip, RD.flip);
+    gl.uniform3fv(P.u.uRim, rim || S.rim); gl.uniform3fv(P.u.uKey, S.key); gl.uniform3fv(P.u.uGlow, S.glow[key]); gl.uniform4fv(P.u['uSQ[0]'], MSQ); gl.uniform4fv(P.u['uST[0]'], MST);
+  }
+  gl.bindVertexArray(MUSE.vao[key]); gl.drawElements(gl.TRIANGLES, MUSE.n, gl.UNSIGNED_INT, 0);
+  if (cull) gl.enable(gl.CULL_FACE);
+  gl.useProgram(mode === 'shadow' ? pS.p : pM.p);
+}
 // scene = { W: {pl, ai}, glow: {pl, ai}, beat, pulse, fever, flash, rim }
 function renderScene(S) {
   gl.viewport(0, 0, cv.width, cv.height);
@@ -1230,10 +1369,10 @@ function renderScene(S) {
   gl.useProgram(pB.p); gl.uniform3fv(pB.u.uBg, BG); gl.uniform1f(pB.u.uBeat, S.beat); gl.uniform1f(pB.u.uFever, S.fever); gl.uniform1f(pB.u.uPulse, S.pulse); gl.uniform1f(pB.u.uAs, cv.width / cv.height);
   gl.bindVertexArray(bgVAO); gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.DEPTH_TEST);
-  const setU = (flip) => { gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.u.uVP, false, VP); gl.uniform3fv(pM.u.uCam, eye); gl.uniform3fv(pM.u.uL, Ld); gl.uniform1f(pM.u.uFlip, flip); gl.uniform3fv(pM.u.uRim, S.rim); gl.uniform3fv(pM.u.uKey, S.key); };
+  const setU = (flip) => { gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.u.uVP, false, VP); gl.uniform3fv(pM.u.uCam, eye); gl.uniform3fv(pM.u.uL, Ld); gl.uniform1f(pM.u.uFlip, flip); RD.flip = flip; gl.uniform3fv(pM.u.uRim, S.rim); gl.uniform3fv(pM.u.uKey, S.key); };
   if (RD.quality > 0) {
     setU(-1); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);
-    drawSet(pM, ROBOTS.pl, S.W.pl, true, S.glow.pl); drawSet(pM, ROBOTS.ai, S.W.ai, true, S.glow.ai);
+    drawDancer('pl', S, 'main'); drawDancer('ai', S, 'main');
     gl.cullFace(gl.BACK); gl.disable(gl.CULL_FACE);
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1244,10 +1383,10 @@ function renderScene(S) {
   gl.bindVertexArray(floorVAO); gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.useProgram(pS.p); gl.uniformMatrix4fv(pS.u.uVP, false, VP); gl.uniform3fv(pS.u.uL, Ld);
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-  drawSet(pS, ROBOTS.pl, S.W.pl, false); drawSet(pS, ROBOTS.ai, S.W.ai, false);
+  drawDancer('pl', S, 'shadow'); drawDancer('ai', S, 'shadow');
   gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
   setU(1); gl.enable(gl.CULL_FACE);
-  drawSet(pM, ROBOTS.pl, S.W.pl, true, S.glow.pl, S.hitRim ? S.hitRim.map((v, i) => v + S.rim[i]) : null); drawSet(pM, ROBOTS.ai, S.W.ai, true, S.glow.ai, S.rim);
+  drawDancer('pl', S, 'main', S.hitRim ? S.hitRim.map((v, i) => v + S.rim[i]) : null); drawDancer('ai', S, 'main', S.rim);
   gl.disable(gl.CULL_FACE);
 }
 function project(p) { const q = xform(RD.VP, p); return [(q[0] * 0.5 + 0.5) * RD.w, (0.5 - q[1] * 0.5) * RD.h, q[2]]; }
@@ -1255,12 +1394,12 @@ function project(p) { const q = xform(RD.VP, p); return [(q[0] * 0.5 + 0.5) * RD
 // ================================================================ UI, input, game loop
 const $ = s => document.querySelector(s);
 const LS = 'dsk_v1';
-const CFG = { best: 0, diff: 1, jump: false, sound: true, lang: (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en' };
+const CFG = { best: 0, diff: 1, char: 'robot', jump: false, sound: true, lang: (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en' };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { }
 const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(CFG)); } catch (e) { } };
 const TX = {
   ja: {
-    tag: '二人の呼吸を合わせろ！ズレても笑える、対面ダンスバトル！', how1: 'タップでステップ', how2: '同時タップでジャンプ', how3: '長押しでスペシャル', diff: '難易度',
+    tag: '二人の呼吸を合わせろ！ズレても笑える、対面ダンスバトル！', how1: 'タップでステップ', how2: '同時タップでジャンプ', how3: '長押しでスペシャル', diff: '難易度', char: 'キャラクター', loadErr: 'モデルを読み込めませんでした',
     jumpBtn: 'ジャンプボタン', sound: '音', resume: '再開', retry: 'リトライ', quit: 'タイトルへ', best: 'ベスト', sync: 'シンクロ率', maxc: '最大コンボ', funny: '珍プレー', moment: 'BEST & FUNNY MOMENT（5秒リプレイ）',
     START: 'リズムに合わせて ◀ ▶', FOLLOW: '相手のダンスを真似しよう', LEADER: 'キミがリーダー！好きに踊れ', CHAOS: 'カオスタイム！惑わされるな', FEVER: '高速シンクロチャレンジ', FINAL: '二人で決めポーズ！',
     READY: 'READY?', WATCH: 'みてて', YOUR: 'まねして', FREE: 'フリー！AIが真似する',
@@ -1268,7 +1407,7 @@ const TX = {
     copied: '結果をコピーしました', noSnd: '音が出ないときは画面をタップ／マナーモードを解除してください', RANKS: ['伝説のダンスキング', 'シンクロマスター', 'ダンスキング', 'プロダンサー', 'ハイレベル', 'ダンスチャレンジャー'], bestM: 'BEST MOMENT', funnyM: 'FUNNY MOMENT',
   },
   en: {
-    tag: 'Sync your breathing! Even the misses are funny — a face-to-face dance battle!', how1: 'Tap to step', how2: 'Tap both to jump', how3: 'Hold for special', diff: 'Difficulty',
+    tag: 'Sync your breathing! Even the misses are funny — a face-to-face dance battle!', how1: 'Tap to step', how2: 'Tap both to jump', how3: 'Hold for special', diff: 'Difficulty', char: 'Character', loadErr: 'Could not load the model',
     jumpBtn: 'Jump button', sound: 'Sound', resume: 'Resume', retry: 'Retry', quit: 'Title', best: 'Best', sync: 'Sync rate', maxc: 'Max combo', funny: 'Funny plays', moment: 'BEST & FUNNY MOMENT (5 s replay)',
     START: 'Tap ◀ ▶ on the beat', FOLLOW: 'Copy your rival\'s moves', LEADER: 'You lead! Dance freely', CHAOS: 'Chaos time! Stay on beat', FEVER: 'High-speed sync challenge', FINAL: 'Strike the final pose!',
     READY: 'READY?', WATCH: 'WATCH', YOUR: 'YOUR TURN', FREE: 'FREESTYLE — AI copies you',
@@ -1284,6 +1423,7 @@ function applyLang() {
   $('#jumpChip').setAttribute('aria-pressed', CFG.jump); $('#jumpChip').textContent = T('jumpBtn') + (CFG.jump ? ' ON' : ' OFF');
   $('#bestLbl').textContent = CFG.best ? T('best') + '  ' + CFG.best.toLocaleString() : '';
   document.querySelectorAll('#diffSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === CFG.diff));
+  document.querySelectorAll('#charSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === CFG.char));
   document.body.classList.toggle('jumpbtn', CFG.jump);
 }
 
@@ -1466,6 +1606,13 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 
 // ---------------- UI wiring
 document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => { CFG.diff = +b.dataset.d; saveCfg(); applyLang(); });
+function pickChar(c) {
+  CFG.char = c; saveCfg(); applyLang(); SM.pl = SM.ai = null;
+  if (c !== 'muse' || MUSE.ready) return;
+  const btn = document.querySelector('#charSeg [data-c=muse]'); btn.textContent = 'LOADING…';
+  loadMuse().then(ok => { btn.textContent = '💃 MUSE'; if (!ok) { toast(T('loadErr')); CFG.char = 'robot'; saveCfg(); applyLang(); } });
+}
+document.querySelectorAll('#charSeg button').forEach(b => b.onclick = () => pickChar(b.dataset.c));
 $('#startBtn').onclick = startGame;
 $('#jumpChip').onclick = () => { CFG.jump = !CFG.jump; saveCfg(); applyLang(); RD.fitKey = ''; };
 const togSnd = () => { CFG.sound = !CFG.sound; saveCfg(); setSound(CFG.sound); applyLang(); };
@@ -1488,8 +1635,8 @@ const JCOL = { PERFECT: '#ffd447', GREAT: '#5cf2ff', GOOD: '#9dff7a', BAD: '#c9a
 function popJudge(grade, wrong) { fxs.pops.length = 0; fxs.pops.push({ text: wrong ? 'WRONG WAY!' : grade, col: JCOL[grade], t0: performance.now(), who: 'pl' }); }
 function burstAt(key, n) { fxs.parts.push(...Array.from({ length: n }, () => ({ key, x: 0, y: 0, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 300 - 60, life: 0.7, age: 0, col: Math.random() < 0.5 ? '#ffd447' : key === 'pl' ? '#ff8a3c' : '#5cf2ff', s: 2 + Math.random() * 3, rel: true }))); }
 function burst(fx0, fy0, n, confetti) { for (let i = 0; i < n; i++) fxs.parts.push({ x: fx0 * RD.w / RD.dpr, y: fy0 * RD.h / RD.dpr, vx: (Math.random() - 0.5) * 700, vy: -Math.random() * 500 - 100, life: 1.6, age: 0, col: `hsl(${Math.random() * 360},95%,65%)`, s: 3 + Math.random() * 4, conf: confetti }); }
-function headScreen(W) { const p = W[R.JI.Head].p; return project([p[0], p[1] + 0.28, p[2]]); }
-function chestScreen(W) { const p = W[R.JI.Spine].p; return project([p[0], p[1] + 0.3, p[2]]); }
+function headScreen(W) { const p = W[R.JI.Head].p; return project([p[0], p[1] + (museOn() ? 0.42 : 0.28), p[2]]); }
+function chestScreen(W) { const p = W[R.JI.Spine].p; return project([p[0], p[1] + (museOn() ? 0.4 : 0.3), p[2]]); }
 function drawFx(dt, Wd) {
   const dpr = RD.dpr, w = RD.w / dpr, h = RD.h / dpr;
   fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, w, h);
@@ -1712,6 +1859,7 @@ if (!GLOK) { $('#err').style.display = 'flex'; }
 else {
   initGL();
   applyLang();
+  if (CFG.char === 'muse') pickChar('muse');
   requestAnimationFrame(frame);
 }
 window.__dsk = { get G() { return GS; }, get state() { return state; }, startGame, resolve, songAt, finish, AU, RD, musicStep, initAudio, sfx, B, BEATS, BAR };

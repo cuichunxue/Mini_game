@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "85";
+window.GAMES_VERSION = "86";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -491,7 +491,7 @@ window.GAMES = [
   {
     id: "dance-sync-king",
     title: "DANCE SYNC KING",
-    description: "ビートに合わせてダンスをシンクロさせろ！リズムに乗ってタイミングよく決めるリズムダンスゲーム。",
+    description: "ビートに合わせてダンスをシンクロさせろ！ロボットか美女ダンサー（MUSE）を選んで、タイミングよく決めるリズムダンスゲーム。",
     path: "games/dance-sync-king/index.html",
     emoji: "💃",
     color: "#1a1440",
