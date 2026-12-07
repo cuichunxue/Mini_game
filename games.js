@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "87";
+window.GAMES_VERSION = "88";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -690,5 +690,15 @@ window.GAMES = [
     emoji: "🌀",
     color: "#10213f",
     accent: "#ff6a1a"
+  },
+  {
+    id: "sky-ring-king",
+    title: "SKY RING KING 天空吊り輪王",
+    description: "地上1,000mの空に並ぶ30個の吊り輪。押し続けてこぎ、離して飛び、緑に光った瞬間につかめ！PERFECTを繋いで天空のゴールへ。",
+    path: "games/sky-ring-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🤸",
+    color: "#0b2550",
+    accent: "#ffc83d"
   }
 ];
