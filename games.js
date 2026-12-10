@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "88";
+window.GAMES_VERSION = "89";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -700,5 +700,15 @@ window.GAMES = [
     emoji: "🤸",
     color: "#0b2550",
     accent: "#ffc83d"
+  },
+  {
+    id: "spring-run-stages",
+    title: "SPRING RUN KING STAGES バネ人間コース王",
+    description: "両足バネのランナーで障害物コースを駆け抜けろ！バネが縮みきった瞬間にタップでPERFECT加速、穴は大ジャンプ、ハンマーと動く壁をかわして全10ステージでSランクを狙え。",
+    path: "games/spring-run-stages/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🏁",
+    color: "#0d1726",
+    accent: "#ff5a1f"
   }
 ];
