@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "89";
+window.GAMES_VERSION = "90";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -710,5 +710,15 @@ window.GAMES = [
     emoji: "🏁",
     color: "#0d1726",
     accent: "#ff5a1f"
+  },
+  {
+    id: "water-ski-king",
+    title: "WATER SKI KING 水上スキー王",
+    description: "ボートに引かれて海・渓谷・激流・洞窟を爆走！ロープを操り、ジャンプと空中技、木箱も岩も氷壁も粉砕。高さ100mの滝を飛び出し、最後は覚醒して逆にボートを牽引する時速1,000kmの全8ステージ。",
+    path: "games/water-ski-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🌊",
+    color: "#06121f",
+    accent: "#3ee6ff"
   }
 ];
