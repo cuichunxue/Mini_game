@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "92";
+window.GAMES_VERSION = "93";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -730,5 +730,15 @@ window.GAMES = [
     emoji: "🧟",
     color: "#1d1430",
     accent: "#a8f03c"
+  },
+  {
+    id: "table-leg-king",
+    title: "TABLE LEG KING テーブルレッグ王",
+    description: "長さがバラバラな机の脚をノコギリで切って完璧に水平にせよ！左右スワイプで切断、速く切ればブレる精密作業。水のコップ・高級花瓶・昼寝中の猫・8本脚・傾斜床の全6ステージ。切りすぎると机はちゃぶ台、まな板へ…。",
+    path: "games/table-leg-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🪚",
+    color: "#2b1a10",
+    accent: "#ffc93c"
   }
 ];
