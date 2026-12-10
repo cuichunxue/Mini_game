@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "91";
+window.GAMES_VERSION = "92";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -720,5 +720,15 @@ window.GAMES = [
     emoji: "🌊",
     color: "#06121f",
     accent: "#3ee6ff"
+  },
+  {
+    id: "zombie-panic-king",
+    title: "ZOMBIE PANIC KING ゾンビパニック王",
+    description: "1体のゾンビから街ぜんぶを感染させろ！噛まれた人間は仲間になって次々と噛みつく。100体合体の巨大ゾンビで車も屋台も吹き飛ばし、包囲作戦で挟み撃ち。公園から人口1,000人の巨大都市まで全6ステージ、90秒の感染パニック。",
+    path: "games/zombie-panic-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🧟",
+    color: "#1d1430",
+    accent: "#a8f03c"
   }
 ];
