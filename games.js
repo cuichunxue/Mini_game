@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "95";
+window.GAMES_VERSION = "96";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -760,5 +760,15 @@ window.GAMES = [
     emoji: "🚽",
     color: "#0b1a4a",
     accent: "#1f5fff"
+  },
+  {
+    id: "kanpai-king",
+    title: "KANPAI KING 乾杯王",
+    description: "居酒屋の飲み会で、みんなのジョッキと乾杯！ 酔うほど手元がふらつく3D物理コメディ。最後は巨大ジョッキの社長と大乾杯",
+    path: "games/kanpai-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🍺",
+    color: "#1c0f0a",
+    accent: "#f4a614"
   }
 ];
