@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "93";
+window.GAMES_VERSION = "94";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -740,5 +740,15 @@ window.GAMES = [
     emoji: "🪚",
     color: "#2b1a10",
     accent: "#ffc93c"
+  },
+  {
+    id: "orange-crush-king",
+    title: "ORANGE CRUSH KING オレンジ握り潰し王",
+    description: "素手でオレンジを握り潰してジュースに！左右の手で握り、リズム良く搾ればコンボ、両手全力で高圧ジェット。コップで受けてお客様に提供し★評価を集めろ。握力を鍛えて直径8cmから20mの究極オレンジまで搾り尽くせ。",
+    path: "games/orange-crush-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🍊",
+    color: "#1d0d07",
+    accent: "#ff8a00"
   }
 ];
