@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "94";
+window.GAMES_VERSION = "95";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -750,5 +750,15 @@ window.GAMES = [
     emoji: "🍊",
     color: "#1d0d07",
     accent: "#ff8a00"
+  },
+  {
+    id: "toilet-dash-king",
+    title: "TOILET DASH KING トイレダッシュ王",
+    description: "突然の腹痛！我慢ゲージが尽きる前に迷路のような商店街を駆け抜けてトイレへ。ダッシュは速いが便意アップ、お尻を締めれば腹痛の波をしのげる。通行人や箱にぶつかると我慢が急減。最後に待つのは100人待ちの行列…！",
+    path: "games/toilet-dash-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🚽",
+    color: "#0b1a4a",
+    accent: "#1f5fff"
   }
 ];
