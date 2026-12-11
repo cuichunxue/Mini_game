@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "97";
+window.GAMES_VERSION = "98";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -770,5 +770,15 @@ window.GAMES = [
     emoji: "🍺",
     color: "#1c0f0a",
     accent: "#f4a614"
+  },
+  {
+    id: "snowball-pitch-king",
+    title: "SNOWBALL PITCH KING 雪玉投手王",
+    description: "雪玉を全力投球！ 100mから10kmまで飛ばして、当てた悪者を巨大雪だるまに変える3Dアクション。竜巻・100分裂・雪崩・隕石の必殺球も",
+    path: "games/snowball-pitch-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "☃️",
+    color: "#0a1a33",
+    accent: "#ff2d48"
   }
 ];
