@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "98";
+window.GAMES_VERSION = "99";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -780,5 +780,15 @@ window.GAMES = [
     emoji: "☃️",
     color: "#0a1a33",
     accent: "#ff2d48"
+  },
+  {
+    id: "propose-king",
+    title: "PROPOSE KING プロポーズ王",
+    description: "タキシードで全力疾走→片膝スライディング！ 彼女の80cm手前でピタッと止まってプロポーズする3Dコメディ。結婚式場から宇宙まで6ステージ、失敗ネタ12種",
+    path: "games/propose-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "💍",
+    color: "#4a0619",
+    accent: "#f6c453"
   }
 ];
