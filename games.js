@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "99";
+window.GAMES_VERSION = "100";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -790,5 +790,15 @@ window.GAMES = [
     emoji: "💍",
     color: "#4a0619",
     accent: "#f6c453"
+  },
+  {
+    id: "sneeze-king",
+    title: "SNEEZE KING くしゃみ王",
+    description: "くしゃみを我慢して溜めて、反動で王様が街へ突っ込む！ 看板も車もビルもなぎ倒して被害総額を競う3D物理破壊ゲーム。商店街から高層ビル街、郊外の山まで飛んでいけ",
+    path: "games/sneeze-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🤧",
+    color: "#2f7fe0",
+    accent: "#ffd400"
   }
 ];
