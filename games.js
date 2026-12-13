@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "100";
+window.GAMES_VERSION = "101";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -800,5 +800,15 @@ window.GAMES = [
     emoji: "🤧",
     color: "#2f7fe0",
     accent: "#ffd400"
+  },
+  {
+    id: "shuriken-king",
+    title: "SHURIKEN KING 手裏剣王",
+    description: "月夜の竹林を駆ける影忍を迎え撃て！ 四種の手裏剣と奥義「千刃嵐」で撃破記録に挑む、一人称サバイバルゲーム",
+    path: "games/shuriken-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🥷",
+    color: "#060a11",
+    accent: "#ed3020"
   }
 ];
