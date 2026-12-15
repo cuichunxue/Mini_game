@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "101";
+window.GAMES_VERSION = "102";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -810,5 +810,15 @@ window.GAMES = [
     emoji: "🥷",
     color: "#060a11",
     accent: "#ed3020"
+  },
+  {
+    id: "crocodile-king",
+    title: "CROCODILE KING ワニ王",
+    description: "夜の沼でワニの口に手を入れ、奥の黄金の宝石を奪え！ 閉じるふりに騙されず5個集めた先に待つのは……",
+    path: "games/crocodile-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🐊",
+    color: "#08161a",
+    accent: "#ffc93c"
   }
 ];
