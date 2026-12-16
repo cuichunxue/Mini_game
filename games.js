@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "102";
+window.GAMES_VERSION = "103";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -820,5 +820,15 @@ window.GAMES = [
     emoji: "🐊",
     color: "#08161a",
     accent: "#ffc93c"
+  },
+  {
+    id: "neon-jump-king",
+    title: "NEON JUMP KING 夜光縄跳び王",
+    description: "暗い鏡張りスタジオで光る縄を跳べ！ ワンタップのリズム縄跳び。成功を重ねると縄が夜光・虹・火炎・雷・黄金・銀河へ進化する3Dアクション",
+    path: "games/neon-jump-king/index.html",
+    noAudioHelper: true, // own start button unlocks its audio
+    emoji: "🪢",
+    color: "#040605",
+    accent: "#4dff7a"
   }
 ];
