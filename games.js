@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "103";
+window.GAMES_VERSION = "104";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -830,5 +830,15 @@ window.GAMES = [
     emoji: "🪢",
     color: "#040605",
     accent: "#4dff7a"
+  },
+  {
+    id: "hot-carry-king",
+    title: "HOT CARRY KING 激熱運搬王",
+    description: "熱々の焼き芋を左右の手で持ち替えながら100mダッシュ！ 手が真っ赤になる前に渡すほど加速する、ワンタップのタイミングゲーム",
+    path: "games/hot-carry-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🍠",
+    color: "#ff4d14",
+    accent: "#ffd23f"
   }
 ];
