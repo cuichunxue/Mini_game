@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "105";
+window.GAMES_VERSION = "106";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -849,5 +849,14 @@ window.GAMES = [
     emoji: "⏳",
     color: "#0b1a1f",
     accent: "#ff6b5b"
+  },
+  {
+    id: "happiness-score",
+    title: "HAPPINESS SCORE 幸せスコア",
+    description: "8つの質問・約60秒で、あなたが幸せを感じる条件を見つける診断。残業や転職など「もしも」の選択で1年後〜10年後のスコアを試せる",
+    path: "games/happiness-score/index.html",
+    emoji: "☀️",
+    color: "#ffcf33",
+    accent: "#d9532f"
   }
 ];
