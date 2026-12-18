@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "104";
+window.GAMES_VERSION = "105";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -840,5 +840,14 @@ window.GAMES = [
     emoji: "🍠",
     color: "#ff4d14",
     accent: "#ffd23f"
+  },
+  {
+    id: "future-me",
+    title: "FUTURE ME 10年後の私",
+    description: "毎日の過ごし方を入力して10年後へタイムワープ！ 未来の自分と対面し、習慣を変えた2つの未来を3Dで見比べる人生シミュレーター",
+    path: "games/future-me/index.html",
+    emoji: "⏳",
+    color: "#0b1a1f",
+    accent: "#ff6b5b"
   }
 ];
