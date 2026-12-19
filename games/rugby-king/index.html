@@ -232,6 +232,8 @@ h2{font-size:2rem;line-height:1.25;letter-spacing:.05em;margin:0 0 18px;color:va
 .modes button{flex:1;display:grid;place-items:center;border-radius:5px;letter-spacing:.025em;font-weight:850;font-size:clamp(.88rem,.034em,1.3rem);color:#e7f2ff}
 .modes span{display:flex;align-items:center;gap:3px;transform:skew(6deg)}
 .modes b{font:normal 1.3em Anton;letter-spacing:.04em}
+.modes [data-locked]{opacity:.5}.modes [data-locked] span::after{content:"🔒";font-size:.85em;margin-left:2px}
+#wonTitle{white-space:pre-line}
 .modes [aria-pressed=true]{background:linear-gradient(#ff4433,#ce061a);color:white;box-shadow:inset 0 1px 0 #ff8f72,0 1px 3px #020d24;text-shadow:1px 1px #910014}
 .splash{top:53%;--size:min(42vw,65vh)}
 .splash h1{margin-bottom:.082em}
@@ -516,8 +518,15 @@ const show=(k,yes)=>$(k).hidden=!yes
 function put(k,v){if($(k).textContent!==String(v))$(k).textContent=v}
 function read(key){try{return localStorage.getItem('rk.'+key)}catch{return null}}
 function save(key,v){try{localStorage.setItem('rk.'+key,v)}catch{}}
-let hard=read('mode4')==='hard'
-let count=read('mode4')==='15'?15:30
+// Levels unlock by clearing: Lv.1 15人 → Lv.2 30人 → Lv.3 30人 HARD.
+// Players with saved bests keep the levels they have already cleared.
+const levelOf=(size,challenge)=>challenge?3:size===30?2:1
+const modeOf=lv=>lv===3?[30,true]:lv===2?[30,false]:[15,false]
+let unlocked=Math.min(3,Math.max(+read('level')||1,+read('bestHard')>0||+read('best30')>0?3:+read('best')>0?2:1))
+save('level',unlocked)
+const saved=read('mode4')
+let [count,hard]=modeOf(Math.min(unlocked,saved==='hard'?3:saved==='30'?2:saved==='15'?1:unlocked))
+let nextLevel=0
 const bestKey=()=>hard?'bestHard':count===30?'best30':'best'
 let best=+read(bestKey())||0,enabled=read('sound')!=='off',ac,master,crowd,loop
 function initSound(){
@@ -564,6 +573,11 @@ try{
  if(old&&Array.isArray(old.titles))career={...career,...old}
 }catch{}
 function selectMode(size,challenge=false){
+ const need=levelOf(size,challenge)
+ if(need>unlocked){
+  put('tagline',(need===3?'30人':'15人')+'でトライすると解放！')
+  tone(260,180,.18,.2,'triangle');return
+ }
  count=size;hard=challenge;save('mode4',hard?'hard':count)
  best=+read(bestKey())||0
  put('record',best.toLocaleString())
@@ -574,6 +588,8 @@ function selectMode(size,challenge=false){
  put('guideIntro',(hard?'25':'60')+'秒以内に100m先でトライ！　選手は自動で走ります。')
  put('finishHelp',hard?'最後の隊長は一発勝負。突破したら残り5mから「今だ！」に合わせてすぐタップ。':'身軽なら上スワイプで黒いボスをかわせる。残り5mから「今だ！」の合図でタップしてトライ！')
  $('classicMode').setAttribute('aria-pressed',count===15)
+ $('crowdMode').toggleAttribute('data-locked',unlocked<2)
+ $('hardMode').toggleAttribute('data-locked',unlocked<3)
 }
 $('hardMode').onclick=()=>selectMode(30,true)
 $('crowdMode').onclick=()=>selectMode(30)
@@ -616,7 +632,8 @@ function start(){
 }
 function pause(){if(mode==='run')go('paused')}
 function resume(){initSound();go('run');prev=performance.now()}
-for(const k of ['start','playGuide','restart','againBtn'])$(k).onclick=start
+for(const k of ['start','playGuide','restart'])$(k).onclick=start
+$('againBtn').onclick=()=>{if(nextLevel)selectMode(...modeOf(nextLevel));start()}
 $('guide').onclick=()=>{go('help');$('closeHelp').focus({preventScroll:true})}
 $('medals').onclick=()=>{go('honors');$('closeHonors').focus({preventScroll:true})}
 $('closeHelp').onclick=$('closeHonors').onclick=()=>go('home')
@@ -913,10 +930,13 @@ function end(){
  const earned=awards(s,career.titles),fresh=earned.filter(name=>!career.titles.includes(name))
  career.titles=earned;career.combo=Math.max(career.combo,s.combo)
  if(won){career.wins++;career.time=Math.min(career.time||60,s.t)}
+ nextLevel=0
+ if(won&&levelOf(s.count,s.hard)===unlocked&&unlocked<3){unlocked++;save('level',unlocked);nextLevel=unlocked}
  save('career2',JSON.stringify(career))
  const result=won?'TRY!':s.finish==='blocked'?'STOPPED!':s.finish==='timeout'?'TIME UP':s.finish==='down'?'TACKLED!':'NO TRY'
  put('outcome',result);show('clash',false)
- put('wonTitle',fresh.length?'新称号  '+fresh.join('・'):'')
+ put('wonTitle',(nextLevel?'LEVEL UP！  Lv.'+nextLevel+' '+(nextLevel===3?'30人 HARD':'30人')+' 解放':'')+(nextLevel&&fresh.length?'\n':'')+(fresh.length?'新称号  '+fresh.join('・'):''))
+ put('againBtn',nextLevel?'次のレベルへ ▶':'もう一度')
  const reason={
   try:s.held?s.held+'人を引きずってトライ！':s.max?'守備を振り切ってトライ！':'一度もつかまらずにトライ！',
   blocked:(s.readBoss?'最後のボスに止められた。':'隊長に2回止められた。')+'正解は'+(s.readSide===2?'上':s.readSide===1?'右':'左')+'。'+(touch?'合図が出たらすぐにスワイプ！':'合図が出たらすぐに矢印キー！'),
@@ -927,7 +947,7 @@ function end(){
  }
  put('detail',reason[s.finish])
  put('nextGoal',nextGoal(s,won,earned))
- shouldReplay=won||fresh.length>0||isBest
+ shouldReplay=won||fresh.length>0||isBest||nextLevel>0
  put('scoreTitle',isBest?'ベストスコア更新！':'スコア')
  put('timeCaption',s.hard&&s.blocks?'ペナルティ込':'走行時間')
  put('total',total.toLocaleString());put('maxHold',s.max+'人');put('pushed',s.blown+'人');put('elapsed',s.t.toFixed(2)+'秒')
