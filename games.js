@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "106";
+window.GAMES_VERSION = "107";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -858,5 +858,15 @@ window.GAMES = [
     emoji: "☀️",
     color: "#ffcf33",
     accent: "#d9532f"
+  },
+  {
+    id: "balloon-king-3d",
+    title: "BALLOON KING 3D 風船王",
+    description: "風船にぶら下がって空の島々を渡る3Dアドベンチャー。風を読んでコースを進め、最高到達記録に挑め",
+    path: "games/balloon-king-3d/index.html",
+    noAudioHelper: true, // canvas/pointer input: game unlocks its own audio
+    emoji: "🎈",
+    color: "#6ec6ff",
+    accent: "#ff5a5f"
   }
 ];
