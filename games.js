@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "116";
+window.GAMES_VERSION = "117";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -898,5 +898,15 @@ window.GAMES = [
     emoji: "⛷️",
     color: "#0a1a30",
     accent: "#ff5a1f"
+  },
+  {
+    id: "ice-slide-king",
+    title: "ICE SLIDE KING 氷上滑走王",
+    description: "始業まであとわずか。近道はまさかの凍った湖！ 革靴で氷上1,000mを滑りきれ。左右タップで重心を取り、横風に耐えるバランスゲーム",
+    path: "games/ice-slide-king/index.html",
+    noAudioHelper: true, // tap-to-steer buttons: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "🧊",
+    color: "#075bd0",
+    accent: "#ffdb35"
   }
 ];
