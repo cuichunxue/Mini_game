@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "114";
+window.GAMES_VERSION = "115";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -888,5 +888,15 @@ window.GAMES = [
     emoji: "🚲",
     color: "#8ab4e6",
     accent: "#ffd166"
+  },
+  {
+    id: "ski-drift-king",
+    title: "SKI DRIFT KING",
+    description: "雪山は巨大なドリフトコース！ 画面の左右を長押しして、S字ドリフトで標高差1,500mを滑り降りる3Dスキー。全5レベル",
+    path: "games/ski-drift-king/index.html",
+    noAudioHelper: true, // full-screen hold-to-drift touch input: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "⛷️",
+    color: "#0a1a30",
+    accent: "#ff5a1f"
   }
 ];
