@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "111";
+window.GAMES_VERSION = "112";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -878,5 +878,15 @@ window.GAMES = [
     emoji: "🏉",
     color: "#061832",
     accent: "#ffcc33"
+  },
+  {
+    id: "sky-pedal",
+    title: "SKY PEDAL 空とぶ自転車",
+    description: "丘をかけ下りて空へ！ 雲海・空の街・夕陽の海・星の海をこえて月まで。光の輪と上昇気流、鳥のなかまと飛ぶ3Dフライトゲーム",
+    path: "games/sky-pedal/index.html",
+    noAudioHelper: true, // drag-anywhere touch steering: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "🚲",
+    color: "#8ab4e6",
+    accent: "#ffd166"
   }
 ];
