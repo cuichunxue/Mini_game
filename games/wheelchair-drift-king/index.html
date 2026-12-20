@@ -95,6 +95,7 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 #big{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:clamp(54px,16vw,150px);font-style:italic;color:var(--y);text-shadow:0 6px 0 #b3261e,0 0 40px rgba(0,0,0,.5);line-height:1}
 #big small{display:block;font-size:.2em;color:#fff;text-shadow:0 2px 0 #000;margin-top:10px;font-style:normal}
 #snd{position:absolute;right:max(150px,calc(env(safe-area-inset-right) + 150px));top:max(12px,env(safe-area-inset-top));pointer-events:auto;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.5);background:rgba(6,14,24,.5);font:12px var(--f)}
+#gl,#fx,#hud,#touch,#stick{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (min-width:641px) and (max-height:520px) and (pointer:coarse){
  #meter{right:calc(max(16px,env(safe-area-inset-right)) + 215px);width:190px}#spdN{font-size:46px}#bal{width:120px}
 }
@@ -474,13 +475,26 @@ addEventListener('blur',()=>{inp.l=inp.r=inp.drift=inp.boost=0});
 const SLIDE=55;let slideId=null,slideX=0,slideY=0;inp.sx=null;
 const stick=$('stick'),knob=stick.firstElementChild;
 addEventListener('pointerdown',e=>{if(slideId!==null||e.target.closest('button')||$('hud').hidden)return;
- if(!(phase==='race'||phase==='count'||phase==='intro')||e.pointerType==='mouse')return;
+ if(!(phase==='race'||phase==='count'||phase==='intro')||e.pointerType==='mouse'||e.pointerType==='touch'&&'ontouchstart' in window)return;
  slideId=e.pointerId;slideX=e.clientX;slideY=e.clientY;inp.sx=0;stick.hidden=false;stick.style.left=slideX+'px';stick.style.top=slideY+'px';knob.style.transform='';$('slideHint').style.opacity=0});
 addEventListener('pointermove',e=>{if(e.pointerId!==slideId)return;let dx=e.clientX-slideX;
  if(Math.abs(dx)>SLIDE){slideX+=dx-Math.sign(dx)*SLIDE;dx=Math.sign(dx)*SLIDE;stick.style.left=slideX+'px'}
  inp.sx=clamp(-dx/SLIDE,-1,1);knob.style.transform=`translateX(${dx}px)`});
 const slideEnd=e=>{if(e.pointerId!==slideId)return;slideId=null;inp.sx=null;stick.hidden=true};
 addEventListener('pointerup',slideEnd);addEventListener('pointercancel',slideEnd);
+// iOS Safari: touch events drive the slide steer directly (pointer events can be swallowed by gestures)
+const slideOk=()=>!$('hud').hidden&&(phase==='race'||phase==='count'||phase==='intro');
+let tId=null;
+const tStart=e=>{const t=e.changedTouches[0];if(!t)return;const onBtn=e.target.closest&&e.target.closest('button');
+ if(!slideOk()){return}if(!onBtn)e.preventDefault();if(onBtn||tId!==null)return;
+ tId=t.identifier;slideId='t';slideX=t.clientX;slideY=t.clientY;inp.sx=0;stick.hidden=false;stick.style.left=slideX+'px';stick.style.top=slideY+'px';knob.style.transform='';$('slideHint').style.opacity=0};
+const tFind=e=>{for(const t of e.changedTouches)if(t.identifier===tId)return t;return null};
+const tMove=e=>{if(tId===null)return;e.preventDefault();const t=tFind(e);if(!t)return;let dx=t.clientX-slideX;
+ if(Math.abs(dx)>SLIDE){slideX+=dx-Math.sign(dx)*SLIDE;dx=Math.sign(dx)*SLIDE;stick.style.left=slideX+'px'}
+ inp.sx=clamp(-dx/SLIDE,-1,1);knob.style.transform=`translateX(${dx}px)`};
+const tEnd=e=>{if(tId===null||!tFind(e))return;tId=null;slideId=null;inp.sx=null;stick.hidden=true};
+document.addEventListener('touchstart',tStart,{passive:false});document.addEventListener('touchmove',tMove,{passive:false});
+document.addEventListener('touchend',tEnd);document.addEventListener('touchcancel',tEnd);
 for(const[id,k]of[['bD','drift'],['bB','boost']]){const b=$(id);
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}inp[k]=1;b.classList.add('on')});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{inp[k]=0;b.classList.remove('on')})}
@@ -682,7 +696,7 @@ function updateHUD(){const p=racers[0];if(!p)return;const rk=rankOf(),pos=rk[0];
 function startRace(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('title').hidden=true;$('res').hidden=true;$('hud').hidden=false;$('touch').hidden=!coarse;
  resetRace();phase='intro';tPhase=0;camInit=false;big('','');$('lbT').classList.add('on');$('lbB').classList.add('on');
  big('8km DOWNHILL','標高900m → 100m  ／  ヘアピン9連続')}
-function showResult(){phase='result';slideId=null;inp.sx=null;stick.hidden=true;$('res').hidden=false;$('touch').hidden=true;$('lbT').classList.remove('on');$('lbB').classList.remove('on');big('','');
+function showResult(){phase='result';slideId=null;tId=null;inp.sx=null;stick.hidden=true;$('res').hidden=false;$('touch').hidden=true;$('lbT').classList.remove('on');$('lbB').classList.remove('on');big('','');
  const p=racers[0];racers.forEach(r=>{if(!r.finished)r.time=raceTime+(FIN_S-r.s)/26});
  const ord=racers.map((r,i)=>({r,i})).sort((a,b)=>a.r.time-b.r.time),pl=ord.findIndex(o=>o.i===0)+1;
  const suf=['','st','nd','rd'][pl]||'th';$('rPos').firstChild.textContent=pl+suf;$('rTime').textContent='TIME '+fmt(p.time);
