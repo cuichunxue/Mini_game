@@ -25,11 +25,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #goggle{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 50% 46%,rgba(255,170,60,.06) 70%,rgba(20,12,4,.85) 100%);box-shadow:inset 0 0 120px rgba(0,0,0,.6)}
 #goggle::after{content:"";position:absolute;left:50%;bottom:-4%;width:16%;height:22%;transform:translateX(-50%);background:#0b0805;border-radius:50% 50% 0 0}
 #touch{position:fixed;inset:0;touch-action:none}
+#fever{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 80px 18px rgba(255,160,40,.6);background:radial-gradient(ellipse 70% 65% at 50% 50%,rgba(255,180,40,0) 66%,rgba(255,120,20,.2) 100%)}
+#fever.on{opacity:1;animation:fvP .46s ease-in-out infinite alternate}
+@keyframes fvP{from{opacity:.75}to{opacity:1}}
+#fevTag{display:inline-block;margin-top:8px;font:800 clamp(22px,4.6vh,34px)/1 'Saira Condensed',sans-serif;color:#fff;letter-spacing:.06em;padding:3px 14px;border-radius:6px;background:linear-gradient(90deg,#ff5a1f,#ffc53a);box-shadow:0 0 24px rgba(255,170,40,.8);white-space:nowrap}
+#fevTag small{font-size:.6em;margin-left:6px}
+.pop.gold{color:#ffe27a;text-shadow:0 0 18px rgba(255,190,40,.9),0 2px 10px rgba(5,20,45,.55)}
+.pop.speed{color:var(--cyan)}
 </style>
 <canvas id="gl"></canvas>
 <canvas id="lines"></canvas>
 <div id="goggle" class="hide"></div>
 <div id="danger" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(255,40,10,0) 60%,rgba(255,40,10,.55) 100%)"></div>
+<div id="fever" aria-hidden="true"></div>
 <div id="touch"></div>
 
 <style>
@@ -92,6 +100,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div id="combo">×1</div>
     <div id="lvTag" class="lvtag">LV1</div>
     <div class="tgtw"><div class="bar tg"><i id="tbar"></i></div><span id="tgt">目標</span></div>
+    <div id="fevTag" class="hide">FEVER ×2<small id="fevT">8</small></div>
   </div>
   <div class="tr" id="hudR">
     <div id="zoneName">山頂・雲海</div>
@@ -451,6 +460,7 @@ for(let s=S0;s<S1;s+=CH){const sm=s+CH/2,cy=baseY(sm),cz=-sm;const lod=new THREE
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;world.add(m)}}
 gate(0,60,'SKI DRIFT KING  ·  START','#0a1a30');gate(GOAL,90,'GOAL','#ff5a1f');
+buildGates();
 {const w=halfW(GOAL)+40,c0=cx(GOAL),N=Math.ceil(w*2/6),pos=[],idx=[];for(let i=0;i<=N;i++){const x=c0-w+i*6;for(const dz of[-2,2]){pos.push(x,H(x,-(GOAL+dz))+.15,-(GOAL+dz))}if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
  world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff3b1f,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})))}
@@ -465,6 +475,31 @@ gate(0,60,'SKI DRIFT KING  ·  START','#0a1a30');gate(GOAL,90,'GOAL','#ff5a1f');
  im.frustumCulled=false;im.receiveShadow=true;world.add(im)}
 
 }
+
+/* ================= BOOST GATES ================= */
+// glowing rings across the run: fly through for speed, points and FEVER
+let GATES=[];
+function buildGates(){GATES=[];const tg=new THREE.TorusGeometry(4,.34,8,32),dg=new THREE.CircleGeometry(3.7,28);
+  let s=230,i=0;while(s<GOAL-160){const u=(Math.random()*2-1)*halfW(s)*.5,x=cx(s)+u,y=H(x,-s)+4.3;
+    const g=new THREE.Group();g.position.set(x,y,-s);g.rotation.y=-Math.atan(cxd(s));
+    const ring=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:0xffc53a,transparent:true}));
+    const disc=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:0xfff0a8,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
+    g.add(ring,disc);world.add(g);GATES.push({s,x,g,ring,disc,hit:false,fx:0,i:i++});s+=260+Math.random()*170}}
+function resetGates(){for(const G0 of GATES){G0.hit=false;G0.fx=0;G0.g.visible=true;G0.g.scale.setScalar(1);G0.ring.material.opacity=1;G0.disc.material.opacity=.2}}
+function updGates(dt,t){
+  for(const G0 of GATES){if(!G0.g.visible)continue;
+    if(G0.hit){G0.fx+=dt;const k=G0.fx/.5;G0.g.scale.setScalar(1+k*1.6);G0.ring.material.opacity=Math.max(0,1-k);G0.disc.material.opacity=Math.max(0,.6*(1-k));if(k>=1)G0.g.visible=false;continue}
+    G0.ring.rotation.z=t*.8;G0.disc.material.opacity=.16+.1*Math.sin(t*5+G0.i);
+    if(state==='play'&&!P.fallen&&R.lastS<G0.s&&P.s>=G0.s){
+      if(Math.abs(P.x-G0.x)<4.1){G0.hit=true;const sp=Math.hypot(P.vx,P.vz),f=Math.min(1.16,84/Math.max(sp,1));P.vx*=f;P.vz*=f;
+        R.gstreak++;cam.fov+=9;cam.shake=Math.max(cam.shake,.25);burst(G0.x,P.y+2,-G0.s,40,6);
+        trick(R.gstreak>=2?'BOOST GATE ×'+R.gstreak:'BOOST GATE',600+400*Math.min(R.gstreak,5),'gold');sfxWhoosh();
+        if(R.gstreak%3===0)startFever('ゲート'+R.gstreak+'連続')}
+      else{if(R.gstreak>=2)popup('GATE MISS',null,'bad');R.gstreak=0}}}
+  R.lastS=P.s}
+function startFever(why){const was=R.feverT>0;R.feverT=8;$('fever').classList.add('on');$('fevTag').classList.remove('hide');
+  if(!was){popup('FEVER!!',why+' · 8秒間スコア×2','big');sfxFever();vib([30,30,30,30,60])}else popup('FEVER 延長!',null,'gold')}
+function endFever(){R.feverT=0;$('fever').classList.remove('on');$('fevTag').classList.add('hide')}
 
 /* ================= SKIER ================= */
 function makeSkier(){
@@ -628,6 +663,28 @@ function sfxChime(lv){const c=AU.ctx;if(!c)return;const t=c.currentTime;[0,.07,.
 function sfxCrash(){const c=AU.ctx;if(!c)return;const t=c.currentTime,s=c.createBufferSource();s.buffer=AU.buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(250,t+1);
   const g=c.createGain();g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);s.connect(f);f.connect(g);g.connect(AU.master);s.start(t);s.stop(t+1.2);sfxThud(10)}
 
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sfxWhoosh(){const c=AU.ctx;if(!c)return;const t=c.currentTime,s=c.createBufferSource();s.buffer=AU.buf;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(4200,t+.35);
+  const g=c.createGain();g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.5,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+.45);s.connect(f);f.connect(g);g.connect(AU.master);s.start(t,Math.random());s.stop(t+.5)}
+function tone(f,t,d,type,v,dest){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||AU.master);o.start(t);o.stop(t+d+.02);return o}
+function sfxFever(){const c=AU.ctx;if(!c)return;const t=c.currentTime;[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.06,.3,'square',.07))}
+function sfxBeep(go){const c=AU.ctx;if(!c)return;tone(go?1047:523,c.currentTime,go?.5:.18,'square',.09)}
+/* driving beat: tempo follows speed, FEVER adds an arpeggio */
+const MU={next:0,step:0};const mtof=m=>440*Math.pow(2,(m-69)/12);
+const CHORDS=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+function musicTick(active){const c=AU.ctx;if(!c||!active||!AU.on){MU.next=0;return}
+  if(!AU.mus){AU.mus=c.createGain();AU.mus.gain.value=.32;AU.mus.connect(AU.master)}
+  const kmh=P.spd*3.6,fev=R.feverT>0,bpm=116+clamp(kmh/240,0,1)*34+(fev?8:0),st8=60/bpm/2;
+  if(MU.next<c.currentTime)MU.next=c.currentTime+.06;
+  while(MU.next<c.currentTime+.14){const t=MU.next,st=MU.step%16,ch=CHORDS[Math.floor(MU.step/16)%4];
+    if(st%4===0){const o=tone(150,t,.22,'sine',.55,AU.mus);o.frequency.exponentialRampToValueAtTime(42,t+.18)}
+    if(st%2===1||fev){const s=c.createBufferSource();s.buffer=AU.buf;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=c.createGain();g.gain.setValueAtTime(st%2?.18:.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(g);g.connect(AU.mus);s.start(t,Math.random());s.stop(t+.06)}
+    if(st%8===4&&kmh>90)tone(220,t,.12,'triangle',.18,AU.mus);
+    if(st%2===0)tone(mtof(ch[0]-24+(st%8===6?12:0)),t,st8*1.6,'sawtooth',.11,AU.mus);
+    if(fev)tone(mtof(ch[st%3]+12+(st>=8?12:0)),t,st8*.9,'square',.05,AU.mus);
+    else if(kmh>150&&st%4===2)tone(mtof(ch[(st>>2)%3]+12),t,st8*1.2,'triangle',.05,AU.mus);
+    MU.next+=st8;MU.step++}}
+
 /* ================= GAME STATE ================= */
 const P={},R={},D={};
 let state='load',paused=false,camMode='follow',clock=0,stateT=0,raceT=0,lastZone=-1,samples=[],sampT=0,best=null,newRec=false,RP=null,bigRibbon=null,hintT=0;
@@ -638,7 +695,8 @@ const cam={pos:new THREE.Vector3(),look:new THREE.Vector3(),dx:0,dz:-1,side:0,sh
 function resetGame(){
   const s=-15;Object.assign(P,{x:cx(s),z:-s,y:0,vx:0,vz:0,vy:0,psi:0,omega:0,beta:0,air:false,airT:0,fallen:false,fallT:0,balance:0,lean:0,crouch:.25,hold:0,lastSteer:0,brakeSide:1,
     tumble:[0,0,0],spin:[0,0,0],airDrift:false,land:0,spd:0,s:s});P.y=H(P.x,P.z);
-  Object.assign(R,{score:0,combo:1,maxCombo:1,maxKmh:0,longDist:0,maxAng:0,falls:0,drifts:[],tricks:{},lastEnd:-9,lastDir:0,lastT:0,god:false});
+  Object.assign(R,{score:0,combo:1,maxCombo:1,maxKmh:0,longDist:0,maxAng:0,falls:0,drifts:[],tricks:{},lastEnd:-9,lastDir:0,lastT:0,god:false,feverT:0,gstreak:0,spdMarks:{},last500:false,lastS:-15});
+  resetGates();endFever();MU.next=0;
   Object.assign(D,{on:false});clock=0;raceT=0;lastZone=-1;samples=[];sampT=0;newRec=false;
   trailReset();for(let i=0;i<PMAX;i++)pL[i]=0;resetSpeedFX();if(bigRibbon){scene.remove(bigRibbon);bigRibbon.geometry.dispose();bigRibbon=null}
   scene.fog.density=FOGD;cloudMat.uniforms.fogOn.value=1;camera.up.set(0,1,0);SK.root.visible=true;
@@ -694,6 +752,7 @@ function step(dt,ctrl){
     if(P.y<=h2){const rel=-(P.vy-(g2x*P.vx+g2z*P.vz));P.y=h2;P.air=false;
       if(P.airT>.2){P.land=Math.min(1,rel/10);sfxThud(rel);if(rel>3)vib(Math.min(80,rel*6));cam.shake=Math.max(cam.shake,Math.min(.8,rel/14));burst(nx,h2,nz,Math.min(80,rel*6),3+rel*.3);
         if(rel>26||(rel>17&&Math.abs(P.beta)>1.0)){P.x=nx;P.z=nz;fall('land');return}
+        if(P.airT>.8)trick('BIG AIR '+P.airT.toFixed(1)+'s',Math.round(1800*P.airT),'gold');
         if(P.airDrift&&P.airT>.35)trick('AIR DRIFT',1500+Math.round(P.airT*1000));}
       P.airDrift=false}}
   P.x=nx;P.z=nz;
@@ -708,10 +767,10 @@ function step(dt,ctrl){
 /* ================= SCORING ================= */
 function popup(t,sub,cls){const box=$('pops');while(box.children.length>3)box.firstChild.remove();const d=document.createElement('div');d.className='pop '+(cls||'');d.textContent=t;
   if(sub){const b=document.createElement('b');b.textContent=sub;d.appendChild(b)}box.appendChild(d);setTimeout(()=>d.remove(),1750)}
-function trick(name,pts,cls){R.score+=pts;const key=name.startsWith('S CHAIN')?'S CHAIN':name;R.tricks[key]=(R.tricks[key]||0)+1;popup(name,'+'+fmt(pts),cls||(pts>=5000?'big':''));sfxChime(R.combo+(pts>=5000?3:0));vib(25)}
+function trick(name,pts,cls){if(R.feverT>0)pts*=2;R.score+=pts;const key=name.startsWith('S CHAIN')?'S CHAIN':name;R.tricks[key]=(R.tricks[key]||0)+1;popup(name,'+'+fmt(pts),cls||(pts>=5000?'big':''));sfxChime(R.combo+(pts>=5000?3:0));vib(25)}
 function startDrift(dir){const now=clock;
   if(now-R.lastEnd<1.6&&R.lastT>.6){if(dir!==R.lastDir){AN.plant=1;AN.plantSd=dir;R.combo=Math.min(10,R.combo+1);R.maxCombo=Math.max(R.maxCombo,R.combo);bumpCombo();
-      if(R.combo>=2)trick('S CHAIN ×'+R.combo,500*R.combo);if(R.combo>=10&&!R.god){R.god=true;trick('GOD DRIFT',10000,'big')}}}
+      if(R.combo>=2)trick('S CHAIN ×'+R.combo,500*R.combo);if(R.combo===5||R.combo===10)startFever('S CHAIN ×'+R.combo);if(R.combo>=10&&!R.god){R.god=true;trick('GOD DRIFT',10000,'big')}}}
   else{R.combo=1;R.god=false}
   Object.assign(D,{on:true,dir,t:0,pts:0,dist:0,quiet:0,maxAng:0,perfT:0,stormT:0,perf:false,mega:false,storm:false})}
 function endDrift(ok){D.on=false;$('drift').classList.remove('on');
@@ -721,7 +780,7 @@ function endDrift(ok){D.on=false;$('drift').classList.remove('on');
 function bumpCombo(){const c=$('combo');c.classList.add('bump');setTimeout(()=>c.classList.remove('bump'),160)}
 function updDrift(dt){const kmh=P.spd*3.6,ang=Math.abs(P.beta)*57.2958,dir=P.beta<0?1:-1,cond=!P.fallen&&kmh>30&&ang>15;
   if(kmh>40&&!P.fallen)R.maxAng=Math.max(R.maxAng,Math.min(ang,89));
-  if(D.on){if(cond&&dir===D.dir){D.quiet=0;D.t+=dt;D.dist+=P.spd*dt;D.pts+=kmh*Math.min(ang,70)/25*R.combo*dt;D.maxAng=Math.max(D.maxAng,ang);
+  if(D.on){if(cond&&dir===D.dir){D.quiet=0;D.t+=dt;D.dist+=P.spd*dt;D.pts+=kmh*Math.min(ang,70)/25*R.combo*(R.feverT>0?2:1)*dt;D.maxAng=Math.max(D.maxAng,ang);
       if(ang>=38&&ang<=62&&kmh>=100){D.perfT+=dt;if(D.perfT>=1.0&&!D.perf){D.perf=true;trick('PERFECT DRIFT',1500*R.combo)}}else D.perfT=0;
       if(kmh>150&&ang>45){D.stormT+=dt;if(D.stormT>=1.5&&!D.storm){D.storm=true;trick('SNOW STORM',3000);burst(P.x,P.y,P.z,260,9)}}else D.stormT=0;
       if(D.t>=10&&!D.mega){D.mega=true;trick('MEGA DRIFT',5000,'big')}}
@@ -782,10 +841,13 @@ function updHUD(){
   const rem=Math.max(0,GOAL-P.s);$('remain').firstChild.nodeValue=(rem/1000).toFixed(2);$('prog').style.width=(clamp(P.s/GOAL,0,1)*100)+'%';$('timer').textContent=fmtT(raceT);
   if(D.on&&D.t>.25){$('drift').classList.add('on');$('dPts').textContent=fmt(D.pts);$('dInfo').textContent=Math.round(ang)+'° · '+D.t.toFixed(1)+'s · '+Math.round(kmh)+'km/h'}else if(!D.on)$('drift').classList.remove('on');
   $('hintL').classList.toggle('act',!!(input.kl||input.tl));$('hintR').classList.toggle('act',!!(input.kr||input.tr));
-  const zi=zoneAt(P.s);if(zi!==lastZone){lastZone=zi;showZone(zi)}}
+  const zi=zoneAt(P.s);if(zi!==lastZone){lastZone=zi;showZone(zi)}
+  for(const m of [120,160,200,240])if(kmh>=m&&!R.spdMarks[m]){R.spdMarks[m]=1;popup(m+' km/h!',m>=200?'限界突破':m>=160?'まだ加速する':'スピードに乗った','speed');sfxChime(m/40);cam.fov+=6;break}
+  if(rem<500&&!R.last500&&P.s>0){R.last500=true;$('zone1').textContent='FINAL';$('zone2').textContent='ラスト500m！ 全開で行け';const e=$('zone');e.classList.add('on');clearTimeout(zoneTO);zoneTO=setTimeout(()=>e.classList.remove('on'),2200);sfxFever()}
+  if(R.feverT>0)$('fevT').textContent=Math.ceil(R.feverT)}
 let zoneTO=0;function showZone(i){const z=ZONES[i];$('zone1').textContent=z.id;$('zone2').textContent=z.name;$('zoneName').textContent=z.name;const e=$('zone');e.classList.add('on');clearTimeout(zoneTO);zoneTO=setTimeout(()=>e.classList.remove('on'),2400)}
 function speedLines(sp,on){const w=lines.width,h=lines.height;lctx.clearRect(0,0,w,h);if(!on)return;const k=clamp((sp*3.6-40)/220,0,1);if(k<=0)return;
-  lctx.strokeStyle='rgba(255,255,255,'+(.12+.33*k)+')';lctx.lineWidth=1+k*1.5;const cxp=w/2,cyp=h*.45,R0=Math.min(w,h)*(.5-k*.18);lctx.beginPath();
+  lctx.strokeStyle=R.feverT>0?'rgba(255,205,90,'+(.2+.4*k)+')':'rgba(255,255,255,'+(.12+.33*k)+')';lctx.lineWidth=1+k*1.5;const cxp=w/2,cyp=h*.45,R0=Math.min(w,h)*(.5-k*.18);lctx.beginPath();
   for(let i=0;i<20+k*50;i++){const a=Math.random()*6.283,r=R0+Math.random()*R0*.7,len=40+k*260*Math.random();lctx.moveTo(cxp+Math.cos(a)*r,cyp+Math.sin(a)*r*.8);lctx.lineTo(cxp+Math.cos(a)*(r+len),cyp+Math.sin(a)*(r+len)*.8)}lctx.stroke()}
 
 /* ================= FLOW ================= */
@@ -919,20 +981,24 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     updCamera(dt,true);const k=sstep(0,2.8,stateT),c0=P.x,y0=P.y;
     const vista=new THREE.Vector3(c0+90,y0+55,P.z+70),lookFar=new THREE.Vector3(cx(2600),baseY(2600),-2600);
     camera.position.lerpVectors(vista,cam.pos,k);camera.lookAt(new THREE.Vector3().lerpVectors(lookFar,cam.look,k));
-    const ct=$('count');ct.textContent=stateT<.9?'':stateT<1.6?'3':stateT<2.3?'2':stateT<3?'1':'GO';
+    const ct=$('count'),cn=stateT<.9?'':stateT<1.6?'3':stateT<2.3?'2':stateT<3?'1':'GO';if(cn&&cn!==ct.textContent)sfxBeep(cn==='GO');ct.textContent=cn;
     if(stateT>=3){state='play';stateT=0;setTimeout(()=>{if($('count').textContent==='GO')$('count').textContent=''},700);$('goggle').classList.toggle('hide',camMode!=='fp')}}
   else if(state==='play'||state==='goal'){
-    const ts=state==='goal'?(stateT<1.8?.35:1):1;const sdt=dt*ts;stateT+=dt;
+    const bigAir=state==='play'&&P.air&&P.airT>.3&&P.airT<1.6&&!P.fallen&&!RM;
+    R.slow=lerp(R.slow||1,bigAir?.5:1,1-Math.exp(-(bigAir?6:10)*dt));
+    const ts=state==='goal'?(stateT<1.8?.35:1):R.slow;const sdt=dt*ts;stateT+=dt;
     const n=Math.max(1,Math.ceil(sdt/(1/120)));for(let i=0;i<n;i++)step(sdt/n,state==='play');
     P.spd=Math.hypot(P.vx,P.vz);if(state==='play'){clock+=sdt;raceT+=sdt;R.maxKmh=Math.max(R.maxKmh,P.spd*3.6);updDrift(sdt);record(sdt)}
-    updSkierVisual(sdt,t);sprayAndTracks(sdt);updFlakes(dt);blurAmt=state==='play'&&!P.fallen?clamp((P.spd*3.6-50)/220,0,1)*(camMode==='fp'?.17:.14):lerp(blurAmt,0,.1);
+    updSkierVisual(sdt,t);sprayAndTracks(sdt);updFlakes(dt);updGates(sdt,t);
+    if(R.feverT>0){R.feverT-=sdt;if(R.feverT<=0||state!=='play')endFever()}
+    musicTick(state==='play');blurAmt=state==='play'&&!P.fallen?clamp((P.spd*3.6-50)/220,0,1)*(camMode==='fp'?.17:.14):lerp(blurAmt,0,.1);
     if(state==='goal'){const gx=cx(GOAL+20),gp=new THREE.Vector3(gx+28,H(gx+28,-(GOAL+30))+5,-(GOAL+30));
       camera.position.lerp(gp,1-Math.exp(-2*dt));camera.up.set(0,1,0);camera.lookAt(P.x,P.y+1,P.z);if(stateT>3.2){speedLines(0,false);startReplay()}}
     else{updCamera(dt,false);updHUD();speedLines(P.spd,true);
       hintT+=dt;if(hintT>12){$('hintL').style.opacity=$('hintR').style.opacity=isTouch?.25:0}
       if(P.s>=GOAL)onGoal()}
     audioUpd(P.spd,P.beta,P.air,P.fallen,state==='play');ensureHi(P.s,1)}
-  else if(state==='replay'){blurAmt=0;updReplay(dt);ensureHi(P.s,1)}
+  else if(state==='replay'){blurAmt=0;musicTick(false);updReplay(dt);ensureHi(P.s,1)}
   else if(state==='result'){if(RP){camera.position.x+=Math.sin(t*.1)*.6;camera.lookAt(RP.center)}}
   updParticles(dt);
   pMat.uniforms.scale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));pMat.uniforms.maxPx.value=renderer.domElement.height*.06;
@@ -944,6 +1010,7 @@ function start(){resize();renderLevel();renderBest();state='menu';
   try{const l=+localStorage.getItem('sdk.lv');if(l>=0&&l<prog.unlocked)LVi=l}catch(e){}LVi=Math.min(LVi,prog.unlocked-1);
   buildCourse(LEVELS[LVi]);loadLevel(LVi);
   requestAnimationFrame(t=>{last=t;frame(t)})}
+window.__sdk={P,R,get gates(){return GATES},get state(){return state}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({level}));
 hot&&hot.ready?hot.ready(d=>{if(d&&ASSIST[d.level])level=d.level;start()}):start();
