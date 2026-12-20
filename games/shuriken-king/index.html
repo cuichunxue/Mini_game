@@ -678,12 +678,13 @@ const boosts=[1,3,5,10,20]
 const chainLimit=3.25
 // Ranks unlock by reaching the goal; each rank makes the enemies stronger.
 const ranks=[
- {name:'下忍',goal:60,v:1,gap:1,head:0,cap:.47,extra:0,hp3:0,giantHp:0,giant:1,hpAll:0,hpRate:0,splash:1,knock:1,charge:1,tierMul:1,chain:1,heal:true},
- {name:'中忍',goal:100,v:1.2,gap:.8,head:10,cap:.6,extra:.3,hp3:1,giantHp:2,giant:.82,hpAll:1,hpRate:.25,splash:.6,knock:.7,charge:.8,tierMul:1,chain:1,heal:true},
- {name:'上忍',goal:150,v:1.4,gap:.6,head:20,cap:.8,extra:.7,hp3:2,giantHp:3,giant:.7,hpAll:1,hpRate:.6,splash:.4,knock:.5,charge:.6,tierMul:1.5,chain:1,heal:false},
- {name:'影',goal:0,v:1.7,gap:.45,head:10,cap:1.2,extra:1.2,hp3:3,giantHp:4,giant:.6,hpAll:2,hpRate:.7,splash:.3,knock:.35,charge:.5,tierMul:1.5,chain:1,heal:false}
+ {name:'下忍',goal:60,v:1,gap:1,head:0,cap:.47,extra:0,hp3:0,giantHp:0,giant:1,hpAll:0,hpRate:0,splash:1,knock:1,charge:1,tierMul:1,chain:1,heal:true,awake:5,awakeCD:8},
+ {name:'中忍',goal:100,v:1.2,gap:.8,head:10,cap:.6,extra:.3,hp3:1,giantHp:2,giant:.82,hpAll:1,hpRate:.25,splash:.6,knock:.7,charge:.8,tierMul:1,chain:1,heal:true,awake:4.5,awakeCD:10},
+ {name:'上忍',goal:150,v:1.4,gap:.6,head:20,cap:.8,extra:.7,hp3:2,giantHp:3,giant:.7,hpAll:1,hpRate:.6,splash:.4,knock:.5,charge:.6,tierMul:1.5,chain:1,heal:false,awake:4,awakeCD:12},
+ {name:'影',goal:0,v:1.7,gap:.45,head:0,cap:1.2,extra:1.2,hp3:3,giantHp:4,giant:.6,hpAll:2,hpRate:.7,splash:.3,knock:.35,charge:.5,tierMul:1.5,chain:1,heal:false,awake:3.5,awakeCD:14}
 ]
-function tier(s){const m=s.diff?s.diff.tierMul:1;return s.storm>0?4:s.combo>=10*m?3:s.combo>=6*m?2:s.combo>=3*m?1:0}
+// 忍者覚醒 is a timed burst: it starts at the combo threshold, then the combo resets when it ends.
+function tier(s){const m=s.diff?s.diff.tierMul:1;return s.storm>0?4:s.awake>0?3:s.combo>=6*m?2:s.combo>=3*m?1:0}
 const meters=(a,b)=>Math.hypot((a.x-b.x)/cam.spread,a.z-b.z,a.y-b.y)
 function center(e){return {x:e.x,y:e.y+e.scale*1.19,z:e.z}}
 const kinds=[
@@ -709,7 +710,7 @@ function acquire(s,x,y){
 }
 class Arena{
  constructor(emit=()=>{},rank=0){
-  this.rank=rank;this.diff=ranks[rank];this.emit=emit;this.time=0;this.real=0;this.life=5;this.count=0;this.kills=0;this.combo=0;this.chain=0;this.maxCombo=0;this.energy=0
+  this.rank=rank;this.diff=ranks[rank];this.emit=emit;this.time=0;this.real=0;this.life=5;this.count=0;this.kills=0;this.combo=0;this.chain=0;this.maxCombo=0;this.energy=0;this.awake=0;this.awoken=false;this.awakeCD=0
   this.storm=0;this.cooldown=0;this.nextSpawn=.68;this.mode=0;this.shots=0;this.hits=0;this.hitStop=0;this.immune=0;this.nextGiant=22*this.diff.giant
   this.enemies=[];this.projectiles=[];this.fields=[];this.wrecks=[];this.props=[]
   for(let d of [11.1,25.5,47])for(let side of [-1,1])this.props.push({x:cam.edge(d)*side*.923,y:1.53,z:d,dead:false})
@@ -775,6 +776,7 @@ class Arena{
   e.side=rand(-5.3,5.3)*cam.spread;e.knock=rand(5,12)*(shot.gold?1.8:1)
   const before=tier(this)
   this.kills++;this.combo++;this.maxCombo=Math.max(this.maxCombo,this.combo);this.chain=chainLimit*this.diff.chain
+  if(!this.awoken&&this.awakeCD<=0&&this.combo>=10*this.diff.tierMul){this.awoken=true;this.awake=this.diff.awake}
   if(!shot.storm&&!this.storm){
    const old=this.energy;this.energy=Math.min(100,this.energy+Math.round((e.kind===4?25:10)*this.diff.charge))
    if(tier(this)>before)this.emit('notice',names[tier(this)]+'  ×'+boosts[tier(this)])
@@ -786,7 +788,7 @@ class Arena{
   let foe=shot.target
   const living=this.enemies.filter(e=>!e.dead)
   const close=living.map(e=>({e,d:meters(center(e),goal)})).sort((a,b)=>a.d-b.d)
-  if(!foe||foe.dead)foe=close.find(v=>v.d<(gold?3.6:1.15)*v.e.scale)?.e
+  if(!foe||foe.dead)foe=close.find(v=>v.d<(gold?2.6:1.15)*v.e.scale)?.e
   const power=gold?3:shot.tier===2?2:1
   if(shot.prop)this.destroy(shot.prop)
   if(foe){
@@ -794,7 +796,7 @@ class Arena{
    this.hits++
   }else this.emit('miss',shot)
   if(m===1||gold){
-   let radius=(m===1?9.6:5)+(gold?4.4:0),any=false
+   let radius=(m===1?9.6:5)+(gold?2.4:0),any=false
    for(const {e,d} of close)if(e!==foe&&!e.dead&&d<=radius){this.deal(e,power*this.diff.splash,shot);any=true}
    if(any&&!foe)this.hits++
    for(let b of this.props)if(!b.dead&&meters(goal,b)<radius*.81)this.destroy(b)
@@ -833,7 +835,12 @@ class Arena{
   this.hitStop=Math.max(0,this.hitStop-dt)
   const step=dt*(storm?.11:stop?.12:1)
   this.time+=step;this.chain=Math.max(0,this.chain-step)
-  if(!this.chain)this.combo=0
+  this.awakeCD-=step
+  if(this.awake>0){
+   this.awake=Math.max(0,this.awake-step)
+   if(!this.awake){this.combo=0;this.chain=0;this.awoken=false;this.awakeCD=this.diff.awakeCD;this.emit('notice','覚醒終了')}
+  }
+  if(!this.chain){this.combo=0;this.awake=0;this.awoken=false}
   this.nextSpawn-=step
   if(this.nextSpawn<=0&&!storm)this.wave()
   for(let shot of this.projectiles){
@@ -883,7 +890,7 @@ class Arena{
    if(e.z<=4.6&&!storm){
     e.escaped=true
     if(this.immune<=0){
-     this.life--;this.immune=1.12;this.combo=0;this.chain=0;this.emit('hurt',e)
+     this.life--;this.immune=1.12;this.combo=0;this.chain=0;this.awake=0;this.awoken=false;this.emit('hurt',e)
      if(this.life<=0)break
     }
    }
@@ -1369,7 +1376,7 @@ function emit(name,o){
  if(name==='notice')message(o)
  if(name==='charged'){
   if(prefs.vibrate)navigator.vibrate?.([32,40,32])
-  message(game.combo===10?'忍者覚醒　千刃嵐 解放':'千刃嵐　発動可能',1.6)
+  message(game.awake>0?'忍者覚醒　千刃嵐 解放':'千刃嵐　発動可能',1.6)
  }
  if(name==='storm'){
   if(prefs.vibrate)navigator.vibrate?.([32,50,50])
@@ -1409,7 +1416,7 @@ function hud(lock){
  text($('#tally b'),game.kills)
  $('#chain').hidden=game.combo<2||game.storm>0
  text($('#chain b'),game.combo);$('#chain div').style.transform='scaleX('+(game.chain/chainLimit)+')'
- text($('#speed strong'),'×'+boosts[t]);text($('#speed span'),names[t])
+ text($('#speed strong'),'×'+boosts[t]);text($('#speed span'),t===3?names[t]+' '+game.awake.toFixed(1)+'秒':names[t])
  $('#hud').classList.toggle('power',t>=3)
  const ready=game.energy===100
  $('#storm').classList.toggle('ready',ready);$('#storm').style.setProperty('--charge',game.energy+'%')
