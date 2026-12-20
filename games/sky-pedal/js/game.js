@@ -64,10 +64,10 @@ let Q = QUAL[qualityKey];
 
 /* ---------- post-processing (ACES, vignette, grain, radial speed blur, aberration) ---------- */
 const FinalShader = {
-  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vignette: { value: .5 }, grain: { value: .025 }, time: { value: 0 }, aberr: { value: 0 }, blur: { value: 0 }, sat: { value: 1.08 }, res: { value: new THREE.Vector2(1, 1) }, tint: { value: new THREE.Color(0, 0, 0) }, warm: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vignette: { value: .5 }, grain: { value: .025 }, time: { value: 0 }, aberr: { value: 0 }, blur: { value: 0 }, sat: { value: 1.08 }, res: { value: new THREE.Vector2(1, 1) }, tint: { value: new THREE.Color(0, 0, 0) }, warm: { value: 0 }, contrast: { value: .2 }, lines: { value: 0 }, lineCol: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float exposure, vignette, grain, time, aberr, blur, sat, warm; uniform vec2 res; uniform vec3 tint;
+    uniform sampler2D tDiffuse; uniform float exposure, vignette, grain, time, aberr, blur, sat, warm, contrast, lines; uniform vec2 res; uniform vec3 tint, lineCol;
     varying vec2 vUv;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }
@@ -82,6 +82,14 @@ const FinalShader = {
       float l = dot(col, vec3(.2126,.7152,.0722)); col = mix(vec3(l), col, sat);
       float v = smoothstep(.95, .25, length(dc*vec2(1., .82))); col *= mix(1., v, vignette);
       col = srgb(col);
+      col = mix(col, col*col*(3. - 2.*col), contrast);
+      // anime speed lines: thin radial streaks that flicker at the screen edges
+      if (lines > .01){
+        vec2 q = dc*vec2(res.x/res.y, 1.); float a = atan(q.y, q.x), k = floor(a*52.), h = fract(sin(k*91.7)*43758.5453);
+        float on = step(.78, h)*step(.45, fract(h*13.1 + time*2.3)), r = length(q);
+        float w = 1. - abs(fract(a*52.) - .5)*2.;
+        col = mix(col, lineCol, on*smoothstep(.3, .78, r)*smoothstep(.35, .9, w)*lines*.6);
+      }
       col += (fract(sin(dot(vUv*res + time*61.7, vec2(12.9898,78.233)))*43758.5453) - .5)*grain;
       gl_FragColor = vec4(col, 1.);
     }`
@@ -257,7 +265,7 @@ function startRun(opts = {}){
   progress.plays++; save('sp_progress', progress);
   placeAtStart(free >= 0 ? free : zone);
   Object.assign(S, { hearts: S.assist.hearts, score: 0, combo: 0, comboT: 0, maxCombo: 0, rings: 0, ringsSeen: 0, lanterns: 0, meteors: 0, nearMiss: 0, skim: 0, starsRun: [],
-    followers: [], maxFlock: 0, maxSpeed: 0, time: 0, stamina: 100, tired: false, crashT: 0, slow: 0, sideCam: 0, introT: 0, idleT: 0, photo: null, goalT: 0, gatePassed: false,
+    followers: [], maxFlock: 0, maxSpeed: 0, speedMarks: {}, rush: 0, time: 0, stamina: 100, tired: false, crashT: 0, slow: 0, sideCam: 0, introT: 0, idleT: 0, photo: null, goalT: 0, gatePassed: false,
     zone: W.zoneAt(S.z), punch: S.z > W.DIVE_Z1, endReason: '', shake: 0, cheer: 0, thermalIn: false, softIn: null, idleAirT: 0 });
   S.lastLineDone = {};
   FX.clear(); warmWorld();
@@ -377,7 +385,8 @@ function groundStep(dt, sprint){
     S.phase = 'air'; S.airT = 0; S.pitch = slope + .16; S.v = Math.max(S.v, 17); S.vy = 0;
     S.slow = settings.motion ? 0 : 1.1; S.sideCam = 2.4; S.unfoldT = 0;
     const motor = Md.KITS[settings.kit].motor;
-    AU.sfx(motor ? 'transform' : 'unfold'); AU.sfx('takeoff'); flash(.35, true); vibrate(30);
+    AU.sfx(motor ? 'transform' : 'unfold'); AU.sfx('takeoff'); flash(.35, true); vibrate([30, 30, 50]);
+    S.rush = 1.6; glow('#ffd84a'); FX.ringBurst(S.x, S.y + .6, S.z + 3, 0, 2, S.v, true);
     if (settings.kit === 'cargo') setTimeout(() => AU.sfx('bark'), 500);
     toast(motor ? '変形！' : 'とんだ！', ({ wing: '空とぶ自転車、出発', fly: '飛行モード、展開', hover: 'ホバーモード、起動', cargo: '相棒といっしょに、出発' })[settings.kit], 2.2, 'big');
     setTimeout(() => { if (S.mode === 'play') hint(isTouch() ? '画面を<b>なぞって</b>操縦　↑のぼる ↓さがる ←→まがる' : '<b>← → ↑ ↓</b>（WASD）で操縦。<b>Space</b>でこぐ', 5); }, 2300);
@@ -487,7 +496,13 @@ function nextRing(){
   for (const e of W.active){ if (e.kind !== 'ring' || e.taken || e.z < S.z) continue; if (!best || e.z < best.z) best = e; }
   return best;
 }
-function comboUp(){ S.combo++; S.comboT = 4.5; S.maxCombo = Math.max(S.maxCombo, S.combo); if (S.combo > 1) AU.sfx('combo', S.combo); }
+function comboUp(){ S.combo++; S.comboT = 4.5; S.maxCombo = Math.max(S.maxCombo, S.combo); if (S.combo > 1) AU.sfx('combo', S.combo);
+  const cheer = { 5: ['いい感じ！', '#5ad8ff'], 10: ['ノリノリ！', '#ffcf3a'], 15: ['とまらない！', '#ff7ab0'], 20: ['空の達人！', '#b88aff'], 30: ['伝説のライダー！', '#ffd84a'] }[S.combo]
+    || (S.combo > 30 && S.combo % 10 === 0 ? ['まだまだ！', '#ffd84a'] : null);
+  if (cheer){ toast(S.combo + ' COMBO', cheer[0], 1.3, 'big combo'); glow(cheer[1]); vibrate([16, 40, 16]); S.rush = .8; }
+}
+// colored light around the screen edge for big moments
+function glow(color){ if (settings.motion) return; const g = $('edgeGlow'); g.style.setProperty('--glow', color); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); }
 
 /* ---------- collectibles ---------- */
 function collect(dt){
@@ -503,6 +518,7 @@ function collect(dt){
             e.taken = true; S.rings++; comboUp();
             const lk = e.line; lk.got = (lk.got || 0) + 1;
             if (e.gold){
+              glow('#ffc23a');
               S.v = Math.min(PH.VMAX, S.v + PH.GOLD_KICK); S.tail = 2.2; AU.sfx('gold'); FX.ringBurst(e.x, e.y, e.z, vel.x, vel.y, vel.z, true); vibrate(18);
               if (lk.got === e.n && e.n > 1){ addScore(600, 'パーフェクト!', 'gold'); toast('PERFECT', '追い風に乗った！', 1.1); S.cheer = 1; if (settings.kit === 'cargo') AU.sfx('bark'); }
               else addScore(250, '追い風', 'gold');
@@ -878,7 +894,9 @@ function hud(dt){
   setText('flock', S.followers.length ? '🕊 ×' + S.followers.length : '');
   setText('starsRun', S.starsRun.length ? '★ ' + S.starsRun.length : '');
   const B = W.bandAt(S.x, S.z);
-  setText('spd', Math.round(S.v * 3.6)); setText('alt', Math.round(S.y - W.SEA_Y));
+  const kmh = Math.round(S.v * 3.6);
+  for (const m of [100, 130, 160]) if (kmh >= m && !(S.speedMarks || (S.speedMarks = {}))[m]){ S.speedMarks[m] = 1; if (S.time > 2){ popup('⚡ ' + m + ' km/h！', 'speed'); glow('#6ae8ff'); S.rush = .6; } }
+  setText('spd', kmh); setText('alt', Math.round(S.y - W.SEA_Y));
   // stamina ring on the pedal button
   const ring = $('stamRing'); ring.style.strokeDashoffset = 100 - S.stamina; $('sprintBtn').classList.toggle('tired', S.tired); $('sprintBtn').classList.toggle('low', S.stamina < 30);
   updateJourneyBar();
@@ -965,6 +983,9 @@ function tick(rdt, now = performance.now()){
   U.aberr.value = damp(U.aberr.value, settings.motion ? 0 : (S.phase === 'crash' ? 1.6 : 0) + (S.tail > 0 ? .5 : 0), 5, rdt);
   U.sat.value = damp(U.sat.value, S.phase === 'crash' ? .5 : S.phase === 'goal' ? 1.25 : 1.1, 3, rdt);
   U.warm.value = W.env.zone === 3 || W.env.zone === 0 ? .6 : 0;
+  if (S.rush > 0) S.rush -= rdt;
+  U.lines.value = settings.motion ? 0 : damp(U.lines.value, S.mode === 'play' && S.phase === 'air' ? clamp((spd - 30) / 14, 0, .75) + (S.tail > 0 ? .55 : 0) + (S.rush > 0 ? .7 : 0) : 0, 5, rdt);
+  if (W.env.zone === 4) U.lineCol.value.set(.75, .85, 1); else if (W.env.zone === 3) U.lineCol.value.set(1, .9, .75); else U.lineCol.value.set(1, 1, 1);
   const night = W.env.zone === 4 ? 1 : 0; bloom.strength = .3 + night * .5; bloom.threshold = 1.15 - night * .4;
   if (SP.game.camHook) SP.game.camHook(camera, rdt);   // directed shots (promo capture)
   renderer.info.reset(); composer.render(rdt);
