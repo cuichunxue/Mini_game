@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "123";
+window.GAMES_VERSION = "124";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -918,5 +918,15 @@ window.GAMES = [
     emoji: "♿",
     color: "#0a1622",
     accent: "#ffe14d"
+  },
+  {
+    id: "snow-drift-king",
+    title: "SNOW DRIFT KING",
+    description: "APEX 37 GTで雪山を攻める3Dドリフトレース！粉雪高原・白銀峠・竜牙峠の3コースで、レース・タイムアタック・ドリフトの3モードに挑め",
+    path: "games/snow-drift-king/index.html",
+    noAudioHelper: true, // slide steering + pedal buttons: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "🏎️",
+    color: "#0b1420",
+    accent: "#bcff12"
   }
 ];
