@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "113";
+window.GAMES_VERSION = "114";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -212,7 +212,7 @@ window.GAMES = [
   {
     id: "downhill-king",
     title: "Downhill King",
-    description: "山頂から一気に駆け下りろ！スピードを制御しながら7人のライバルと競うダウンヒルレース。",
+    description: "草原・紅葉・雪山・峡谷・嵐の峰、5つのコースを駆け下りろ！3位以内で次の山が解放されるダウンヒルレース。",
     path: "games/downhill-king/index.html",
     emoji: "🚵",
     color: "#2f6d3a",
