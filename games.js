@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "117";
+window.GAMES_VERSION = "118";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -908,5 +908,15 @@ window.GAMES = [
     emoji: "🧊",
     color: "#075bd0",
     accent: "#ffdb35"
+  },
+  {
+    id: "wheelchair-drift-king",
+    title: "WHEELCHAIR DRIFT KING",
+    description: "電動レーシング車椅子で標高900mの山頂から全長8kmの連続ヘアピンを駆け下りろ！ドリフト・ブースト・片輪走行・ジャンプで7台のライバルと競う3Dダウンヒル",
+    path: "games/wheelchair-drift-king/index.html",
+    noAudioHelper: true, // full-screen slide steering + DRIFT/BOOST buttons: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "♿",
+    color: "#0a1622",
+    accent: "#ffe14d"
   }
 ];
