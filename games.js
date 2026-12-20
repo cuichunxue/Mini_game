@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "110";
+window.GAMES_VERSION = "111";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -872,7 +872,7 @@ window.GAMES = [
   {
     id: "rugby-king",
     title: "RUGBY KING ラグビー王",
-    description: "フェイントと突進をつないで30人の守備を突破し、100m先でトライ！ 指一本で遊べる25秒の3Dラグビー突破ゲーム",
+    description: "密集を引きずり、吹き飛ばし、トライを決めろ！ クリアでレベルアップ、Lv.10は200m・66人＋守備隊長3人。フェイント・突進・覚醒の技で突破する3Dラグビー",
     path: "games/rugby-king/index.html",
     noAudioHelper: true, // canvas pointer/swipe input: game unlocks its own audio
     emoji: "🏉",
