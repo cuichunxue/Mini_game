@@ -56,6 +56,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .bar{height:6px;border-radius:3px;background:rgba(10,26,48,.45);overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#fff)}
 #timer{font-size:18px;font-weight:600;margin-top:4px}
+#mmap{display:block;margin:6px 0 0 auto;width:72px;height:150px;border-radius:8px;background:rgba(10,26,48,.42);border:1px solid rgba(255,255,255,.28)}
+@media (max-height:500px){#mmap{width:54px;height:104px;margin-top:4px}}
 #spd{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:14px}
 #kmh{font-size:clamp(48px,11vh,82px);font-weight:800;line-height:.85;min-width:2.1em;text-align:right}
 #kmh small{display:block;font-size:14px;font-weight:600;text-align:right;letter-spacing:.05em}
@@ -107,6 +109,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div id="remain">5.00<small style="font-size:14px"> km</small></div>
     <div class="bar"><i id="prog"></i></div>
     <div id="timer">0:00.0</div>
+    <canvas id="mmap" aria-label="コースマップ"></canvas>
   </div>
   <div id="btns"><button id="bCam" aria-label="視点切替">視点</button><button id="bSnd" aria-label="サウンド">音 ON</button><button id="bPause" aria-label="一時停止">II</button></div>
   <div id="drift"><div id="dPts">0</div><div id="dInfo">55° · 0.0s</div></div>
@@ -700,7 +703,7 @@ try{best=JSON.parse(localStorage.getItem('sdk.best.v1')||'null')}catch(e){}
 const input={kl:false,kr:false,kb:false,tl:false,tr:false};
 const cam={pos:new THREE.Vector3(),look:new THREE.Vector3(),dx:0,dz:-1,side:0,shake:0,fov:62};
 
-function resetGame(){
+function resetGame(){if(typeof MM!=='undefined')MM.trail=[];
   const s=-15;Object.assign(P,{x:cx(s),z:-s,y:0,vx:0,vz:0,vy:0,psi:0,omega:0,beta:0,air:false,airT:0,fallen:false,fallT:0,balance:0,lean:0,crouch:.25,hold:0,lastSteer:0,brakeSide:1,
     tumble:[0,0,0],spin:[0,0,0],airDrift:false,land:0,spd:0,s:s});P.y=H(P.x,P.z);
   Object.assign(R,{score:0,combo:1,maxCombo:1,maxKmh:0,longDist:0,maxAng:0,falls:0,drifts:[],tricks:{},lastEnd:-9,lastDir:0,lastT:0,god:false,feverT:0,gstreak:0,spdMarks:{},last500:false,lastS:-15});
@@ -846,7 +849,7 @@ function updHUD(){
   $('kmh').firstChild.nodeValue=Math.round(kmh);{const dg=clamp((kmh-170)/80,0,1)*.6+(P.edge||0)*.3;$('danger').style.opacity=(dg*(.85+.15*Math.sin(performance.now()/60))).toFixed(2);const j=kmh>200?(kmh-200)/30:0;$('kmh').style.transform=j?`translate(${(Math.random()-.5)*3*j}px,${(Math.random()-.5)*3*j}px)`:''}$('kmh').style.color=kmh>240?'#ffc53a':kmh>180?'#fff2d0':'';
   $('needle').setAttribute('transform',`rotate(${(clamp(ang,0,90)*sign).toFixed(1)})`);$('angTxt').textContent=Math.round(ang)+'°';
   $('bal').firstChild.style.width=(clamp(P.balance,0,1)*100)+'%';
-  const rem=Math.max(0,GOAL-P.s);$('remain').firstChild.nodeValue=(rem/1000).toFixed(2);$('prog').style.width=(clamp(P.s/GOAL,0,1)*100)+'%';$('timer').textContent=fmtT(raceT);
+  const rem=Math.max(0,GOAL-P.s);$('remain').firstChild.nodeValue=(rem/1000).toFixed(2);$('prog').style.width=(clamp(P.s/GOAL,0,1)*100)+'%';$('timer').textContent=fmtT(raceT);mmDraw();
   if(D.on&&D.t>.25){$('drift').classList.add('on');$('dPts').textContent=fmt(D.pts);$('dInfo').textContent=Math.round(ang)+'° · '+D.t.toFixed(1)+'s · '+Math.round(kmh)+'km/h'}else if(!D.on)$('drift').classList.remove('on');
   $('hintL').classList.toggle('act',!!(input.kl||input.tl));$('hintR').classList.toggle('act',!!(input.kr||input.tr));
   const zi=zoneAt(P.s);if(zi!==lastZone){lastZone=zi;showZone(zi)}
@@ -924,6 +927,32 @@ function showResult(){show('rhud',false);show('result',true);
   const tb=$('rTricks');tb.innerHTML='';const names=Object.keys(R.tricks);if(!names.length){const s=document.createElement('span');s.textContent='特殊技なし — 左右の切り返しでS CHAINを狙おう';s.style.opacity='.8';tb.appendChild(s)}
   for(const n of names){const s=document.createElement('span');s.textContent=n+(R.tricks[n]>1?' ×'+R.tricks[n]:'');tb.appendChild(s)}}
 
+/* ================= MINI MAP (course strip, start at top) ================= */
+const MM={c:null,bg:null,w:0,h:0,sx:1,ss:1,x0:0,pad:6,dpr:1,trail:[]};
+function mmBuild(){const c=$('mmap');if(!c)return;const r=c.getBoundingClientRect();let w=r.width||72,h=r.height||150;
+  const dpr=Math.min(2,devicePixelRatio||1);MM.c=c;MM.w=w;MM.h=h;MM.dpr=dpr;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  let lo=1e9,hi=-1e9;for(let s=0;s<=GOAL;s+=20){const cc=cx(s),hw=halfW(s);lo=Math.min(lo,cc-hw);hi=Math.max(hi,cc+hw)}
+  const pd=MM.pad;MM.x0=(lo+hi)/2;MM.sx=(w-pd*2)/Math.max(1,hi-lo);MM.ss=(h-pd*2)/GOAL;MM.trail=[];
+  const bg=document.createElement('canvas');bg.width=c.width;bg.height=c.height;const g=bg.getContext('2d');g.scale(dpr,dpr);
+  const X=x=>w/2+(x-MM.x0)*MM.sx,Y=s=>pd+s*MM.ss;
+  g.beginPath();for(let s=0;s<=GOAL;s+=25)g.lineTo(X(cx(s)-halfW(s)),Y(s));for(let s=GOAL;s>=0;s-=25)g.lineTo(X(cx(s)+halfW(s)),Y(s));g.closePath();
+  g.fillStyle='rgba(235,246,255,.55)';g.fill();
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.2;g.beginPath();for(let s=0;s<=GOAL;s+=20)g.lineTo(X(cx(s)),Y(s));g.stroke();
+  g.lineWidth=2.5;g.strokeStyle='#ffd23a';for(const j of JUMPS){g.beginPath();for(let s=j.a+80;s<=j.b-80;s+=20)g.lineTo(X(cx(s)),Y(s));g.stroke()}
+  g.fillStyle='#5dff9a';g.fillRect(X(cx(0))-5,Y(0)-1.5,10,3);
+  for(let i=0;i<5;i++){g.fillStyle=i%2?'#111':'#fff';g.fillRect(X(cx(GOAL))-6+i*2.4,Y(GOAL)-1.5,2.4,3)}
+  MM.bg=bg;mmDraw()}
+function mmDraw(){if(!MM.c||!MM.bg)return;if(MM.c.clientWidth&&(Math.abs(MM.c.clientWidth-MM.w)>1||Math.abs(MM.c.clientHeight-MM.h)>1)){const t=MM.trail;mmBuild();MM.trail=t}const g=MM.c.getContext('2d'),w=MM.w,h=MM.h,pd=MM.pad;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,MM.c.width,MM.c.height);g.drawImage(MM.bg,0,0);g.setTransform(MM.dpr,0,0,MM.dpr,0,0);
+  const X=x=>w/2+(x-MM.x0)*MM.sx,Y=s=>pd+clamp(s,0,GOAL)*MM.ss;
+  for(const G0 of GATES){if(G0.s>GOAL)continue;g.fillStyle=G0.hit?'rgba(93,255,154,.9)':'#2ee6ff';g.beginPath();g.arc(X(G0.x),Y(G0.s),G0.hit?1.4:1.9,0,7);g.fill()}
+  const t=MM.trail,ps=P.s||0;if(state==='play'&&(!t.length||Math.abs(ps-t[t.length-1][1])>15))t.push([P.x,ps]);
+  if(t.length>1){g.strokeStyle='rgba(255,90,31,.9)';g.lineWidth=1.6;g.beginPath();for(const q of t)g.lineTo(X(q[0]),Y(q[1]));g.stroke()}
+  const px=X(P.x),py=Y(ps),pulse=1+.25*Math.sin(performance.now()/160);
+  g.fillStyle='rgba(255,90,31,.35)';g.beginPath();g.arc(px,py,5.5*pulse,0,7);g.fill();
+  g.fillStyle='#ff5a1f';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(px,py,3.3,0,7);g.fill();g.stroke()}
+addEventListener('resize',()=>{if(MM.bg)setTimeout(()=>{const t=MM.trail;mmBuild();MM.trail=t},60)});
+
 /* ================= LEVELS / THEMES / PROGRESS ================= */
 const THEMES={
  morning:{hor:[.88,.9,.96],zen:[.24,.48,.84],sun:[.5,.32,.65],sunC:[1,.86,.7],sunL:0xffe0bd,sunI:.85,hs:0xd8e6ff,hg:0xf6efe6,hi:.5,fog:.00017,wind:1.2,flake:.35},
@@ -942,7 +971,7 @@ const starsFor=(lv,sc)=>{const t=LEVELS[lv].target;return sc>=t*3?3:sc>=t*1.8?2:
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 let loadSeq=0;
 function loadLevel(i,cb){LVi=i;renderLevels();if(builtLv===i){cb&&cb();return}const seq=++loadSeq;$('start').disabled=true;const lt=$('loadTxt');lt.classList.remove('hide');lt.textContent='LV'+(i+1)+' のコースを生成中…';
-  setTimeout(()=>{if(seq!==loadSeq)return;buildCourse(LEVELS[i]);buildWorld();applyTheme(THEMES[LEVELS[i].theme]);builtLv=i;resetGame();let k=0,done=false;
+  setTimeout(()=>{if(seq!==loadSeq)return;buildCourse(LEVELS[i]);buildWorld();applyTheme(THEMES[LEVELS[i].theme]);builtLv=i;resetGame();mmBuild();let k=0,done=false;
     const pre=()=>{if(seq!==loadSeq)return;const c=chunks.find(c=>!c.hi);if(c)buildHi(c);k++;if(!done&&(k>=6||!c)){done=true;$('start').disabled=false;lt.classList.add('hide');cb&&cb()}if(c)setTimeout(pre,25)};pre()},40)}
 function renderLevels(){const box=$('lvls');box.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button'),lock=i>=prog.unlocked;b.className='lv'+(i===LVi?' on':'')+(lock?' lock':'');b.disabled=lock;
   const h=document.createElement('b');h.textContent='LV'+(i+1);const n=document.createElement('strong');n.textContent=L.name;const d=document.createElement('span');d.textContent=lock?'前のレベルをクリアで解放':L.sub;
