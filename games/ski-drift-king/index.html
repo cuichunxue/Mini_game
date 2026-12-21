@@ -1007,7 +1007,12 @@ function renderBest(){$('best').textContent=best?`自己ベスト ${fmt(best.sco
 
 /* ================= LOOP ================= */
 let last=performance.now(),fpsAcc=0,fpsN=0;
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;
+// Guard: a failing sound/HUD call must never freeze the skier or the picture. The first error is shown on screen.
+let errShown=false;function showErr(e){if(errShown)return;errShown=true;try{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;max-width:90vw;font:11px/1.3 system-ui;color:#fff;background:#000a;padding:4px 7px;border-radius:6px;pointer-events:none';d.textContent='ERR '+(e&&e.message||e);document.body.appendChild(d)}catch(_){}}
+const safe=(f)=>{try{f()}catch(e){showErr(e)}};
+addEventListener('error',e=>showErr(e.error||e.message));
+function frame(){requestAnimationFrame(frame);const now=performance.now();let dt=clamp((now-last)/1000,0,.05);last=now;try{frameBody(now,dt)}catch(e){showErr(e);try{draw()}catch(_){}}}
+function frameBody(now,dt){
   fpsAcc+=dt;fpsN++;if(fpsAcc>2){const fps=fpsN/fpsAcc;if(fps<42&&pr>.7){pr=Math.max(.7,pr-.15);renderer.setPixelRatio(pr);resize()}else if(fps>57&&pr<maxPR){pr=Math.min(maxPR,pr+.1);renderer.setPixelRatio(pr);resize()}fpsAcc=0;fpsN=0}
   const t=now/1000;cloudMat.uniforms.t.value=t;
   if(builtLv<0){renderer.clear();return}
@@ -1018,24 +1023,24 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     updCamera(dt,true);const k=sstep(0,2.8,stateT),c0=P.x,y0=P.y;
     const vista=new THREE.Vector3(c0+90,y0+55,P.z+70),lookFar=new THREE.Vector3(cx(2600),baseY(2600),-2600);
     camera.position.lerpVectors(vista,cam.pos,k);camera.lookAt(new THREE.Vector3().lerpVectors(lookFar,cam.look,k));
-    const ct=$('count'),cn=stateT<.9?'':stateT<1.6?'3':stateT<2.3?'2':stateT<3?'1':'GO';if(cn&&cn!==ct.textContent)sfxBeep(cn==='GO');ct.textContent=cn;
+    const ct=$('count'),cn=stateT<.9?'':stateT<1.6?'3':stateT<2.3?'2':stateT<3?'1':'GO';if(cn&&cn!==ct.textContent)safe(()=>sfxBeep(cn==='GO'));ct.textContent=cn;
     if(stateT>=3){state='play';stateT=0;setTimeout(()=>{if($('count').textContent==='GO')$('count').textContent=''},700);$('goggle').classList.toggle('hide',camMode!=='fp')}}
   else if(state==='play'||state==='goal'){
     const bigAir=state==='play'&&P.air&&P.airT>.3&&P.airT<1.6&&!P.fallen&&!RM;
-    R.slow=lerp(R.slow||1,bigAir?.5:1,1-Math.exp(-(bigAir?6:10)*dt));
+    if(!(R.slow>0))R.slow=1;R.slow=lerp(R.slow,bigAir?.5:1,1-Math.exp(-(bigAir?6:10)*dt));
     const ts=state==='goal'?(stateT<1.8?.35:1):R.slow;const sdt=dt*ts;stateT+=dt;
     const n=Math.max(1,Math.ceil(sdt/(1/120)));for(let i=0;i<n;i++)step(sdt/n,state==='play');
     P.spd=Math.hypot(P.vx,P.vz);if(state==='play'){clock+=sdt;raceT+=sdt;R.maxKmh=Math.max(R.maxKmh,P.spd*3.6);updDrift(sdt);record(sdt)}
     updSkierVisual(sdt,t);sprayAndTracks(sdt);updFlakes(dt);updGates(sdt,t);
     if(R.feverT>0){R.feverT-=sdt;if(R.feverT<=0||state!=='play')endFever()}
-    musicTick(state==='play');blurAmt=state==='play'&&!P.fallen?clamp((P.spd*3.6-50)/220,0,1)*(camMode==='fp'?.17:.14):lerp(blurAmt,0,.1);
+    safe(()=>musicTick(state==='play'));blurAmt=state==='play'&&!P.fallen?clamp((P.spd*3.6-50)/220,0,1)*(camMode==='fp'?.17:.14):lerp(blurAmt,0,.1);
     if(state==='goal'){const gx=cx(GOAL+20),gp=new THREE.Vector3(gx+28,H(gx+28,-(GOAL+30))+5,-(GOAL+30));
       camera.position.lerp(gp,1-Math.exp(-2*dt));camera.up.set(0,1,0);camera.lookAt(P.x,P.y+1,P.z);if(stateT>3.2){speedLines(0,false);startReplay()}}
-    else{updCamera(dt,false);updHUD();speedLines(P.spd,true);
+    else{updCamera(dt,false);safe(updHUD);safe(()=>speedLines(P.spd,true));
       hintT+=dt;if(hintT>12){$('hintL').style.opacity=$('hintR').style.opacity=isTouch?.25:0}
       if(P.s>=GOAL)onGoal()}
-    audioUpd(P.spd,P.beta,P.air,P.fallen,state==='play');ensureHi(P.s,1)}
-  else if(state==='replay'){blurAmt=0;musicTick(false);updReplay(dt);ensureHi(P.s,1)}
+    safe(()=>audioUpd(P.spd,P.beta,P.air,P.fallen,state==='play'));ensureHi(P.s,1)}
+  else if(state==='replay'){blurAmt=0;safe(()=>musicTick(false));updReplay(dt);ensureHi(P.s,1)}
   else if(state==='result'){if(RP){camera.position.x+=Math.sin(t*.1)*.6;camera.lookAt(RP.center)}}
   updParticles(dt);
   pMat.uniforms.scale.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));pMat.uniforms.maxPx.value=renderer.domElement.height*.06;
@@ -1046,7 +1051,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 function start(){resize();renderLevel();renderBest();state='menu';
   try{const l=+localStorage.getItem('sdk.lv');if(l>=0&&l<prog.unlocked)LVi=l}catch(e){}LVi=Math.min(LVi,prog.unlocked-1);
   buildCourse(LEVELS[LVi]);loadLevel(LVi);
-  requestAnimationFrame(t=>{last=t;frame(t)})}
+  last=performance.now();requestAnimationFrame(frame)}
 window.__sdk={P,R,get gates(){return GATES},get state(){return state}};
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({level}));
