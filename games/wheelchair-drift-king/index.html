@@ -135,15 +135,17 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 #touch button{width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(10,22,34,.45);font:400 26px var(--f);touch-action:none;-webkit-tap-highlight-color:transparent}
 #touch button.on{background:rgba(255,225,77,.55)}
 #bD{width:96px!important;height:96px!important;font-size:16px!important;border-color:var(--y)!important}
-#bB{font-size:14px!important;border-color:var(--c)!important;align-self:flex-start;margin-bottom:70px}
+#bB{font-size:14px!important;border-color:var(--c)!important;align-self:flex-start;margin-bottom:70px;opacity:.45;transition:opacity .2s,box-shadow .2s}
+#bB.ready{opacity:1;box-shadow:0 0 16px rgba(70,230,255,.75)}
+#touch button small{display:block;font:400 10px/1 var(--f);opacity:.8;margin-top:3px}
 #touch #slideHint{pointer-events:none;font:400 14px var(--f);color:rgba(255,255,255,.75);text-shadow:0 2px 0 #000;padding:0 0 30px 6px;transition:opacity .4s}
 #stick{position:fixed;z-index:7;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,22,34,.3);pointer-events:none}
 #stick::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:rgba(255,255,255,.35)}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--y);box-shadow:0 0 16px rgba(255,225,77,.7)}
 </style>
 <div id="touch" hidden>
- <div id="slideHint">← スライドでステア →</div>
- <div><button id="bB">BOOST</button><button id="bD">DRIFT</button></div>
+ <div id="slideHint">← 左側をスライドでステア →</div>
+ <div><button id="bB">BOOST<small>タップ</small></button><button id="bD">DRIFT<small>長押し</small></button></div>
 </div>
 <div id="stick" hidden><i></i></div>
 
@@ -473,32 +475,37 @@ const inp={l:0,r:0,drift:0,boost:0};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'drift',KeyX:'drift',KeyJ:'drift',ArrowUp:'boost',KeyW:'boost',ShiftLeft:'boost',ShiftRight:'boost',KeyK:'boost'};
 addEventListener('keydown',e=>{const k=KM[e.code];if(k){inp[k]=1;e.preventDefault()}if(e.code==='Enter'){if(!$('title').hidden&&!$('go').disabled)startRace();else if(!$('res').hidden)startRace()}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)inp[k]=0});
-addEventListener('blur',()=>{inp.l=inp.r=inp.drift=inp.boost=0});
+addEventListener('blur',()=>{inp.l=inp.r=inp.drift=inp.boost=inp.bl=0});
 // slide steering: touch anywhere (outside the buttons) and drag left/right
-const SLIDE=55;let slideId=null,slideX=0,slideY=0;inp.sx=null;
+const ASSIST=.85;let SLIDE=55;const slideSize=()=>{SLIDE=clamp(Math.min(innerWidth,innerHeight)*.15,48,72)};slideSize();addEventListener('resize',slideSize);
+const steerCurve=dx=>{const a=Math.abs(dx),dz=4;if(a<=dz)return 0;const t=Math.min(1,(a-dz)/(SLIDE-dz));return Math.sign(dx)*Math.pow(t,1.3)};
+const slideZone=x=>x<innerWidth*.62;
+let slideId=null,slideX=0,slideY=0;inp.sx=null;
 const stick=$('stick'),knob=stick.firstElementChild;
 addEventListener('pointerdown',e=>{if(slideId!==null||e.target.closest('button')||$('hud').hidden)return;
  if(!(phase==='race'||phase==='count'||phase==='intro')||e.pointerType==='mouse'||e.pointerType==='touch'&&'ontouchstart' in window)return;
- slideId=e.pointerId;slideX=e.clientX;slideY=e.clientY;inp.sx=0;stick.hidden=false;stick.style.left=slideX+'px';stick.style.top=slideY+'px';knob.style.transform='';$('slideHint').style.opacity=0});
+ if(!slideZone(e.clientX))return;slideId=e.pointerId;slideX=e.clientX;slideY=e.clientY;inp.sx=0;stick.hidden=false;stick.style.left=slideX+'px';stick.style.top=slideY+'px';knob.style.transform='';$('slideHint').style.opacity=0});
 addEventListener('pointermove',e=>{if(e.pointerId!==slideId)return;let dx=e.clientX-slideX;
  if(Math.abs(dx)>SLIDE){slideX+=dx-Math.sign(dx)*SLIDE;dx=Math.sign(dx)*SLIDE;stick.style.left=slideX+'px'}
- inp.sx=clamp(-dx/SLIDE,-1,1);knob.style.transform=`translateX(${dx}px)`});
+ inp.sx=-steerCurve(dx);knob.style.transform=`translateX(${dx}px)`});
 const slideEnd=e=>{if(e.pointerId!==slideId)return;slideId=null;inp.sx=null;stick.hidden=true};
 addEventListener('pointerup',slideEnd);addEventListener('pointercancel',slideEnd);
 // iOS Safari: touch events drive the slide steer directly (pointer events can be swallowed by gestures)
 const slideOk=()=>!$('hud').hidden&&(phase==='race'||phase==='count'||phase==='intro');
 let tId=null;
 const tStart=e=>{const t=e.changedTouches[0];if(!t)return;const onBtn=e.target.closest&&e.target.closest('button');
- if(!slideOk()){return}if(!onBtn)e.preventDefault();if(onBtn||tId!==null)return;
+ if(!slideOk()){return}if(!onBtn)e.preventDefault();if(onBtn||tId!==null||!slideZone(t.clientX))return;
  tId=t.identifier;slideId='t';slideX=t.clientX;slideY=t.clientY;inp.sx=0;stick.hidden=false;stick.style.left=slideX+'px';stick.style.top=slideY+'px';knob.style.transform='';$('slideHint').style.opacity=0};
 const tFind=e=>{for(const t of e.changedTouches)if(t.identifier===tId)return t;return null};
 const tMove=e=>{if(tId===null)return;e.preventDefault();const t=tFind(e);if(!t)return;let dx=t.clientX-slideX;
  if(Math.abs(dx)>SLIDE){slideX+=dx-Math.sign(dx)*SLIDE;dx=Math.sign(dx)*SLIDE;stick.style.left=slideX+'px'}
- inp.sx=clamp(-dx/SLIDE,-1,1);knob.style.transform=`translateX(${dx}px)`};
+ inp.sx=-steerCurve(dx);knob.style.transform=`translateX(${dx}px)`};
 const tEnd=e=>{if(tId===null||!tFind(e))return;tId=null;slideId=null;inp.sx=null;stick.hidden=true};
 document.addEventListener('touchstart',tStart,{passive:false});document.addEventListener('touchmove',tMove,{passive:false});
 document.addEventListener('touchend',tEnd);document.addEventListener('touchcancel',tEnd);
-for(const[id,k]of[['bD','drift'],['bB','boost']]){const b=$(id);
+// BOOST on touch: one tap starts it and it runs until the gauge is empty (tap again to stop) — no need to hold two buttons with one thumb
+$('bB').addEventListener('pointerdown',e=>{e.preventDefault();inp.bl=inp.bl?0:1});
+for(const[id,k]of[['bD','drift']]){const b=$(id);
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}inp[k]=1;b.classList.add('on')});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{inp[k]=0;b.classList.remove('on')})}
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -522,7 +529,7 @@ let phase='loading',tPhase=0,raceTime=0,timeScale=1,slowDone=false,shake=0,best=
 try{const b=localStorage.getItem('wdk_best');if(b)best=+b}catch(e){}
 const showBest=()=>{$('best').textContent=best?` 自己ベスト ${fmt(best)}`:''};
 
-function resetRace(){
+function resetRace(){inp.bl=0;
  const slots=[[0,-2.8],[0,2.8],[1,-2.8],[1,2.8],[2,-2.8],[2,2.8],[3,-2.8],[3,2.8]],order=[1,2,3,4,0,5,6,7];
  racers.forEach((r,i)=>{const sl=slots[order.indexOf(i)];
   Object.assign(r,{s:START_S-4-sl[0]*7-(sl[1]>0?2:0),d:sl[1],y:0,vy:0,v:0,u:0,psi:0,slip:0,roll:0,rollV:0,om:0,air:false,airT:0,crash:0,inv:0,drifting:false,driftT:0,driftDir:0,
@@ -554,16 +561,17 @@ function stepPlayer(p,dt){
  if(p.crash>0){p.crash-=dt;p.v=Math.max(0,p.v-10*dt);p.s+=p.v*dt;p.y=tr(p.s).h;if(p.crash<=0)recover(p);return}
  if(p.inv>0)p.inv-=dt;
  const T=tr(p.s),an=inp.sx!=null,tgt=an?inp.sx:inp.l-inp.r;p.u+=clamp(tgt-p.u,-dt*(an?9:5),dt*(an?9:5));const u=p.u,v=Math.max(p.v,1);
- const wantB=inp.boost&&(p.boosting?p.gauge>0:p.gauge>=15);if(wantB&&!p.boosting){zap();pop('ELECTRIC BOOST!','e')}p.boosting=wantB;
- if(p.boosting){p.gauge-=26*dt;if(p.gauge<=0){p.gauge=0;p.boosting=false}}
+ if(inp.bl&&!p.boosting&&p.gauge<15)inp.bl=0;const wantB=(inp.boost||inp.bl)&&(p.boosting?p.gauge>0:p.gauge>=15);if(p.boosting&&!wantB)inp.bl=0;if(wantB&&!p.boosting){zap();pop('ELECTRIC BOOST!','e')}p.boosting=wantB;
+ if(p.boosting){p.gauge-=26*dt;if(p.gauge<=0){p.gauge=0;p.boosting=false;inp.bl=0}}
  let om=0;
  if(!p.air){
   const want=inp.drift&&p.v>13;
   if(want&&!p.drifting&&Math.abs(u)>.15){p.drifting=true;p.driftDir=Math.sign(u);p.driftT=0}
   if(p.drifting&&!want)endDrift(p);
-  if(p.drifting){const uu=p.driftDir*.35+u*.65;om=uu*Math.min(21/v,2.2);p.slip+=(p.driftDir*(.3+.4*Math.abs(uu))-p.slip)*Math.min(1,4*dt);p.v-=(1.2+2.4*Math.abs(p.slip))*dt;
+  if(p.drifting){const uu=p.driftDir*.35+u*.65;om=uu*Math.min(21/v,2.2)+ASSIST*.5*T.k*p.v;p.slip+=(p.driftDir*(.3+.4*Math.abs(uu))-p.slip)*Math.min(1,4*dt);p.v-=(1.2+2.4*Math.abs(p.slip))*dt;
    if(Math.abs(p.slip)>.25&&p.v>15){p.driftT+=dt;p.gauge=Math.min(100,p.gauge+15*dt)}}
-  else{om=u*Math.min(12.5/v,1.6);p.slip+=-p.slip*Math.min(1,6*dt)}
+  else{om=u*Math.min(12.5/v,1.6);p.slip+=-p.slip*Math.min(1,6*dt);
+   const fr=Math.max(0,1-Math.abs(u)*1.6);om+=ASSIST*T.k*p.v*Math.cos(p.psi)-p.psi*1.4*fr*ASSIST;const omM=Math.min(12.5/v,1.6);om=clamp(om,-omM,omM)}
   let vT=p.boosting?VBOOST:VMAX;
   if(!p.drifting&&!p.boosting){const kA=kAhead(p.s,p.v);vT=Math.min(vT,Math.sqrt(12.5/Math.max(kA,1e-4))-.5)}
   let acc=p.v<vT?Math.min(7,(vT-p.v)*.55):-Math.min(9,(p.v-vT)*1.4);acc+=-T.sl*G*.25+(p.boosting?5:0);
@@ -691,7 +699,7 @@ function updateEnv(){const y=camera.position.y,lo=smooth(445,385,y),inC=1-smooth
 
 function updateHUD(){const p=racers[0];if(!p)return;const rk=rankOf(),pos=rk[0];
  $('posN').textContent=pos;$('time').textContent=fmt(raceTime);$('spdN').textContent=Math.round(p.v*3.6);$('altN').textContent='ALT '+Math.round(p.y)+'m';
- $('gFill').style.width=p.gauge+'%';$('gauge').classList.toggle('ready',p.gauge>=15);
+ $('gFill').style.width=p.gauge+'%';$('gauge').classList.toggle('ready',p.gauge>=15);$('bB').classList.toggle('ready',p.gauge>=15||p.boosting);$('bB').classList.toggle('on',p.boosting);
  $('needle').setAttribute('transform',`rotate(${clamp(-p.roll,-1.4,1.4)*62} 75 52)`);
  $('warn').style.opacity=clamp((Math.abs(p.roll)-.9)*3,0,.9);$('vig').style.opacity=p.boosting?1:0;
  racers.forEach((r,i)=>barDots[i].style.left=clamp((r.s-START_S)/RACE_LEN,0,1)*100+'%');
