@@ -141,6 +141,9 @@ h1 svg{width:6cqw;height:4cqw}
 #touch svg{width:50%;height:50%;stroke-width:3}
 #touch button[data-key=boost]{color:#111c17;background:var(--lime);flex-direction:column;gap:0;line-height:1;text-shadow:none;font-size:clamp(14px,3.6vw,18px);width:calc(var(--btn)*1.12);height:calc(var(--btn)*1.12)}
 #touch button[data-key=brake]{font:700 14px system-ui}
+#touch button.cue{animation:cue .32s ease-in-out infinite alternate;border-color:var(--lime);color:var(--lime);box-shadow:0 0 0 3px #c6ff1a88,0 0 22px #c6ff1a}
+@keyframes cue{to{transform:scale(1.13)}}
+@media(prefers-reduced-motion:reduce){#touch button.cue{animation:none}}
 #touch button.on{background:#fcfeff;color:#0b1219;transform:scale(.94)}
 #gauge{bottom:calc(max(env(safe-area-inset-bottom),4.5vh) + min(17vw,20vh,98px) + 12px)}
 #tip{top:calc(var(--top) + 72px);font-size:14px;padding:6px 12px}
@@ -343,7 +346,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="stick" role="slider" tabindex="0" aria-label="方向ボール" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
  <div class="ticks"></div><div class="axis"></div><div class="nub"></div>
 </div>
-<div class="powers"><button data-key="brake">減速</button><button data-key="jump">JUMP</button><button data-key="boost"><svg><use href="#zap"/></svg>BOOST</button></div>
+<div class="powers"><button data-key="brake">減速</button><button data-key="jump" id="jumpB">JUMP</button><button data-key="boost"><svg><use href="#zap"/></svg>BOOST</button></div>
 </div>
 <button id="skip" hidden>リプレイ終了</button>
 </div>
@@ -529,6 +532,7 @@ function tick(g,dt,input){
 return {SPEED,GAP,shortLevels,levels,clamp,mix,shape,turn,altitude,hazardX,createRace,tick,CROWN}})();
 const LONG_LEVELS=levels;
 const {axes,steeringBall}=(()=>{
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 // Dead zone for a resting thumb, with fine control near the center.
 function axes(x,y){
  const len=Math.max(1,Math.hypot(x,y))
@@ -546,28 +550,35 @@ function steeringBall(pad){
   pad.classList.toggle('accelerate',y<-.65)
   pad.classList.toggle('braking',y>.65)
  }
+ let ox=0,oy=0,R=40
  function reset(){
-  current=owner=null;pad.classList.remove('active')
+  current=owner=null;pad.classList.remove('active');pad.style.translate=''
   draw(0,0)
  }
  function move(e){
   if(e.pointerId!==owner)return
-  const dx=e.clientX-rect.left-rect.width/2, dy=e.clientY-rect.top-rect.height/2
-  current=axes(dx/(rect.width*.314),dy/(rect.height*.314))
+  const dx=e.clientX-ox, dy=e.clientY-oy
+  current=axes(dx/R,dy/R)
   draw(current.x,current.y)
  }
- pad.addEventListener('pointerdown',e=>{
-  if(owner!==null||e.button!==0)return
-  e.preventDefault();owner=e.pointerId;rect=pad.getBoundingClientRect()
-  pad.setPointerCapture(owner);pad.classList.add('active');move(e)
- })
+ // The ball jumps under the thumb wherever it lands, so a touch off-centre never steers by itself.
+ function begin(e){
+  if(owner!==null||e.button>0)return false
+  e.preventDefault();owner=e.pointerId;pad.style.translate='';rect=pad.getBoundingClientRect()
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2,h=rect.width/2
+  ox=clamp(e.clientX,h+4,innerWidth-h-4);oy=clamp(e.clientY,h+4,innerHeight-h-4);R=Math.max(46,rect.width*.42)
+  pad.style.translate=(ox-cx)+'px '+(oy-cy)+'px'
+  try{pad.setPointerCapture(owner)}catch{}
+  pad.classList.add('active');move(e);return true
+ }
+ pad.addEventListener('pointerdown',e=>{begin(e)})
  pad.addEventListener('pointermove',move)
  for(const ev of ['pointerup','pointercancel','lostpointercapture']){
   pad.addEventListener(ev,e=>{if(e.pointerId===owner)reset()})
  }
  pad.addEventListener('contextmenu',e=>e.preventDefault())
  window.addEventListener('resize',reset)
- return {reset,get value(){return current},mirror(d){if(owner===null&&pad.getAttribute('aria-valuenow')!==String(Math.round(d*100)))draw(d,0)}}
+ return {reset,begin,get value(){return current},mirror(d){if(owner===null&&pad.getAttribute('aria-valuenow')!==String(Math.round(d*100)))draw(d,0)}}
 }
 
 return {axes,steeringBall}})();
@@ -1329,7 +1340,7 @@ $('overlay').onclick=e=>{
 $('guide').onclick=()=>{
  sound.init();sound.fx('click')
  const tip=(label,mobile,desk)=>row(label,coarse()?mobile:desk)
- panel('guide','HOW TO PLAY','遊び方','<p>20人を抜いて、先頭でゴールしよう。自動で加速します。ボールは大きく倒すほど急旋回し、離すと中央に戻ります。</p>'+tip('方向','左下のボールを左右に動かす','ボールを左右にドラッグ ／ A・D')+tip('ブースト','ボールを上へ ／ BOOST','ボールを上へ ／ ↑・W')+tip('ジャンプ','上にスワイプ ／ JUMP','スペース')+tip('ブレーキ','ボールを下へ ／ 減速','ボールを下へ ／ ↓・S')+tip('視点切替','カメラボタン','C キー')+'<small>ライバルの真後ろで加速。カーブの内側に体を傾けるとゲージが回復します。青い加速板を踏んで、赤い柵や落石をジャンプでかわそう。空中の王冠でブースト全回復。ゴール前に合図が出たらジャンプで最後の飛び込み！</small>'+btn('back','閉じる',1))
+ panel('guide','HOW TO PLAY','遊び方','<p>20人を抜いて、先頭でゴールしよう。自動で加速します。左側に指を置いた所にボールが出て、大きく動かすほど急旋回し、離すと中央に戻ります。</p>'+tip('方向','画面の左側をどこでも左右にスライド','ボールを左右にドラッグ ／ A・D')+tip('ブースト','ボールを上へ ／ BOOST','ボールを上へ ／ ↑・W')+tip('ジャンプ','画面の右側をタップ ／ JUMP','スペース')+tip('ブレーキ','ボールを下へ ／ 減速','ボールを下へ ／ ↓・S')+tip('視点切替','カメラボタン','C キー')+'<small>ライバルの真後ろで加速。カーブの内側に体を傾けるとゲージが回復します。青い加速板を踏んで、赤い柵や落石をジャンプでかわそう。空中の王冠でブースト全回復。ゴール前に合図が出たらジャンプで最後の飛び込み！</small>'+btn('back','閉じる',1))
 }
 $('records').onclick=()=>{
  let html=levels.map((c,k)=>row(c.name,record[k]?'<strong>'+clockText(record[k].time)+'</strong>　最高 '+record[k].rank+' 位':'未走行')).join('')
@@ -1345,7 +1356,7 @@ function start(){
  buffer=[];replay=[];capture=-1;latest=null;acc=0;clock=0
  g=createRace(stage,fx,levels===longLevels);prepare(stage);sound.fx('count')
  $('markers').innerHTML=g.level.checkpoints.map(cp=>'<i style="left:'+100*cp.at/g.level.len+'%"></i>').join('')
- $('count').textContent='3';$('event').textContent='';$('tip').textContent=coarse()?'ボールで左右に旋回　上で加速':'ボールで旋回　上で加速　スペースでジャンプ'
+ $('count').textContent='3';$('event').textContent='';$('tip').textContent=coarse()?'左側スライドで旋回　右側タップでジャンプ':'ボールで旋回　上で加速　スペースでジャンプ'
  world.draw(g);hud();then=performance.now()
 }
 function home(){
@@ -1403,7 +1414,7 @@ function fx(e){
   case 'crown':say('KING BOOST!',1.4,5);break
   case 'pad':say('HYPER BOOST',.98,3);break
   case 'fly':say('SKY JUMP!',.68,4);break
-  case 'crash':say('CRASH!',1.05,6);capture=1.32;break
+  case 'crash':say('CRASH!',1.05,6);capture=1.32;try{navigator.vibrate?.(60)}catch{};break
   case 'smash':say('KNOCK OUT!',.76,2);break
   case 'lead':say('1ST PLACE!',1.05,3);break
   case 'overtake':if(g.rank>1&&g.passes<=20)say(g.passes+' 人抜き  /  20',.8,2);break
@@ -1420,7 +1431,8 @@ function hud(v=g){
  if(mode!=='run')return
  $('count').textContent=g.t<.68?'GO!':''
  $('event').textContent=until>g.t?msg:g.power?'BOOST!':g.drift?'DRIFT +':g.slip>.76?'SLIPSTREAM':g.boost?'BOOST':g.level.len-g.s<100?'FINAL 100 m':''
- $('tip').textContent=g.warning||(!steered&&g.t<10?(coarse()?'ボールで左右に旋回　上で加速':'← → で旋回　↑ で加速'):g.t<tipUntil?(coarse()?'青い加速板を狙おう':'青い加速板を狙おう　C で視点切替'):'')
+ $('jumpB').classList.toggle('cue',/今だ|ゴールに/.test(g.warning));
+ $('tip').textContent=g.warning||(!steered&&g.t<10?(coarse()?'左側スライドで旋回　右側タップでジャンプ':'← → で旋回　↑ で加速'):g.t<tipUntil?(coarse()?'青い加速板を狙おう':'青い加速板を狙おう　C で視点切替'):'')
 }
 const keys={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'boost',KeyW:'boost',ArrowDown:'brake',KeyS:'brake',Space:'jump'}
 window.addEventListener('keydown',e=>{
@@ -1438,11 +1450,14 @@ window.addEventListener('keyup',e=>{if(keys[e.code])inputs[keys[e.code]]=false})
 window.addEventListener('blur',()=>{clearKeys();pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 window.addEventListener('resize',()=>{world.resize(factor);if(g)world.draw(g,low)})
+const leftZone=x=>x<innerWidth*(innerWidth>innerHeight?.45:.5)
 function control(e){
  if(e.target.closest('#stick'))return
  let b=e.target.closest('[data-key]')
  if(!['count','run'].includes(mode)||(!b&&e.target!==$('track')))return
+ if(!b&&e.pointerType!=='mouse'&&leftZone(e.clientX)){stick.begin(e);return}
  e.preventDefault()
+ if(!b&&e.pointerType!=='mouse'&&mode==='run')inputs.swipe=.16
  let el=b||$('track')
  el.setPointerCapture(e.pointerId)
  if(b)b.classList.add('on')
@@ -1468,7 +1483,7 @@ function read(dt){
  let d=0
  for(let p of pointers.values()){
   if(p.key)v[p.key]=true
-  else{d+=p.dir;v.brake||=p.brake;v.jump||=p.jump;v.boost||=performance.now()-p.time>230&&!p.brake}
+  else{d+=p.dir;v.brake||=p.brake;v.jump||=p.jump}
  }
  const a=stick.value
  if(a){d+=a.dir;v.boost||=a.boost;v.brake||=a.brake}
