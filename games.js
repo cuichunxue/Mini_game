@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "133";
+window.GAMES_VERSION = "134";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -928,5 +928,15 @@ window.GAMES = [
     emoji: "🏎️",
     color: "#0b1420",
     accent: "#bcff12"
+  },
+  {
+    id: "scooter-luge-king",
+    title: "SCOOTER LUGE KING",
+    description: "寝そべりスクーターで山岳コースを駆け下りるダウンヒルレース！方向ボールでステア、減速・JUMP・BOOSTを使いこなして21人のライバルを抜き去れ",
+    path: "games/scooter-luge-king/index.html",
+    noAudioHelper: true, // steering ball + action buttons: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "🛴",
+    color: "#10141b",
+    accent: "#c6ff1a"
   }
 ];
