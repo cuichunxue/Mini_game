@@ -126,6 +126,26 @@ h2{margin:0;font:400 26px var(--disp)}
   #spd{font-size:24px}
   #sys{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(max(10px,env(safe-area-inset-right,0px)) + 150px);flex-direction:row}
 }
+/* 3D version */
+#pax{white-space:nowrap;max-width:100%}
+#hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 222px);width:max-content;max-width:min(92%,420px)}
+#flash{top:37%;font-size:clamp(20px,6.4vw,38px);text-align:center;white-space:normal;width:94%;-webkit-text-stroke:5px rgba(8,14,20,.75);paint-order:stroke fill;line-height:1.25;text-shadow:none}
+#flash small{display:block;font:800 14px var(--body);-webkit-text-stroke:3px rgba(8,14,20,.75);paint-order:stroke fill;margin-top:2px}
+#curve{font-size:13px}
+#scrTitle{background:linear-gradient(180deg,rgba(8,14,20,.45),rgba(8,14,20,.05) 18%,rgba(8,14,20,.1) 34%,rgba(8,14,20,.9) 58%)}
+#scrTitle .in{margin:0 auto;display:flex;flex-direction:column}
+#scrTitle .howto{order:2}
+#scrTitle .tag{margin-top:26vh;text-shadow:0 1px 4px #000;color:#dce6ea}
+#scrResult{background:linear-gradient(180deg,rgba(8,14,20,0) 12%,rgba(8,14,20,.9) 46%)}
+#scrResult .in{margin:13vh auto 0;gap:9px}
+#scrFail{background:linear-gradient(180deg,rgba(8,14,20,.1) 10%,rgba(8,14,20,.9) 52%)}
+#scrFail .in{margin:auto auto 0}
+.st,.howto{background:rgba(12,22,30,.74)}
+.rank[data-g="5"]{color:#ff5a3c;text-shadow:0 0 26px rgba(255,150,60,.8),0 5px 0 #000}.rank[data-g="4"]{color:#ffd23f}
+.rank{font-size:68px}
+@media (orientation:portrait){#hud{grid-template-columns:auto auto;justify-content:space-between}#mid{grid-column:1/-1;grid-row:2}#sys{top:calc(env(safe-area-inset-top,0px) + 98px)}}
+@media (max-height:460px){#hint{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px)}#flash{top:46%}#scrTitle .tag{margin-top:20vh}#scrResult .in{margin-top:30vh}#hud{grid-template-columns:138px 1fr 138px}#sys{top:calc(env(safe-area-inset-top,0px) + 104px);right:max(10px,env(safe-area-inset-right,0px))}#mid{gap:4px}
+ .logo span{display:inline}}
 </style>
 </head>
 <body>
@@ -157,7 +177,8 @@ h2{margin:0;font:400 26px var(--disp)}
       <div class="howto">
         <b>ハンドル</b> 左下を左右にドラッグ（← →）　<b>BRAKE</b> 長押し（↓ / Space）<br>
         <b>LOW</b> ギアでエンジンブレーキ（G）　<b>AUX</b> 補助ブレーキは熱くならない（X）<br>
-        フットブレーキは使うほど熱くなり、<b>70%を超えると効きが落ちる</b>。長い坂は LOW と AUX で。
+        フットブレーキは使うほど熱くなり、<b>70%を超えると効きが落ちる</b>。長い坂は LOW と AUX で。<br>
+        路面の矢印は進む車線。<b>緑＝適速・黄＝注意・赤＝減速</b>
       </div>
       <div class="stages" id="stages"></div>
       <p class="note">スマホは横画面がおすすめ ・ 最高記録はこの端末に保存</p>
@@ -169,6 +190,7 @@ h2{margin:0;font:400 26px var(--disp)}
       <h2>一時停止</h2>
       <button class="btn" id="bResume" type="button">再開</button>
       <button class="btn sub" id="bRetryP" type="button">最初からやり直す（R）</button>
+      <div class="row"><button class="btn sub" id="bAssist" type="button"></button><button class="btn sub" id="bGuide" type="button"></button></div>
       <button class="btn sub" id="bSound2" type="button">音：ON</button>
       <button class="btn sub" id="bToTitleP" type="button">ステージ選択へ</button>
     </div>
@@ -178,6 +200,7 @@ h2{margin:0;font:400 26px var(--disp)}
     <div class="in" style="max-width:440px">
       <h2 style="text-align:center" id="failTitle">転落…</h2>
       <div class="cause"><b id="failCause"></b><p>ヒント：<b id="failHint"></b></p></div>
+      <p class="note" id="failNote"></p>
       <div class="data" id="failData"></div>
       <button class="btn" id="bRetry" type="button">もう一度（R）</button>
       <div class="row"><button class="btn sub" id="bReplay" type="button">▶ 直前3秒のリプレイ</button><button class="btn sub" id="bPractice" type="button">難所の手前から練習</button></div>
@@ -203,6 +226,7 @@ h2{margin:0;font:400 26px var(--disp)}
 
 <script src="../shared/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="gfx.js?v=156"></script>
 <script>
 (() => {
 'use strict';
@@ -234,7 +258,7 @@ const STAGES = [
       { s: 150, g: .05, w: 7.4, chicken: 1 }, { s: 70, g: 0, w: 8, village: 1 }] },
   { id: 2, name: 'BRAKE HELL', jp: 'ブレーキ地獄', lv: '中級', mu: .46, fog: null, posts: true, sky: 0xb7c6d6,
     desc: '12%の長い急坂と5連続ヘアピン。ブレーキ熱の管理が主役。', h0: 90, valley: [0, 1],
-    segs: [{ s: 40, g: .06, w: 6.8 }, { s: 330, g: .12, w: 6.8, sign: '急勾配12%　LOWギアを使え', cp: 1 }, { c: 40, R: 90, g: .10, w: 6.8 }, { s: 60, g: .11, w: 6.8 },
+    segs: [{ s: 40, g: .06, w: 6.8 }, { s: 330, g: .12, w: 6.8, sign: '急勾配12%　LOWギアを使え', cp: 1 }, { c: -40, R: 90, g: .10, w: 6.8 }, { s: 60, g: .11, w: 6.8 },
       { c: 180, R: 23, g: .06, w: 7, cp: 1 }, { s: 150, g: .11, w: 6.6, sing: 1 }, { c: -180, R: 23, g: .06, w: 7 }, { s: 150, g: .11, w: 6.6, sign: 'ヘアピン地獄へようこそ' },
       { c: 180, R: 21, g: .06, w: 7, cp: 1 }, { s: 140, g: .12, w: 6.6, chicken: 1 }, { c: -180, R: 21, g: .06, w: 7 }, { s: 140, g: .11, w: 6.6 },
       { c: 180, R: 23, g: .06, w: 7, cp: 1 }, { s: 200, g: .10, w: 6.8, sign: '村まで あと少し' }, { s: 70, g: 0, w: 8, village: 1 }] },
@@ -246,7 +270,7 @@ const STAGES = [
       { c: 30, R: 100, g: .07, w: 6.4 }, { s: 150, g: .07, w: 6.4 }, { s: 70, g: 0, w: 8, village: 1 }] },
   { id: 4, name: 'LAST CURVE', jp: '最後のカーブ', lv: '最終', mu: .46, fog: null, posts: false, sky: 0xd9a77a,
     desc: '最大勾配14%と連続急カーブ。習得した技術をすべて使え。', h0: 90, valley: [0, 1],
-    segs: [{ s: 40, g: .06, w: 6.2 }, { s: 220, g: .14, w: 6.2, sign: '最大勾配14%', cp: 1 }, { c: 55, R: 42, g: .12, w: 6.4 }, { c: -65, R: 36, g: .12, w: 6.4 }, { c: 50, R: 42, g: .12, w: 6.4 },
+    segs: [{ s: 40, g: .06, w: 6.2 }, { s: 220, g: .14, w: 6.2, sign: '最大勾配14%', cp: 1 }, { c: -55, R: 42, g: .12, w: 6.4 }, { c: 65, R: 36, g: .12, w: 6.4 }, { c: -50, R: 42, g: .12, w: 6.4 },
       { s: 100, g: .13, w: 6.2, goat: 50, cp: 1 }, { c: 180, R: 19, g: .07, w: 6.8, cp: 1 }, { s: 160, g: .13, w: 6.2, sign: 'ラストカーブまで あと2つ' }, { c: -180, R: 19, g: .07, w: 6.8, cp: 1 },
       { s: 160, g: .14, w: 6.2, sing: 1 }, { c: 180, R: 18, g: .07, w: 6.8, cp: 1 }, { s: 200, g: .12, w: 6.2 }, { c: -30, R: 80, g: .08, w: 6.4 }, { s: 70, g: 0, w: 8, village: 1 }] }
 ];
@@ -304,12 +328,13 @@ function roadAt(Rd, s) { // interpolated sample
 
 /* ---------- 3D scene ---------- */
 const cv = $('cv');
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+const G3 = !!(window.GFX && GFX.init && GFX.init(cv));
+const renderer = G3 ? { setPixelRatio() {}, setSize() {}, render() {} } : new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 let quality = Math.min(2, window.devicePixelRatio || 1);
 renderer.setPixelRatio(quality);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, .3, 4000);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 60; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 60; camera.updateProjectionMatrix(); if (G3) GFX.resize(w, h); }
 addEventListener('resize', resize); resize();
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x5a4a3a, .95); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dc, .85); sun.position.set(-300, 500, -200); scene.add(sun);
@@ -327,7 +352,7 @@ const rockTex = canvasTex(128, 128, (g, w, h) => {
   g.strokeStyle = 'rgba(40,30,25,.5)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(Math.random() * w, 0); g.lineTo(Math.random() * w, h); g.stroke(); }
 }, true);
 const MAT = {
-  road: new THREE.MeshLambertMaterial({ map: roadTex }),
+  road: new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide }),
   rock: new THREE.MeshLambertMaterial({ map: rockTex, side: THREE.DoubleSide }),
   cliff: new THREE.MeshLambertMaterial({ map: rockTex, color: 0x9a8a7a, side: THREE.DoubleSide }),
   grass: new THREE.MeshLambertMaterial({ color: 0x5f7f45, side: THREE.DoubleSide }),
@@ -338,6 +363,7 @@ const MAT = {
   rail: new THREE.MeshLambertMaterial({ color: 0xc8ccd0 }),
   mountain: new THREE.MeshLambertMaterial({ color: 0x6f7f72, flatShading: true })
 };
+let village = [];
 let world = null; // THREE.Group of the current stage
 function ribbon(rows, mat, vRepeat) { // rows: [[{x,y,z,u}...], ...] per sample
   const n = rows.length, m = rows[0].length, pos = new Float32Array(n * m * 3), uv = new Float32Array(n * m * 2), idx = [];
@@ -354,7 +380,9 @@ function textSign(text, w = 8, h = 2.4) {
   for (const sx of [-w / 2 + .5, w / 2 - .5]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.25, 3, .25), MAT.trunk); p.position.set(sx, 1.4, 0); grp.add(p); }
   return grp;
 }
+let built = 0;
 function buildWorld(st, Rd) {
+  if (G3) { world = new THREE.Group(); village = []; if (built === st.id) GFX.reset(true); else { built = st.id; GFX.build(st, Rd); } return; }
   if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   world = new THREE.Group(); scene.add(world);
   scene.background = new THREE.Color(st.sky);
@@ -430,7 +458,6 @@ function buildWorld(st, Rd) {
   }
   const gate = textSign('ようこそ 村へ！ GOAL', 9, 2.2); gate.position.set(Rd.x[e - 12], Rd.y[e - 12] + 2, Rd.z[e - 12]); gate.rotation.y = Math.atan2(-Rd.tx[e - 12], -Rd.tz[e - 12]); world.add(gate);
 }
-let village = [];
 
 /* ---------- vehicles (low-poly) ---------- */
 function makeBus() {
@@ -561,7 +588,7 @@ function newState(sStart = 0) {
   const r = roadAt(Rd, sStart);
   S = { t: 0, s: sStart, i: r.i, x: r.x + r.rx * (-r.w / 4), z: r.z + r.rz * (-r.w / 4), y: r.y, h: Math.atan2(r.tx, r.tz), v: sStart ? 7 : 3, P: 0, delta: 0, T: BUS.Tamb, maxT: BUS.Tamb,
     low: false, aux: false, slip: 0, slipT: -9, d: 0, edge: 0, edgeEvt: 0, edgeArmed: true, contacts: 0, skids: 0, skidArmed: true, major: 0, events: [], rec: [], recT: 0,
-    hints: {}, practice: sStart > 0, goatHit: false, wallT: 0, roll: 0, pitch: 0, fallT: 0, fallDir: 0, falling: false, cause: null, arrive: 0, sang: false, chicken: false, goatOk: false, maxV: 0 };
+    hints: {}, practice: sStart > 0, goatHit: false, wallT: 0, roll: 0, pitch: 0, fallT: 0, fallDir: 0, falling: false, cause: null, arrive: 0, tech: { on: false, n: 0, p: 0, g: 0, combo: 0, best: 0 }, sang: false, chicken: false, goatOk: false, maxV: 0 };
   // hazards
   HZ.forEach(o => world.remove(o.obj)); HZ.length = 0;
   let lastSeg = null;
@@ -601,9 +628,13 @@ function physics(dt) {
   S.v = Math.max(0, S.v + a * dt); S.maxV = Math.max(S.maxV, S.v);
   // --- brake temperature: T += (k_h·P·v − k_c·(T − T_amb))·Δt
   S.T = clamp(S.T + (BUS.kh * S.P * S.v - BUS.kc * (S.T - BUS.Tamb)) * dt, BUS.Tamb, 100); S.maxT = Math.max(S.maxT, S.T);
+  if (SV.assist !== false && S.T > 68 && !S.aux && !S.arrive) { S.aux = true; beep(220, .1, 'sawtooth', .05); hint('運転補助：AUXを自動でON。長い坂はLOWも使おう', 2.6, true); }
   // --- steering & grip (understeer beyond μg)
   const dMax = lerp(.62, .2, clamp(S.v / 22, 0, 1));
-  S.delta = lerp(S.delta, inp.steer * dMax, clamp(dt * 5, 0, 1));
+  let help = 0;
+  if (SV.assist !== false) { const lk = 5 + S.v * .6, q = roadAt(Rd, S.s + lk), lane = Math.min(q.w / 4, q.w / 2 - 1.8); let e = S.h - Math.atan2(q.x - q.rx * lane - S.x, q.z - q.rz * lane - S.z); while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
+    help = clamp(Math.atan(2 * BUS.L * Math.sin(e) / lk), -dMax, dMax) * .45 * (1 - .6 * Math.abs(inp.steer)); }
+  S.delta = lerp(S.delta, clamp(inp.steer * dMax + help, -dMax, dMax), clamp(dt * 5, 0, 1));
   let yawRate = S.v * Math.tan(-S.delta) / BUS.L;   // + steer = right (heading decreases for right turns)
   // mu = effective lateral limit of a loaded coach (tyre grip and roll-over margin), wet road lower
   const aLatMax = ST.mu * G, aLat = Math.abs(S.v * yawRate);
@@ -626,12 +657,27 @@ function physics(dt) {
   const rr = roadAt(Rd, S.s);
   S.pitch = lerp(S.pitch, Math.atan(rr.g), dt * 4); S.roll = lerp(S.roll, clamp(S.v * yawRate * .025, -.12, .12), dt * 4);
   collisions(rr, dt);
+  if (S.falling) return;
+  technique(rr);
   // record for replay (30 Hz, last 3.5 s)
   S.recT += dt; if (S.recT >= 1 / 30) { S.recT = 0; S.rec.push({ x: S.x, y: S.y, z: S.z, h: S.h, p: S.pitch, r: S.roll, v: S.v, fx: 0 }); if (S.rec.length > 105) S.rec.shift(); }
   hazards(dt);
   tutorial(rr);
-  if (S.s >= Rd.len - 24 && !S.arrive) { S.arrive = S.t; S.events.push('村人が拍手で出迎え'); cheer(); village.forEach(v => v.userData.jump = true); }
+  if (S.s >= Rd.len - 24 && !S.arrive) { S.arrive = S.t; S.events.push('村人が拍手で出迎え'); cheer(); if (G3) GFX.event('arrive', S); village.forEach(v => v.userData.jump = true); }
   if (S.arrive && S.v < .3 && S.t - S.arrive > 1) finishStage();
+}
+
+/* ---------- curve technique: PERFECT / GOOD, chained ---------- */
+const GR = ['C', 'B', 'A', 'S', 'AA', 'AAA'];
+function technique(r) {
+  const t = S.tech, bend = Math.abs(r.k) > 1 / 70;
+  if (bend) { if (!t.on) { t.on = true; t.s = S.s; t.dev = 0; t.bad = S.contacts + S.edgeEvt + S.skids; } t.end = S.s; t.dev = Math.max(t.dev, Math.abs(S.d + r.w / 4)); return; }
+  if (!t.on || S.s < t.end + 5) return;
+  t.on = false; if (t.end - t.s < 14) return;
+  t.n++; const clean = S.contacts + S.edgeEvt + S.skids === t.bad;
+  if (clean && t.dev < .9) { t.p++; t.combo++; t.best = Math.max(t.best, t.combo); flash('PERFECT CURVE' + (t.combo > 1 ? ' ×' + t.combo : ''), 'var(--ok)', '乗客「お見事！」'); [0, 4, 7].forEach((n, i) => beep(660 * Math.pow(2, (n + Math.min(t.combo, 6)) / 12), .16, 'triangle', .08, i * .07)); if (G3) GFX.event('perfect', S); }
+  else if (clean && t.dev < 1.6) { t.g++; t.combo = 0; flash('GOOD CURVE', 'var(--warn)'); beep(700, .12, 'triangle', .06); }
+  else t.combo = 0;
 }
 
 /* =========================== collisionSystem =========================== */
@@ -644,12 +690,12 @@ function collisions(r, dt) {
     if (ad > hw - BUS.half - .5) S.edge = 1;                          // near the edge: warning
     if (ad > hw - BUS.half + .25) { S.edge = 2; if (S.edgeArmed) { S.edgeEvt++; S.edgeArmed = false; beep(1200, .06, 'square', .07); } } // tyres past the edge
     if (ad > hw + .35) return startFall(sgn);                         // more than half the bus off the road
-  } else if (ad > hw - BUS.half - .1) {                               // mountain wall: scrape
-    const pen = ad - (hw - BUS.half - .1);
+  } else if (ad > hw - BUS.half + .2) {                               // mountain wall: scrape
+    const pen = ad - (hw - BUS.half + .2);
     S.x -= r.rx * pen * sgn; S.z -= r.rz * pen * sgn;
     const roadH = Math.atan2(r.tx, r.tz); let dh = roadH - S.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; S.h += dh * .25;
     S.v *= Math.pow(.6, dt); S.wallT += dt;
-    if (S.wallT > .05 && !S.wallHit) { S.wallHit = true; S.contacts++; thump(.5, .35, 500); shake = .35; flash('岩壁に接触！', 'var(--warn)'); }
+    if (S.wallT > .05 && !S.wallHit) { S.wallHit = true; S.contacts++; S.tech.combo = 0; if (G3) GFX.event('wall', S); thump(.5, .35, 500); shake = .35; flash('岩壁に接触！', 'var(--warn)'); }
   }
   if (ad < hw - BUS.half - .8) S.edgeArmed = true;
   if (cliffHere ? ad < hw - BUS.half - .3 : ad < hw - BUS.half - .4) { S.wallHit = false; S.wallT = 0; }
@@ -658,7 +704,7 @@ function startFall(sgn) {
   if (S.falling) return;
   S.falling = true; S.fallT = 0; S.fallDir = sgn; game.mode = 'falling';
   S.cause = S.T >= 85 ? 'brake' : (S.t - S.slipT < 2 ? 'curve' : 'edge');
-  thump(.9, .9, 220); beep(220, .6, 'sawtooth', .07);
+  thump(.9, .9, 220); beep(220, .6, 'sawtooth', .07); playUI(false); $('hint').classList.remove('on'); if (G3) { GFX.event('fall', S); flash('全員 脱出！', '#fff', 'パラシュートがあるから大丈夫'); }
 }
 function fallStep(dt) { // ≤ 2 s crash
   S.fallT += dt; const r = roadAt(Rd, S.s);
@@ -683,7 +729,7 @@ function hazards(dt) {
         else { o.d += 1.6 * dt; if (o.t > 4) { o.state = 'done'; o.obj.visible = false; } }
         const p = roadAt(Rd, o.s); o.obj.position.set(p.x + p.rx * o.d, p.y, p.z + p.rz * o.d); o.obj.rotation.y = Math.atan2(p.rx, p.rz) + (o.state === 'leave' ? 0 : Math.PI);
         if (Math.abs(dsp) < BUS.len / 2 + .6 && Math.abs(o.d - S.d) < BUS.half + .5 && !S.goatHit) {
-          S.goatHit = true; S.major++; S.v *= .3; thump(.6, .4, 600); beep(700, .25, 'triangle', .08); flash('メェ〜！ ヤギと接触（重大接触）', 'var(--bad)'); o.state = 'leave'; o.t = 0; o.d = 4;
+          S.goatHit = true; if (G3) GFX.event('goat', S); S.major++; S.v *= .3; thump(.6, .4, 600); beep(700, .25, 'triangle', .08); flash('メェ〜！ ヤギと接触（重大接触）', 'var(--bad)'); o.state = 'leave'; o.t = 0; o.d = 4;
         }
       }
     } else if (o.k === 'car') {
@@ -692,8 +738,10 @@ function hazards(dt) {
         if (BR && o.s > BR[1] && o.s - 9 * dt < BR[1] + 10 && S.s < BR[1] + 6) { o.s = Math.max(o.s, BR[1] + 10); } // wait at the bridge end
         else if (Math.abs(roadAt(Rd, o.s - 6).k) > 1 / 45 && o.s - S.s < 90 && o.s > S.s) { /* never meet the bus inside a sharp curve: wait before it */ }
         else o.s -= 9 * dt;
-        const p = roadAt(Rd, o.s), d = p.w / 4; o.obj.position.set(p.x + p.rx * d, p.y, p.z + p.rz * d); o.obj.rotation.y = Math.atan2(-p.tx, -p.tz);
-        if (Math.abs(o.s - S.s) < (BUS.len + 4.2) / 2 && Math.abs(d - S.d) < BUS.half + .9) { o.state = 'done'; S.cause = 'car'; failStage('car'); return; }
+        const p = roadAt(Rd, o.s), gap = o.s - S.s, need = gap < 45 && gap > -8 && S.d > -p.w / 4 + .35; // oncoming drivers pull over when the bus drifts
+        if (need && !o.honk) { o.honk = 1; beep(420, .35, 'sawtooth', .06); beep(530, .35, 'sawtooth', .05); }
+        o.dg = lerp(o.dg || 0, need ? .75 : 0, clamp(dt * 3, 0, 1)); const d = p.w / 4 + o.dg; o.obj.position.set(p.x + p.rx * d, p.y, p.z + p.rz * d); o.obj.rotation.y = Math.atan2(-p.tx, -p.tz);
+        if (Math.abs(o.s - S.s) < (BUS.len + 4.2) / 2 && Math.abs(d - S.d) < BUS.half + .8) { o.state = 'done'; S.cause = 'car'; failStage('car'); return; }
         if (o.s < S.s - 40) { o.state = 'done'; o.obj.visible = false; }
       }
     } else if (o.k === 'sing' && S.s > o.s) { o.state = 'done'; song(); hint('♪ 乗客が突然歌い始めた！（運転に集中…）', 3); S.events.push('乗客の合唱'); }
@@ -719,7 +767,12 @@ const Matchesmobile = () => matchMedia('(pointer:coarse)').matches;
 /* =========================== cameraController =========================== */
 const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false };
 let shake = 0, camLean = 0;
+function draw3(st, dt, rec) {
+  const fear = clamp(Math.max((S.v * 3.6 - 42) / 24, (S.T - 62) / 36, S.edge * .5, S.slip * 3, game.mode === 'falling' || st.fall ? 1 : 0), 0, 1);
+  GFX.frame(st, dt, { S, s: S.s, mode: game.mode, rec, hz: HZ, fear: S.arrive ? 0 : fear, guide: SV.guide !== false });
+}
 function updateCamera(dt, rec) {
+  if (G3) return;
   const st = rec || S, f = new THREE.Vector3(Math.sin(st.h), 0, Math.cos(st.h));
   const ahead = roadAt(Rd, Math.min(Rd.len, S.s + 18 + S.v * .8));
   const want = new THREE.Vector3(st.x, st.y, st.z).addScaledVector(f, -13.5).add(new THREE.Vector3(0, 6.2, 0));
@@ -739,6 +792,7 @@ function updateCamera(dt, rec) {
   camera.lookAt(cam.look);
 }
 function placeBus(st) {
+  if (G3) return;
   bus.position.set(st.x, st.y, st.z);
   bus.rotation.set(0, 0, 0); bus.rotation.order = 'YXZ'; bus.rotation.y = st.h; bus.rotation.x = st.p != null ? st.p : st.pitch; bus.rotation.z = -(st.r != null ? st.r : st.roll);
   const spin = (st.v || 0) * DT / .55; bus.userData.wheels.forEach(w => w.rotation.x += spin);
@@ -749,24 +803,28 @@ function placeBus(st) {
 function scoreRun() {
   const safety = Math.max(0, 60 - S.contacts * 6 - S.edgeEvt * 4 - S.skids * 4 - S.major * 20);
   const vehicle = Math.max(0, Math.round(20 * clamp(1 - (S.maxT - 70) / 30, 0, 1)) - S.contacts * 2);
-  const target = Rd.len / 7.2; // generous: a calm ~26 km/h average (incl. hairpins) earns full marks — no reward for speeding
+  // full marks for driving every bend at a comfortable speed (about half the grip), with time to wait for animals
+  if (!Rd.target) { let q = 12 + HZ.filter(h => h.k === 'goat').length * 9; for (let i = 0; i < Rd.N; i++) q += SP / Math.min(9.5, Math.sqrt(ST.mu * 9.81 * .42 / Math.max(1e-4, Math.abs(Rd.k[i])))); Rd.target = q * 1.12; }
+  const target = Rd.target;
   const time = Math.round(20 * clamp(1 - (S.t - target) / target, 0, 1));
   const total = safety + vehicle + time;
   const rank = total >= 90 && S.major === 0 && S.contacts === 0 ? 'S' : total >= 75 ? 'A' : total >= 60 ? 'B' : 'C';
-  return { safety, vehicle, time, total, rank, target };
+  const clean = !S.major && !S.contacts && !S.edgeEvt && !S.skids, tq = S.tech.n ? (S.tech.p + S.tech.g * .5) / S.tech.n : 1;
+  const gi = clean && total >= 95 && tq >= .75 ? 5 : clean && total >= 90 && tq >= .5 ? 4 : GR.indexOf(rank);
+  return { safety, vehicle, time, total, rank, target, gi, tq };
 }
 
 /* =========================== ui =========================== */
 let hintT = 0, flashT = 0;
 function hint(msg, sec = 2.5, important) { const el = $('hint'); el.textContent = msg; el.classList.add('on'); hintT = sec; if (important) beep(880, .06, 'sine', .05); }
-function flash(msg, col) { const el = $('flash'); el.textContent = msg; el.style.color = col || '#fff'; el.style.opacity = 1; flashT = 1.4; }
+function flash(msg, col, sub) { const el = $('flash'); el.textContent = msg; if (sub) { const q = document.createElement('small'); q.textContent = sub; el.appendChild(q); } el.style.color = col || '#fff'; el.style.opacity = 1; flashT = 1.4; }
 const show = id => { for (const s of ['scrTitle', 'scrPause', 'scrFail', 'scrResult']) $(s).hidden = s !== id; };
 function playUI(on) { $('hud').hidden = $('ctrl').hidden = $('sys').hidden = !on; }
 function updateHUD() {
   const kmh = S.v * 3.6;
   $('spd').innerHTML = `${Math.round(kmh)}<small>km/h</small>`;
   $('gL').classList.toggle('on', S.low); $('gH').classList.toggle('on', !S.low); $('gA').classList.toggle('on', S.aux);
-  $('bGear').innerHTML = (S.low ? 'LOW' : 'HIGH') + '<small>ギア（タップで切替）</small>'; $('bGear').classList.toggle('on', S.low);
+  $('bGear').innerHTML = (S.low ? 'LOW' : 'HIGH') + '<small>ギア切替</small>'; $('bGear').classList.toggle('on', S.low);
   $('bAux').classList.toggle('on', S.aux);
   const [stt, col] = brakeState(S.T);
   $('tempBar').firstElementChild.style.width = Math.round(S.T) + '%'; $('tempBar').firstElementChild.style.background = col;
@@ -801,40 +859,40 @@ function startStage(idx, sStart = 0) {
 }
 function restart() { startStage(game.stage, 0); }
 function failStage(cause) {
-  game.mode = 'fail'; playUI(false);
+  game.mode = 'fail'; playUI(false); flashT = hintT = 0; $('flash').style.opacity = 0; $('hint').classList.remove('on');
   const C = { brake: ['ブレーキ過熱で止まれず転落', '長い坂ではLOWギアを活用'], curve: ['カーブで曲がりきれず転落', 'カーブに入る前に減速'], car: ['対向車と衝突', '狭い区間では速度を落とし、左車線を守る'], edge: ['路肩から転落', 'ハンドルを急に切りすぎない'] }[cause] || ['事故', ''];
-  $('failTitle').textContent = cause === 'car' ? '衝突…' : '転落…';
+  $('failTitle').textContent = cause === 'car' ? '衝突…' : '転落…'; $('failNote').textContent = cause === 'car' ? '乗客は全員シートベルトで無事です。' : '乗客は全員パラシュートで無事です。';
   $('failCause').textContent = C[0]; $('failHint').textContent = C[1];
   $('failData').innerHTML = [['走行距離', `${(S.s / 1000).toFixed(2)} / ${(Rd.len / 1000).toFixed(2)} km`], ['事故時の速度', `${Math.round(S.v * 3.6)} km/h`], ['ブレーキ温度', `${Math.round(S.T)}%`], ['ギア', S.low ? 'LOW' : 'HIGH']].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   const cp = Rd.cps.filter(c => c < S.s - 20).pop();
   $('bPractice').hidden = cp == null; game.cp = cp;
-  if (cause === 'car') { thump(1, .8, 300); shake = .8; }
-  setTimeout(() => { if (game.mode === 'fail') show('scrFail'); }, cause === 'car' ? 700 : 0);
+  if (cause === 'car') { thump(1, .8, 300); shake = .8; if (G3) GFX.event('crash', S); }
+  setTimeout(() => { if (game.mode === 'fail') show('scrFail'); }, cause === 'car' ? 1200 : G3 ? 900 : 0);
 }
 function finishStage() {
-  game.mode = 'result'; playUI(false);
+  game.mode = 'result'; playUI(false); flashT = hintT = 0; $('flash').style.opacity = 0; $('hint').classList.remove('on');
   const sc = scoreRun(), key = 's' + ST.id, b = SV.best[key];
   const nb = !S.practice && (!b || sc.total > b.score);
-  if (nb) SV.best[key] = { score: sc.total, rank: sc.rank, time: +S.t.toFixed(1) }; save();
+  if (nb) SV.best[key] = { score: sc.total, rank: sc.rank, time: +S.t.toFixed(1) }; if (!S.practice) { SV.gr = SV.gr || {}; SV.gr[key] = Math.max(sc.gi, SV.gr[key] == null ? 0 : SV.gr[key]); } save();
   $('resStage').textContent = `STAGE ${ST.id} · ${ST.name}${S.practice ? '（練習）' : ''}`;
   $('resTitle').textContent = S.major ? '村に到着（接触あり）' : '乗客全員、無事に村へ到着！';
-  $('resRank').textContent = sc.rank; $('resTotal').textContent = `${sc.total} / 100`;
+  $('resRank').textContent = GR[sc.gi]; $('resRank').dataset.g = sc.gi; $('resTotal').textContent = `${sc.total} / 100`;
   $('resBest').textContent = S.practice ? '練習モードの記録は保存されません' : nb ? '★ 最高記録更新！' : b ? `最高記録 ${b.score}点（${b.rank}）` : '';
   $('resBars').innerHTML = [['安全運転', sc.safety, 60], ['車両状態', sc.vehicle, 20], ['走行時間', sc.time, 20]].map(([k, v, m]) => `<div class="bar"><span>${k}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><span class="n">${v}/${m}</span></div>`).join('');
   const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  $('resData').innerHTML = [['走行時間', `${mm(S.t)}（目標 ${mm(sc.target)}）`], ['最高ブレーキ温度', `${Math.round(S.maxT)}%`], ['岩壁接触', S.contacts + '回'], ['路肩はみ出し', S.edgeEvt + '回'], ['横滑り', S.skids + '回'], ['重大接触', S.major + '回']].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('resEvents').textContent = S.events.length ? 'できごと：' + S.events.join(' ・ ') : '';
+  $('resData').innerHTML = [['時間 / 目標', `${mm(S.t)} / ${mm(sc.target)}`], ['最高ブレーキ温度', `${Math.round(S.maxT)}%`], ['PERFECT カーブ', `${S.tech.p} / ${S.tech.n}`], ['最大連続', S.tech.best + '回'], ['岩壁接触', S.contacts + '回'], ['路肩はみ出し', S.edgeEvt + '回'], ['横滑り', S.skids + '回'], ['重大接触', S.major + '回']].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('resEvents').textContent = (sc.gi < 5 ? (S.contacts + S.edgeEvt + S.skids + S.major ? 'AA以上は無接触・横滑りなしが条件。' : sc.tq < .75 ? 'カーブを左車線の中央で抜けるとPERFECT。' : '目標時間に近づけるとAAA。') : '完璧な運転でした。') + (S.events.length ? ' できごと：' + S.events.join(' ・ ') : '');
   $('bNext').hidden = game.stage >= STAGES.length - 1;
   show('scrResult');
 }
 function replay() {
   if (!S || !S.rec.length) return;
-  show(null); game.mode = 'replay'; $('replayTag').hidden = false;
+  show(null); game.mode = 'replay'; $('replayTag').hidden = false; let tk = performance.now();
   const frames = S.rec.slice(-150); let k = 0;
   const step = () => {
     if (game.mode !== 'replay') return;
-    const f = frames[Math.min(frames.length - 1, Math.floor(k))]; placeBus(f); updateCamera(1 / 30, f); renderer.render(scene, camera);
-    k += .5; if (k < frames.length) requestAnimationFrame(step); else { $('replayTag').hidden = true; game.mode = 'fail'; show('scrFail'); }
+    const f = frames[Math.min(frames.length - 1, Math.floor(k))]; placeBus(f); updateCamera(1 / 30, f); renderer.render(scene, camera); const tn = performance.now(), el = Math.min(.15, (tn - tk) / 1000); tk = tn; if (G3) draw3(f, el, f);
+    k += el * 30; if (k < frames.length) requestAnimationFrame(step); else { $('replayTag').hidden = true; game.mode = 'fail'; show('scrFail'); }
   };
   requestAnimationFrame(step);
 }
@@ -845,13 +903,16 @@ function renderStages() {
   const box = $('stages'); box.innerHTML = '';
   STAGES.forEach((st, i) => {
     const b = SV.best['s' + st.id], el = document.createElement('button'); el.className = 'st'; el.type = 'button';
-    el.innerHTML = `<span class="lv">STAGE ${st.id} · ${st.lv}</span><b>${st.name}</b><small>${st.jp}｜${st.desc}<br>${b ? `最高 ${b.score}点` : '未クリア'}</small><span class="rk">${b ? b.rank : '—'}</span>`;
+    el.innerHTML = `<span class="lv">STAGE ${st.id} · ${st.lv}</span><b>${st.name}</b><small>${st.jp}｜${st.desc}<br>${b ? `最高 ${b.score}点` : '未クリア'}</small><span class="rk">${b ? GR[Math.max(GR.indexOf(b.rank), (SV.gr || {})['s' + st.id] || 0)] : '—'}</span>`;
     el.onclick = () => { audioInit(); startStage(i); };
     box.appendChild(el);
   });
 }
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bRetryP').onclick = restart;
 $('bRetry').onclick = restart; $('bReplay').onclick = replay; $('bPractice').onclick = () => startStage(game.stage, game.cp || 0);
+$('bAssist').onclick = () => { SV.assist = SV.assist === false; save(); optTxt(); }; $('bGuide').onclick = () => { SV.guide = SV.guide === false; save(); optTxt(); };
+const optTxt = () => { $('bAssist').textContent = '運転補助：' + (SV.assist === false ? 'OFF' : 'ON'); $('bGuide').textContent = '速度ガイド：' + (SV.guide === false ? 'OFF' : 'ON'); }; optTxt();
+if (!G3) $('bGuide').hidden = true;
 $('bAgain').onclick = restart; $('bNext').onclick = () => startStage(Math.min(STAGES.length - 1, game.stage + 1));
 for (const id of ['bToTitleP', 'bToTitleF', 'bToTitleR']) $(id).onclick = toTitle;
 const setMute = m => { SV.mute = m; save(); if (AU.master) AU.master.gain.value = m ? 0 : .8; $('bSound2').textContent = '音：' + (m ? 'OFF' : 'ON'); $('bSound').style.opacity = m ? .4 : 1; };
@@ -863,6 +924,7 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, ()
 ST = STAGES[0]; Rd = buildRoad(ST); buildWorld(ST, Rd); newState(0); S.v = 0;
 let last = performance.now(), acc = 0, fpsAcc = 0, fpsN = 0, titleT = 0;
 function frame(now) {
+  if (G3) GFX.adapt((now - last) / 1000);
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').classList.remove('on'); }
   if (flashT > 0) { flashT -= dt; $('flash').style.opacity = Math.min(1, flashT * 2); }
@@ -873,16 +935,16 @@ function frame(now) {
   } else if (game.mode === 'falling') { acc += dt; while (acc >= DT && game.mode === 'falling') { fallStep(DT); acc -= DT; } }
   else acc = 0;
   if (game.mode === 'title') { titleT += dt; const r = roadAt(Rd, 40 + titleT * 6 % (Rd.len - 80)); S.x = r.x - r.rx * r.w / 4; S.z = r.z - r.rz * r.w / 4; S.y = r.y; S.h = Math.atan2(r.tx, r.tz); S.s = 40 + titleT * 6 % (Rd.len - 80); S.v = 6; S.pitch = Math.atan(r.g); }
-  if (game.mode !== 'replay') { placeBus(S); updateCamera(dt, null); renderer.render(scene, camera); }
+  if (game.mode !== 'replay') { placeBus(S); updateCamera(dt, null); renderer.render(scene, camera); if (G3) { if (game.mode === 'fail' && S.falling && S.fallT < 5) { S.fallT += dt; S.vy -= 9 * dt; S.y += S.vy * dt; S.roll += S.fallDir * dt; } draw3(S, dt, null); } }
   village.forEach((v, i) => { if (v.userData.jump) v.position.y = roadAt(Rd, Rd.len - 12 - i * 4).y + Math.abs(Math.sin(now / 150 + i)) * .6; });
   setEngineSound();
   // adaptive resolution (mobile ≥30 fps)
-  fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; if (fps < 32 && quality > 1) { quality = Math.max(1, quality - .25); renderer.setPixelRatio(quality); resize(); } fpsAcc = 0; fpsN = 0; }
+  fpsAcc += dt; fpsN++; if (!G3 && fpsAcc > 2) { const fps = fpsN / fpsAcc; if (fps < 32 && quality > 1) { quality = Math.max(1, quality - .25); renderer.setPixelRatio(quality); resize(); } fpsAcc = 0; fpsN = 0; }
   requestAnimationFrame(frame);
 }
 setMute(SV.mute); renderStages(); show('scrTitle');
 requestAnimationFrame(frame);
-window.__cdk = { get S() { return S; }, get Rd() { return Rd; }, get ST() { return ST; }, game, STAGES, startStage, IN, KEYS, physics, scoreRun, toggleGear, toggleAux, roadAt: s => roadAt(Rd, s) };
+window.__cdk = { G3, HZ, SV, technique, frame, draw3, fallStep, updateHUD, finishStage, get S() { return S; }, get Rd() { return Rd; }, get ST() { return ST; }, game, STAGES, startStage, IN, KEYS, physics, scoreRun, toggleGear, toggleAux, roadAt: s => roadAt(Rd, s) };
 })();
 </script>
 </body>
