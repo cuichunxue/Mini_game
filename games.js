@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "153";
+window.GAMES_VERSION = "154";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -149,7 +149,7 @@ window.GAMES = [
   {
     id: "plane-landing-king",
     title: "Plane Landing King",
-    description: "着陸は真剣、滑走路はふざけている。速度・機首・傾きを操ってぴったり着陸せよ。",
+    description: "着陸は真剣、滑走路はふざけている。草原から空母、夜の摩天楼、雲上の王宮まで、3Dの空をぴったり降りろ。",
     path: "games/plane-landing-king/index.html",
     emoji: "✈️",
     color: "#2b4f7a",
