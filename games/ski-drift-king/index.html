@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #remain{font-size:26px;font-weight:800;line-height:1.1}
 .bar{height:6px;border-radius:3px;background:rgba(10,26,48,.45);overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#fff)}
-#timer{font-size:18px;font-weight:600;margin-top:4px}
+.trow{margin-top:4px;white-space:nowrap}#timer{font-size:18px;font-weight:600}#tbon{font-size:15px;font-weight:800;color:var(--gold);margin-right:7px}
 #mmap{display:block;margin:6px 0 0 auto;width:72px;height:150px;border-radius:8px;background:rgba(10,26,48,.42);border:1px solid rgba(255,255,255,.28)}
 @media (max-height:500px){#mmap{width:54px;height:104px;margin-top:4px}}
 #spd{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:14px}
@@ -111,7 +111,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div id="zoneName">山頂・雲海</div>
     <div id="remain">5.00<small style="font-size:14px"> km</small></div>
     <div class="bar"><i id="prog"></i></div>
-    <div id="timer">0:00.0</div>
+    <div class="trow"><span id="tbon">×2.00</span><span id="timer">0:00.0</span></div>
     <canvas id="mmap" aria-label="コースマップ"></canvas>
   </div>
   <div id="btns"><button id="bCam" aria-label="視点切替">視点</button><button id="bSnd" aria-label="サウンド">音 ON</button><button id="bPause" aria-label="一時停止">II</button></div>
@@ -192,6 +192,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <dt>スマホ</dt><dd>画面の左半分／右半分を長押しでドリフト。長く押すほど角度が深くなる。離すとグリップ回復。両側同時押しで急減速。</dd>
       <dt>PC</dt><dd>A・D または ←・→ でドリフト、両方同時か S・↓ で減速、C で視点切替、P で一時停止。</dd>
     </dl>
+    <p class="segnote" style="margin:10px 0 0">速くゴールするほど得点アップ（最大2倍）。残りの倍率はタイムの横に表示。</p>
     <div id="rot" class="hide">横画面にするとより広く遊べます。</div>
   </div>
 </div>
@@ -220,6 +221,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rlbl{font:700 13px 'Noto Sans JP',sans-serif;opacity:.85}
 .rlv{font:700 14px 'Noto Sans JP',sans-serif;opacity:.9}
 .rclear{font:800 clamp(30px,6vh,46px)/1 'Saira Condensed','Noto Sans JP',sans-serif;color:#5dff9a;margin:2px 0 6px}.rclear.fail{color:#ff8a6a}
+.rtb{font:700 14px 'Noto Sans JP',sans-serif;color:#fff;margin-top:4px}.rtb b{color:var(--gold)}
 .rtgt{font:600 16px 'Saira Condensed','Noto Sans JP',sans-serif;color:var(--gold);margin-top:6px}
 .runlock{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:6px;background:rgba(93,255,154,.18);border:1px solid #5dff9a;font-weight:700;font-size:14px}
 .nr{display:inline-block;padding:3px 10px;border-radius:5px;background:var(--gold);color:var(--deep);font:800 18px 'Saira Condensed',sans-serif;margin-bottom:8px}
@@ -239,7 +241,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="rlv" id="rLv"></div>
     <div class="rclear" id="rClear"></div>
     <div class="rhead">
-      <div><div class="rlbl">総合スコア</div><div class="rscore" id="rScore">0</div></div>
+      <div><div class="rlbl">総合スコア</div><div class="rscore" id="rScore">0</div><div class="rtb" id="rTb"></div></div>
       <span class="nr hide" id="rNew">NEW RECORD</span>
     </div>
     <div class="rtgt" id="rTarget"></div>
@@ -291,14 +293,15 @@ const AK=[[-400,0],[60,0],[450,140],[2200,165],[3300,125],[3450,95],[4300,95],[4
 const LK=[[-400,1400],[600,1500],[2200,1150],[3300,880],[4350,1250]];
 const CXT=new Float32Array(BT.length),CXD=new Float32Array(BT.length);
 let WKc=WK,JUMPS=[],LGRIP=1;
-// tiers: clear / 2 stars / 3 stars. Measured runs: hardly drifting 4-30k, chains now and then 50-320k, chained almost all the way 1.1-2.9M
+// tiers: clear / 2 stars / 3 stars, compared with the score after the time bonus.
+// time bonus: score x2 when finished within `fast` seconds, falling to x1 at `slow`. A multiplier, so straight-lining without drifts gains little
 /* ---------- LEVELS: each one steeper, narrower, with tighter curves ---------- */
 const LEVELS=[
- {name:'ファーストトラック',sub:'朝の新雪。ゆるく大きなカーブで基本を覚える',slope:.8,amp:.65,wave:1.25,width:1.35,jump:3,extra:false,grip:1.05,target:60000,tiers:[60000,500000,1200000],theme:'morning'},
- {name:'ビッグカーブ',sub:'大きなカーブが連続する王道コース',slope:1,amp:1,wave:1,width:1,jump:5,extra:false,grip:1,target:120000,tiers:[120000,600000,1300000],theme:'noon'},
- {name:'アイスバーン',sub:'硬く滑る氷の斜面。カーブが鋭くなる',slope:1.12,amp:1.1,wave:.88,width:.85,jump:6,extra:false,grip:.82,target:200000,tiers:[200000,700000,1400000],theme:'ice'},
- {name:'ブラックダイヤモンド',sub:'夕暮れの急斜面、狭い渓谷、連続キッカー',slope:1.28,amp:1.2,wave:.78,width:.7,jump:7.5,extra:true,grip:.9,target:280000,tiers:[280000,750000,1500000],theme:'sunset'},
- {name:'キング・オブ・アルプス',sub:'吹雪の最難関。極限の急斜面と急カーブ',slope:1.45,amp:1.3,wave:.68,width:.58,jump:9,extra:true,grip:.85,target:350000,tiers:[350000,800000,1500000],theme:'storm'}];
+ {name:'ファーストトラック',sub:'朝の新雪。ゆるく大きなカーブで基本を覚える',slope:.8,amp:.65,wave:1.25,width:1.35,jump:3,extra:false,grip:1.05,target:100000,tiers:[100000,1200000,3000000],fast:200,slow:400,theme:'morning'},
+ {name:'ビッグカーブ',sub:'大きなカーブが連続する王道コース',slope:1,amp:1,wave:1,width:1,jump:5,extra:false,grip:1,target:200000,tiers:[200000,1200000,3000000],fast:190,slow:390,theme:'noon'},
+ {name:'アイスバーン',sub:'硬く滑る氷の斜面。カーブが鋭くなる',slope:1.12,amp:1.1,wave:.88,width:.85,jump:6,extra:false,grip:.82,target:320000,tiers:[320000,1100000,2400000],fast:200,slow:380,theme:'ice'},
+ {name:'ブラックダイヤモンド',sub:'夕暮れの急斜面、狭い渓谷、連続キッカー',slope:1.28,amp:1.2,wave:.78,width:.7,jump:7.5,extra:true,grip:.9,target:450000,tiers:[450000,1100000,2400000],fast:200,slow:390,theme:'sunset'},
+ {name:'キング・オブ・アルプス',sub:'吹雪の最難関。極限の急斜面と急カーブ',slope:1.45,amp:1.3,wave:.68,width:.58,jump:9,extra:true,grip:.85,target:550000,tiers:[550000,1100000,2200000],fast:210,slow:400,theme:'storm'}];
 function buildCourse(L){
   SEGc=SEG.map(g=>[g[0],g[1],g[0]>=0&&g[0]<5000?g[2]*L.slope:g[2]]);
   WKc=WK.map(k=>[k[0],k[1]*L.width]);const AKc=AK.map(k=>[k[0],k[1]*L.amp]),LKc=LK.map(k=>[k[0],k[1]*L.wave]);
@@ -967,7 +970,7 @@ function updHUD(){
   TN('kmh',Math.round(kmh));{const dg=clamp((kmh-170)/80,0,1)*.6+(P.edge||0)*.3;ST('danger','opacity',dg.toFixed(1))}ST('kmh','color',kmh>240?'#ffc53a':kmh>180?'#fff2d0':'');
   {const a=Math.round(clamp(ang,0,90)*sign);if(_hv.nd!==a){_hv.nd=a;$('needle').setAttribute('transform',`rotate(${a})`)}}T('angTxt',Math.round(ang)+'°');
   {const b=Math.round(clamp(P.balance,0,1)*100);if(_hv.bl!==b){_hv.bl=b;$('bal').firstChild.style.width=b+'%'}}
-  const rem=Math.max(0,GOAL-P.s);TN('remain',(rem/1000).toFixed(2));ST('prog','width',(clamp(P.s/GOAL,0,1)*100).toFixed(0)+'%');T('timer',fmtT(raceT));if(performance.now()-mmT>90){mmT=performance.now();mmDraw()}
+  const rem=Math.max(0,GOAL-P.s);TN('remain',(rem/1000).toFixed(2));ST('prog','width',(clamp(P.s/GOAL,0,1)*100).toFixed(0)+'%');T('timer',fmtT(raceT));T('tbon','×'+timeMul(LVi,raceT).toFixed(2));if(performance.now()-mmT>90){mmT=performance.now();mmDraw()}
   if(D.on&&D.t>.25){$('drift').classList.add('on');T('dPts',fmt(D.pts));T('dInfo',Math.round(ang)+'° · '+D.t.toFixed(1)+'s · '+Math.round(kmh)+'km/h')}else if(!D.on)$('drift').classList.remove('on');
   $('hintL').classList.toggle('act',!!(input.kl||input.tl));$('hintR').classList.toggle('act',!!(input.kr||input.tr));
   const zi=zoneAt(P.s);if(zi!==lastZone){lastZone=zi;showZone(zi)}
@@ -988,13 +991,14 @@ function setPause(on){if(state!=='play'&&state!=='intro')return;paused=on;show('
 function onGoal(){if(D.on)endDrift(true);state='goal';stateT=0;
   const ds=R.drifts;let ch=0;for(let i=1;i<ds.length;i++)if(ds[i].dir!==ds[i-1].dir)ch++;const ratio=ds.length>1?ch/(ds.length-1):0;
   const m=ds.reduce((a,d)=>a+d.t,0)/Math.max(1,ds.length),sd=Math.sqrt(ds.reduce((a,d)=>a+(d.t-m)**2,0)/Math.max(1,ds.length)),cv=m>0?sd/m:1;
+  R.raw=Math.round(R.score);R.tm=timeMul(LVi,raceT);R.score=Math.round(R.raw*R.tm);if(R.tm>1)popup('TIME BONUS ×'+R.tm.toFixed(2),'+'+fmt(R.score-R.raw),'gold');
   R.smooth=Math.round(100*(.7*ratio+.3*Math.max(0,1-cv))*Math.min(1,ds.length/6));R.time=raceT;
   const cur={score:Math.round(R.score),maxKmh:R.maxKmh,longDist:R.longDist,maxAng:R.maxAng,maxCombo:R.maxCombo,smooth:R.smooth,time:R.time};
   R.recs={};const b=best||{};newRec=!best||cur.score>b.score;
   for(const k of['maxKmh','longDist','maxAng','maxCombo','smooth'])R.recs[k]=!best||cur[k]>(b[k]||0);R.recs.time=!best||cur.time<(b.time||1e9);
   const nb={score:Math.max(cur.score,b.score||0),maxKmh:Math.max(cur.maxKmh,b.maxKmh||0),longDist:Math.max(cur.longDist,b.longDist||0),maxAng:Math.max(cur.maxAng,b.maxAng||0),maxCombo:Math.max(cur.maxCombo,b.maxCombo||0),smooth:Math.max(cur.smooth,b.smooth||0),time:Math.min(cur.time,b.time||1e9)};
   best=nb;try{localStorage.setItem('sdk.best.v1',JSON.stringify(nb))}catch(e){}
-  const L=LEVELS[LVi],sc=Math.round(R.score);R.lv=LVi;R.cleared=sc>=L.target;R.stars=starsFor(LVi,sc);R.unlock=false;
+  const L=LEVELS[LVi],sc=R.score;R.lv=LVi;R.cleared=sc>=L.target;R.stars=starsFor(LVi,sc);R.unlock=false;
   prog.best[LVi]=Math.max(prog.best[LVi]||0,sc);prog.stars[LVi]=Math.max(prog.stars[LVi]||0,R.stars);
   if(R.cleared&&LVi+1<LEVELS.length&&prog.unlocked<LVi+2){prog.unlocked=LVi+2;R.unlock=true}saveProg();
   popup(R.cleared?'LEVEL CLEAR':'GOAL',R.cleared?starTxt(R.stars):'目標 '+fmt(L.target)+' に届かず',R.cleared?'big':'');sfxChime(6);vib([40,30,40,30,120])}
@@ -1039,7 +1043,7 @@ function showResult(){show('rhud',false);show('result',true);
    $('rTarget').textContent=`${starTxt(R.stars||0)}　目標 ${fmt(L.target)}　★2:\u00a0${fmt(L.tiers[1])}　★3:\u00a0${fmt(L.tiers[2])}`;
    $('rUnlock').classList.toggle('hide',!R.unlock);$('rUnlock').textContent=R.unlock?'LV'+(nx+1)+'「'+LEVELS[nx].name+'」が解放されました':'';
    const nb=$('rNext');const can=nx<LEVELS.length&&nx<prog.unlocked;nb.classList.toggle('hide',!can);if(can)nb.textContent='次のレベルへ　LV'+(nx+1)+' '+LEVELS[nx].name;
-   $('again').textContent=R.cleared?'もう一度滑る':'リトライ';}$('copied').textContent='';$('rScore').textContent=fmt(R.score);$('rNew').classList.toggle('hide',!newRec);
+   $('again').textContent=R.cleared?'もう一度滑る':'リトライ';}$('copied').textContent='';$('rScore').textContent=fmt(R.score);$('rTb').innerHTML=`滑走 ${fmt(R.raw)} <b>× タイムボーナス ${R.tm.toFixed(2)}</b>`;$('rNew').classList.toggle('hide',!newRec);
   const st=[['タイム',fmtT(R.time),'time'],['最高速度',Math.round(R.maxKmh*1)+' km/h','maxKmh'],['最長ドリフト距離',Math.round(R.longDist)+' m','longDist'],['最大ドリフト角度',Math.round(R.maxAng)+'°','maxAng'],['最大コンボ','×'+R.maxCombo,'maxCombo'],['S字の滑らかさ',R.smooth+' / 100','smooth'],['転倒',R.falls+' 回','']];
   const box=$('rStats');box.innerHTML='';for(const[l,v,k]of st){const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');b.textContent=v;if(k&&R.recs&&R.recs[k]&&best)b.className='rec';s.textContent=l+(k&&R.recs&&R.recs[k]?' · 更新':'');d.append(b,s);box.appendChild(d)}
   const tb=$('rTricks');tb.innerHTML='';const names=Object.keys(R.tricks);if(!names.length){const s=document.createElement('span');s.textContent='特殊技なし — 左右の切り返しでS CHAINを狙おう';s.style.opacity='.8';tb.appendChild(s)}
@@ -1086,8 +1090,10 @@ function applyTheme(T){U.hor.value.set(...T.hor);sky.material.uniforms.zen.value
 let LVi=0,builtLv=-1,prog={unlocked:1,best:{},stars:{}};
 try{const p=JSON.parse(localStorage.getItem('sdk.prog.v1')||'null');if(p)prog=Object.assign(prog,p)}catch(e){}
 function saveProg(){try{localStorage.setItem('sdk.prog.v1',JSON.stringify(prog))}catch(e){}}
+const timeMul=(lv,t)=>{const L=LEVELS[lv];return Math.round((1+clamp((L.slow-t)/(L.slow-L.fast),0,1))*100)/100};
 const starsFor=(lv,sc)=>LEVELS[lv].tiers.filter(t=>sc>=t).length;
-for(let i=0;i<LEVELS.length;i++)if(prog.best[i])prog.stars[i]=starsFor(i,prog.best[i]); // stars follow the current targets, unlocked levels stay unlocked
+// scores saved before the time bonus are judged once by the targets of their day; stars never drop after that
+if(!prog.tb){[[60000,500000,1200000],[120000,600000,1300000],[200000,700000,1400000],[280000,750000,1500000],[350000,800000,1500000]].forEach((o,i)=>{if(prog.best[i])prog.stars[i]=o.filter(t=>prog.best[i]>=t).length});prog.tb=1}
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 let loadSeq=0;
 function loadLevel(i,cb){LVi=i;renderLevels();if(builtLv===i){cb&&cb();return}const seq=++loadSeq;$('start').disabled=true;const lt=$('loadTxt');lt.classList.remove('hide');lt.textContent='LV'+(i+1)+' のコースを生成中…';
