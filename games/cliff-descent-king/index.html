@@ -182,7 +182,7 @@ h2{margin:0;font:400 26px var(--disp)}
       <h1 class="logo">CLIFF DESCENT<span>KING</span></h1>
       <p class="tag">ブレーキはほとんど踏まない。<b>乗客18人</b>を乗せて、断崖絶壁を駆け下りろ。</p>
 <button class="btn sub" id="bMode" type="button"></button>
-      <div class="howto" id="howR"><b>左手</b>：画面の左側を左右にドラッグして車体を寄せる（← →）<br><b>BRAKE</b>：路面が赤くなったら、ちょん押し（↓）<br><b>ドリフト</b>：カーブでハンドルを切りながらBRAKEをちょん押し。切ったまま滑り、戻すと<b>ターボ加速</b><br><b>全開</b>：直線で長押し（↑）　<b>HORN</b>：ヤギと対向車をどかす（H）<br>アクセルは自動。崖ぎわ・ドリフト・すれ違いで<b>STYLE</b>が増える。右上の<b>運転席</b>で視点切替（C）</div>
+      <div class="howto" id="howR"><b>左手</b>：画面の左側を左右にドラッグして車体を寄せる（← →）<br><b>BRAKE</b>：路面が赤くなったら、ちょん押し（↓）<br><b>ドリフト</b>：カーブでハンドルを切りながらBRAKEをちょん押し。切ったままで滑り続け、反対へ振ると連続ドリフト、戻すと<b>ターボ加速</b><br><b>全開</b>：直線で長押し（↑）　<b>HORN</b>：ヤギと対向車をどかす（H）<br>アクセルは自動。崖ぎわ・ドリフト・すれ違いで<b>STYLE</b>が増える。右上の<b>運転席</b>で視点切替（C）</div>
       <div class="howto" id="howC">
         <b>ハンドル</b> 左下を左右にドラッグ（← →）　<b>BRAKE</b> 長押し（↓ / Space）<br>
         <b>LOW</b> ギアでエンジンブレーキ（G）　<b>AUX</b> 補助ブレーキは熱くならない（X）<br>
@@ -236,7 +236,7 @@ h2{margin:0;font:400 26px var(--disp)}
 
 <script src="../shared/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="gfx.js?v=159"></script>
+<script src="gfx.js?v=160"></script>
 <script>
 (() => {
 'use strict';
@@ -598,31 +598,39 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const vBend = (s, f = .92) => { const k = Math.abs(roadAt(Rd, s).k); return k < 1 / 170 ? 99 : Math.sqrt(muNow() * G * f / k); };
 function style(n, msg, col, sub) { S.style += n; if (msg) flash(msg, col || 'var(--warn)', (sub ? sub + '　' : '') + '+' + Math.round(n)); }
 function rushStep(dt, inp, r) {
+  const ra0 = r;
   const help = SV.assist !== false, full = !S.arrive && (IN.full || KEYS.has('ArrowUp') || KEYS.has('KeyW')), v = S.v; S.full = full; S.aux = S.low = false;
   let vt = 99; for (let d = 4; d <= 100; d += 6) { const c = vBend(S.s + d, .98); if (c < 90) vt = Math.min(vt, Math.sqrt(c * c + 2 * 2.6 * Math.max(0, d - 6))); }
   const top = full ? 33 : 26; let a = v < top ? (full ? 6 : 4.4) * (1 - v * v / top / top) + G * r.g * .5 : -(v - top) * .7;
   S.lift = help && !full && v > vt; if (S.lift) a = -2.8;
   if (S.arrive) a = -Math.max(3.2, v * v / (2 * Math.max(2.5, Rd.len - 9 - S.s)));
   S.bh = inp.brake ? (S.bh || 0) + dt : 0; // how long the pedal has been down: a dab drifts, a long press brakes
-  if (S.bt > 0) { S.bt -= dt; S.lift = false; a = Math.max(a, 0) + 5.5 * clamp((37 - v) / 6, 0, 1); }
+  if (S.bt > 0 && help && v > vt * .97) { /* wait */ } // a turbo earned just before another bend waits for the exit
+  else if (S.bt > 0) { S.bt -= dt; S.lift = false; a = Math.max(a, 0) + 5.5 * clamp((37 - v) / 6, 0, 1); }
   a -= S.P * 8.5 * brakeEff(S.T) * (S.dft && S.bh < .4 ? .22 : 1); if (S.dft && S.bh < .4) a = Math.max(a, -2.4);
   S.v = Math.max(S.arrive ? 0 : 3, v + a * dt); S.maxV = Math.max(S.maxV, S.v);
-  S.T = clamp(S.T + (.42 * S.P * S.v - .04 * (S.T - BUS.Tamb)) * dt, BUS.Tamb, 100); S.maxT = Math.max(S.maxT, S.T);
+  S.T = clamp(S.T + (.28 * S.P * S.v - .04 * (S.T - BUS.Tamb)) * dt, BUS.Tamb, 100); S.maxT = Math.max(S.maxT, S.T);
   // steering
   const steer = S.arrive ? 0 : inp.steer; S.vs = steer; S.st = lerp(S.st || 0, steer, clamp(dt * 11, 0, 1)); S.delta = S.st * .3 + clamp(r.k * BUS.L, -.3, .3);
-  // drift: dab BRAKE while steering into a bend, then hold the wheel; straightening up releases a turbo
-  { let k = 0; for (const q of [0, 8, 16, 24]) { const c = roadAt(Rd, S.s + q).k; if (Math.abs(c) > 1 / 75 && !k) k = c; } const into = steer * Math.sign(k);
-    if (!S.dft && !S.arrive && S.P > .25 && S.bh < .4 && k && into > (help ? .3 : .45) && S.v > 10) { S.dft = { dir: Math.sign(k), t: 0, lv: 0 }; thump(.35, .3, 900); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
-    else if (S.dft) { const q = S.dft; q.t += dt; const lv = q.t > 2.2 ? 2 : q.t > .9 ? 1 : 0; if (lv > q.lv) { q.lv = lv; beep(lv > 1 ? 1320 : 990, .1, 'triangle', .06); }
-      if (S.arrive || !k || steer * q.dir < .08 && q.t > .25 || S.bh > .55 || S.v < 8) { S.dft = null; if (q.lv) { S.bt = q.lv > 1 ? 1.5 : .8; S.dr = 0; S.drifts = (S.drifts || 0) + 1; style(q.lv > 1 ? 400 : 200, q.lv > 1 ? 'スーパードリフト！' : 'DRIFT！', q.lv > 1 ? 'var(--hot)' : '#7fd8ff', 'ターボ加速'); thump(.5, .5, 500); beep(520, .3, 'sawtooth', .05); } } } }
-  const lim = muNow() * G * (S.dft ? 1.22 : 1), ymax = Math.min(.95, .72 * lim / Math.max(v, 6)), ra = roadAt(Rd, S.s + S.v * .1), lane = Math.min(r.w / 4, r.w / 2 - 1.8), free = S.dft ? 0 : 1 - Math.min(1, Math.abs(S.st) * 1.4);
+  // drift: BRAKE dab + steering in either order. Holding the wheel keeps it sliding, even past the bend; swinging the wheel over links the next one
+  if (inp.brake && S.bh <= dt * 1.5) S.bpT = S.t;
+  { let k = 0; for (const q of [0, 8, 16, 24, 32, 40]) { const c = roadAt(Rd, S.s + q).k; if (Math.abs(c) > 1 / 200 && !k) k = c; }
+    const kn = Math.abs(ra0.k) > 1 / 200 ? ra0.k : 0, into = k ? steer * Math.sign(k) : 0, fresh = S.t - (S.bpT == null ? -9 : S.bpT) < .6 && S.bh < .7;
+    if (!S.dft && !S.arrive && fresh && S.v > 8 && (into > (help ? .14 : .4) || !kn && Math.abs(steer) > .5)) { S.dft = { dir: Math.sign(steer), t: 0, lv: 0, n: 0 }; S.bpT = -9; thump(.35, .3, 900); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
+    else if (S.dft) { const q = S.dft, on = steer * q.dir; q.t += dt; q.bend = !!kn;
+      const lv = q.t > 3.6 ? 3 : q.t > 2 ? 2 : q.t > .8 ? 1 : 0; if (lv > q.lv) { q.lv = lv; beep([0, 990, 1320, 1760][lv], .1, 'triangle', .06); }
+      if (on < -.3 && (!kn || kn * q.dir < 0)) { q.dir = -q.dir; q.n = 0; S.links = (S.links || 0) + 1; style(150, '振り返し！', '#7fd8ff', '連続ドリフト'); thump(.3, .25, 900); }
+      else q.n = on < .08 ? q.n + dt : 0;
+      if (S.arrive || q.n > .45 || S.bh > 1 || S.v < 6) { S.dft = null; if (q.lv) { S.bt = [0, .8, 1.5, 2.2][q.lv]; S.dr = 0; S.drifts = (S.drifts || 0) + 1; S.dmax = Math.max(S.dmax || 0, q.t);
+        style([0, 200, 400, 700][q.lv], ['', 'DRIFT！', 'スーパードリフト！', 'ウルトラドリフト！'][q.lv], ['', '#7fd8ff', 'var(--hot)', '#e08aff'][q.lv], q.t.toFixed(1) + '秒　ターボ加速'); thump(.5, .5, 500); beep(520, .3, 'sawtooth', .05); } } } }
+  const lim = muNow() * G * (S.dft ? 1.36 : 1), ymax = Math.min(.95, .72 * lim / Math.max(v, 6)), ra = roadAt(Rd, S.s + S.v * .1), lane = Math.min(r.w / 4, r.w / 2 - 1.8), free = S.dft ? (S.dft.bend ? 0 : .8) : 1 - Math.min(1, Math.abs(S.st) * 1.4);
   const he = wrap(S.h - Math.atan2(r.tx, r.tz)), want = help || S.arrive ? clamp((S.d + lane) * .05, -.1, .1) * free * (Math.abs(ra.k) > 1 / 120 && !S.arrive ? 0 : 1) : 0;
-  let yaw = -(S.v * ra.k * (S.arrive ? .95 : S.dft ? (help ? .84 : .72) : help ? .76 : .64) + S.st * ymax) - (clamp(he, -.7, .7) - want) * (S.arrive ? 2 : help ? 1.35 : 1) * (.35 + .65 * free);
+  let yaw = -(S.v * ra.k * (S.arrive ? .95 : S.dft ? (help ? .84 : .72) : help ? .76 : .64) + S.st * ymax * (S.dft && !S.dft.bend ? .3 : 1)) - (clamp(he, -.7, .7) - want) * (S.arrive ? 2 : help ? 1.35 : 1) * (.35 + .65 * free);
   const sg = Math.sign(S.d) || 1, pen = Math.abs(S.d) - (r.w / 2 - BUS.half - .15); if (help && pen > 0 && r.side !== 2) yaw += sg * Math.min(pen, 1) * .42;
   const al = Math.abs(S.v * yaw); S.slip = 0;
-  if (al > lim && S.v > 3) { S.slip = (al - lim) / lim; yaw = Math.sign(yaw) * lim / S.v; S.slipT = S.t; S.v -= Math.min(6, S.slip * 9) * dt; }
+  if (al > lim && S.v > 3) { S.slip = (al - lim) / lim; yaw = Math.sign(yaw) * lim / S.v; S.slipT = S.t; S.v -= Math.min(6, S.slip * 9) * (S.dft ? .4 : 1) * dt; }
   if (S.dft) S.slip = Math.max(S.slip, .3);
-  S.da = lerp(S.da || 0, S.dft ? -S.dft.dir * (.34 + .14 * Math.abs(S.st)) : clamp(S.slip * .7, 0, .26) * Math.sign(yaw), clamp(dt * (S.dft ? 7 : 5), 0, 1));
+  S.da = lerp(S.da || 0, S.dft ? -S.dft.dir * (.38 + .16 * Math.abs(S.st)) : clamp(S.slip * .7, 0, .26) * Math.sign(yaw), clamp(dt * (S.dft ? 7 : 5), 0, 1));
   // style: sliding, running on the very edge, sheer speed
   if (S.slip > .06) { S.dr = (S.dr || 0) + dt; S.style += 160 * dt; } else { if (S.dr > .7) style(120, 'DRIFT！', 'var(--hot)'); if (S.slip < .02) S.dr = 0; }
   if (S.edge >= 1 && S.v > 12) { S.er = (S.er || 0) + dt; S.style += 220 * dt; if (S.er > .5 && !S.erf) { S.erf = true; style(150, '崖っぷち走行！', 'var(--bad)', '乗客「ひぃぃ！」'); } } else if (!S.edge) { S.er = 0; S.erf = false; }
@@ -646,8 +654,8 @@ function rushBend(r) {
   else t.combo = 0;
 }
 function rushScore() {
-  if (!Rd.targetR) { let q = 7; for (let i = 0; i < Rd.N; i++) q += SP / Math.min(23, vBend(i * SP) * .88); Rd.targetR = q * .9; }
-  const target = Rd.targetR, time = Math.round(45 * clamp(1 - (S.t - target) / (target * .6), 0, 1)), safety = Math.max(0, 30 - S.contacts * 4 - S.major * 10), par = Rd.len * 4.6, sty = Math.round(25 * clamp(S.style / par, 0, 1)), total = time + safety + sty;
+  if (!Rd.targetR) { let q = 7; for (let i = 0; i < Rd.N; i++) q += SP / Math.min(23, vBend(i * SP) * .88); Rd.targetR = q * .86; }
+  const target = Rd.targetR, time = Math.round(45 * clamp(1 - (S.t - target) / (target * .6), 0, 1)), safety = Math.max(0, 30 - S.contacts * 4 - S.major * 10), par = { 1: 8200, 2: 18500, 3: 11200, 4: 16000 }[ST.id], sty = Math.round(25 * clamp(S.style / par, 0, 1)), total = time + safety + sty;
   const gi = total >= 95 && !S.major && !S.contacts ? 5 : total >= 90 && !S.major ? 4 : total >= 82 ? 3 : total >= 70 ? 2 : total >= 52 ? 1 : 0;
   return { time, safety, vehicle: sty, total, target, gi, rank: GR[Math.min(3, gi)], tq: S.tech.n ? S.tech.p / S.tech.n : 1 };
 }
@@ -964,7 +972,7 @@ function finishStage() {
   $('resBest').textContent = S.practice ? '練習モードの記録は保存されません' : nb ? '★ 最高記録更新！' : b ? `最高記録 ${b.score}点（${b.rank}）` : '';
   $('resBars').innerHTML = (rush() ? [['タイム', sc.time, 45], ['無事故', sc.safety, 30], ['スタイル', sc.vehicle, 25]] : [['安全運転', sc.safety, 60], ['車両状態', sc.vehicle, 20], ['走行時間', sc.time, 20]]).map(([k, v, m]) => `<div class="bar"><span>${k}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><span class="n">${v}/${m}</span></div>`).join('');
   const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  $('resData').innerHTML = [['時間 / 目標', `${mm(S.t)} / ${mm(sc.target)}`], rush() ? ['最高速度', `${Math.round(S.maxV * 3.6)} km/h`] : ['最高ブレーキ温度', `${Math.round(S.maxT)}%`], ['PERFECT カーブ', `${S.tech.p} / ${S.tech.n}`], ['最大連続', S.tech.best + '回'], ['岩壁接触', S.contacts + '回'], ...(rush() ? [['転落・接触', S.major + '回'], ['ドリフト', (S.drifts || 0) + '回'], ['STYLE', Math.round(S.style).toLocaleString()]] : [['路肩はみ出し', S.edgeEvt + '回'], ['横滑り', S.skids + '回'], ['重大接触', S.major + '回']])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('resData').innerHTML = [['時間 / 目標', `${mm(S.t)} / ${mm(sc.target)}`], rush() ? ['最高速度', `${Math.round(S.maxV * 3.6)} km/h`] : ['最高ブレーキ温度', `${Math.round(S.maxT)}%`], ['PERFECT カーブ', `${S.tech.p} / ${S.tech.n}`], ['最大連続', S.tech.best + '回'], ['岩壁接触', S.contacts + '回'], ...(rush() ? [['転落・接触', S.major + '回'], ['ドリフト', (S.drifts || 0) + '回'], ['最長ドリフト', (S.dmax || 0).toFixed(1) + '秒'], ['STYLE', Math.round(S.style).toLocaleString()]] : [['路肩はみ出し', S.edgeEvt + '回'], ['横滑り', S.skids + '回'], ['重大接触', S.major + '回']])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('resEvents').textContent = (sc.gi < 5 ? rush() ? (S.major ? '転落せずに下るとAA以上。' : S.contacts ? '岩壁に触れなければAAA。' : sc.vehicle < 21 ? '崖ぎわ・ドリフト・全開でSTYLEを稼ごう。' : '直線の全開でタイムを縮めよう。') : (S.contacts + S.edgeEvt + S.skids + S.major ? 'AA以上は無接触・横滑りなしが条件。' : sc.tq < .75 ? 'カーブを左車線の中央で抜けるとPERFECT。' : '目標時間に近づけるとAAA。') : '完璧な運転でした。') + (S.events.length ? ' できごと：' + S.events.join(' ・ ') : '');
   $('bNext').hidden = game.stage >= STAGES.length - 1;
   show('scrResult');
@@ -993,7 +1001,7 @@ function renderStages() {
   });
 }
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bRetryP').onclick = restart;
-$('bRetry').onclick = restart; $('bReplay').onclick = replay; $('bPractice').onclick = () => { const o = S; startStage(game.stage, game.cp || 0); if (rush()) Object.assign(S, { practice: false, t: o.t + 5, style: o.style, drifts: o.drifts, contacts: o.contacts, major: o.major + 1, maxV: o.maxV, tech: Object.assign(o.tech, { on: false, combo: 0 }), events: o.events, hints: o.hints, chicken: o.chicken }); };
+$('bRetry').onclick = restart; $('bReplay').onclick = replay; $('bPractice').onclick = () => { const o = S; startStage(game.stage, game.cp || 0); if (rush()) Object.assign(S, { practice: false, t: o.t + 5, style: o.style, drifts: o.drifts, dmax: o.dmax, contacts: o.contacts, major: o.major + 1, maxV: o.maxV, tech: Object.assign(o.tech, { on: false, combo: 0 }), events: o.events, hints: o.hints, chicken: o.chicken }); };
 $('bMode').onclick = () => { SV.mode = rush() ? 'classic' : 'rush'; save(); modeTxt(); renderStages(); };
 const modeTxt = () => { const q = rush(); $('bMode').innerHTML = q ? '<b>爆走モード</b>　時速100kmで絶壁を駆け下りる ⇄' : '<b>じっくりモード</b>　ブレーキ熱を管理する本格派 ⇄'; $('howR').hidden = !q; $('howC').hidden = q; }; modeTxt();
 $('bAssist').onclick = () => { SV.assist = SV.assist === false; save(); optTxt(); }; $('bGuide').onclick = () => { SV.guide = SV.guide === false; save(); optTxt(); };
