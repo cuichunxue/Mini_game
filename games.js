@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "154";
+window.GAMES_VERSION = "155";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -131,7 +131,7 @@ window.GAMES = [
   {
     id: "kyuri-card-game",
     title: "キュウリ斬りトランプ",
-    description: "上にスワイプしてトランプを投げ、キュウリを注文どおりにスライスしよう。",
+    description: "夜の和食カウンターでトランプを投げ、キュウリを注文どおりにスライス。目指せAAAの一皿。",
     path: "games/kyuri-card-game/index.html",
     emoji: "🥒",
     color: "#2e7d4f",
