@@ -291,13 +291,14 @@ const AK=[[-400,0],[60,0],[450,140],[2200,165],[3300,125],[3450,95],[4300,95],[4
 const LK=[[-400,1400],[600,1500],[2200,1150],[3300,880],[4350,1250]];
 const CXT=new Float32Array(BT.length),CXD=new Float32Array(BT.length);
 let WKc=WK,JUMPS=[],LGRIP=1;
+// tiers: clear / 2 stars / 3 stars. Measured runs: hardly drifting 4-30k, chains now and then 50-320k, chained almost all the way 1.1-2.9M
 /* ---------- LEVELS: each one steeper, narrower, with tighter curves ---------- */
 const LEVELS=[
- {name:'ファーストトラック',sub:'朝の新雪。ゆるく大きなカーブで基本を覚える',slope:.8,amp:.65,wave:1.25,width:1.35,jump:3,extra:false,grip:1.05,target:50000,theme:'morning'},
- {name:'ビッグカーブ',sub:'大きなカーブが連続する王道コース',slope:1,amp:1,wave:1,width:1,jump:5,extra:false,grip:1,target:110000,theme:'noon'},
- {name:'アイスバーン',sub:'硬く滑る氷の斜面。カーブが鋭くなる',slope:1.12,amp:1.1,wave:.88,width:.85,jump:6,extra:false,grip:.82,target:180000,theme:'ice'},
- {name:'ブラックダイヤモンド',sub:'夕暮れの急斜面、狭い渓谷、連続キッカー',slope:1.28,amp:1.2,wave:.78,width:.7,jump:7.5,extra:true,grip:.9,target:250000,theme:'sunset'},
- {name:'キング・オブ・アルプス',sub:'吹雪の最難関。極限の急斜面と急カーブ',slope:1.45,amp:1.3,wave:.68,width:.58,jump:9,extra:true,grip:.85,target:300000,theme:'storm'}];
+ {name:'ファーストトラック',sub:'朝の新雪。ゆるく大きなカーブで基本を覚える',slope:.8,amp:.65,wave:1.25,width:1.35,jump:3,extra:false,grip:1.05,target:60000,tiers:[60000,500000,1200000],theme:'morning'},
+ {name:'ビッグカーブ',sub:'大きなカーブが連続する王道コース',slope:1,amp:1,wave:1,width:1,jump:5,extra:false,grip:1,target:120000,tiers:[120000,600000,1300000],theme:'noon'},
+ {name:'アイスバーン',sub:'硬く滑る氷の斜面。カーブが鋭くなる',slope:1.12,amp:1.1,wave:.88,width:.85,jump:6,extra:false,grip:.82,target:200000,tiers:[200000,700000,1400000],theme:'ice'},
+ {name:'ブラックダイヤモンド',sub:'夕暮れの急斜面、狭い渓谷、連続キッカー',slope:1.28,amp:1.2,wave:.78,width:.7,jump:7.5,extra:true,grip:.9,target:280000,tiers:[280000,750000,1500000],theme:'sunset'},
+ {name:'キング・オブ・アルプス',sub:'吹雪の最難関。極限の急斜面と急カーブ',slope:1.45,amp:1.3,wave:.68,width:.58,jump:9,extra:true,grip:.85,target:350000,tiers:[350000,800000,1500000],theme:'storm'}];
 function buildCourse(L){
   SEGc=SEG.map(g=>[g[0],g[1],g[0]>=0&&g[0]<5000?g[2]*L.slope:g[2]]);
   WKc=WK.map(k=>[k[0],k[1]*L.width]);const AKc=AK.map(k=>[k[0],k[1]*L.amp]),LKc=LK.map(k=>[k[0],k[1]*L.wave]);
@@ -962,7 +963,7 @@ const _hv={},T=(id,v)=>{if(_hv[id]!==v){_hv[id]=v;$(id).textContent=v}},TN=(id,v
 const fmtT=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 function updHUD(){
   const kmh=P.spd*3.6,ang=Math.abs(P.beta)*57.3,sign=P.beta<0?1:-1;
-  {const cur=R.score+(D.on?D.pts:0),tg=LEVELS[LVi].target;T('score',fmt(cur));ST('tbar','width',Math.min(100,cur/tg*100).toFixed(0)+'%');if(!R.tgtHit&&R.score>=tg){R.tgtHit=true;popup('TARGET CLEAR','ゴールすればレベルクリア','big');$('tbar').parentNode.classList.add('ok')}}T('combo','×'+R.combo);
+  {const cur=R.score+(D.on?D.pts:0),n=starsFor(LVi,cur),tg=LEVELS[LVi].tiers[Math.min(n,2)];T('tgt',n?n>2?'★★★':'★'+(n+1)+' '+fmt(tg):'目標 '+fmt(tg));T('score',fmt(cur));ST('tbar','width',Math.min(100,cur/tg*100).toFixed(0)+'%');const got=starsFor(LVi,R.score);if(got>(R.tgtHit||0)){R.tgtHit=got;popup(got>1?'★'.repeat(got)+' 達成':'TARGET CLEAR',got>2?'最高評価！':got>1?'次は★3':'ゴールすればレベルクリア','big');$('tbar').parentNode.classList.add('ok')}}T('combo','×'+R.combo);
   TN('kmh',Math.round(kmh));{const dg=clamp((kmh-170)/80,0,1)*.6+(P.edge||0)*.3;ST('danger','opacity',dg.toFixed(1))}ST('kmh','color',kmh>240?'#ffc53a':kmh>180?'#fff2d0':'');
   {const a=Math.round(clamp(ang,0,90)*sign);if(_hv.nd!==a){_hv.nd=a;$('needle').setAttribute('transform',`rotate(${a})`)}}T('angTxt',Math.round(ang)+'°');
   {const b=Math.round(clamp(P.balance,0,1)*100);if(_hv.bl!==b){_hv.bl=b;$('bal').firstChild.style.width=b+'%'}}
@@ -980,7 +981,7 @@ function speedLines(sp,on){const w=lines.width,h=lines.height;const k=clamp((sp*
 
 /* ================= FLOW ================= */
 function show(id,on){$(id).classList.toggle('hide',!on)}
-function startRun(){if(builtLv!==LVi)return;try{localStorage.setItem('sdk.lv',LVi)}catch(e){}audioInit();resetGame();$('lvTag').textContent='LV'+(LVi+1)+' '+LEVELS[LVi].name;$('tgt').textContent='目標 '+fmt(LEVELS[LVi].target);R.tgtHit=false;ensureHi(0,6);state='intro';stateT=0;show('menu',false);show('result',false);show('pause',false);show('rhud',false);show('hud',true);
+function startRun(){if(builtLv!==LVi)return;try{localStorage.setItem('sdk.lv',LVi)}catch(e){}audioInit();resetGame();$('lvTag').textContent='LV'+(LVi+1)+' '+LEVELS[LVi].name;R.tgtHit=0;$('tbar').parentNode.classList.remove('ok');ensureHi(0,6);state='intro';stateT=0;show('menu',false);show('result',false);show('pause',false);show('rhud',false);show('hud',true);
   $('hintL').style.opacity=$('hintR').style.opacity=isTouch?1:.0;hintT=0;$('count').textContent='';showZone(0);lastZone=0}
 function toMenu(){blurAmt=0;$('danger').style.opacity=0;state='menu';stateT=0;resetGame();show('menu',true);show('hud',false);show('result',false);show('pause',false);show('rhud',false);renderBest();audioUpd(0,0,false,false,false)}
 function setPause(on){if(state!=='play'&&state!=='intro')return;paused=on;show('pause',on);if(AU.ctx){on?AU.ctx.suspend().catch(()=>{}):AU.ctx.resume().catch(()=>{})}}
@@ -1035,7 +1036,7 @@ function sprayAndTracksReplay(dt){if(P.fallen||P.air)return;const sp=P.spd,sb=Ma
 function showResult(){show('rhud',false);show('result',true);
   {const L=LEVELS[R.lv??LVi],nx=(R.lv??LVi)+1;$('rLv').textContent='LV'+((R.lv??LVi)+1)+' '+L.name;
    $('rClear').textContent=R.cleared?(nx>=LEVELS.length?'全レベル制覇 — KING OF ALPS':'LEVEL CLEAR'):'目標未達';$('rClear').className='rclear'+(R.cleared?'':' fail');
-   $('rTarget').textContent=`${starTxt(R.stars||0)}　目標 ${fmt(L.target)}　★2: ${fmt(L.target*1.8)}　★3: ${fmt(L.target*3)}`;
+   $('rTarget').textContent=`${starTxt(R.stars||0)}　目標 ${fmt(L.target)}　★2:\u00a0${fmt(L.tiers[1])}　★3:\u00a0${fmt(L.tiers[2])}`;
    $('rUnlock').classList.toggle('hide',!R.unlock);$('rUnlock').textContent=R.unlock?'LV'+(nx+1)+'「'+LEVELS[nx].name+'」が解放されました':'';
    const nb=$('rNext');const can=nx<LEVELS.length&&nx<prog.unlocked;nb.classList.toggle('hide',!can);if(can)nb.textContent='次のレベルへ　LV'+(nx+1)+' '+LEVELS[nx].name;
    $('again').textContent=R.cleared?'もう一度滑る':'リトライ';}$('copied').textContent='';$('rScore').textContent=fmt(R.score);$('rNew').classList.toggle('hide',!newRec);
@@ -1085,7 +1086,8 @@ function applyTheme(T){U.hor.value.set(...T.hor);sky.material.uniforms.zen.value
 let LVi=0,builtLv=-1,prog={unlocked:1,best:{},stars:{}};
 try{const p=JSON.parse(localStorage.getItem('sdk.prog.v1')||'null');if(p)prog=Object.assign(prog,p)}catch(e){}
 function saveProg(){try{localStorage.setItem('sdk.prog.v1',JSON.stringify(prog))}catch(e){}}
-const starsFor=(lv,sc)=>{const t=LEVELS[lv].target;return sc>=t*3?3:sc>=t*1.8?2:sc>=t?1:0};
+const starsFor=(lv,sc)=>LEVELS[lv].tiers.filter(t=>sc>=t).length;
+for(let i=0;i<LEVELS.length;i++)if(prog.best[i])prog.stars[i]=starsFor(i,prog.best[i]); // stars follow the current targets, unlocked levels stay unlocked
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 let loadSeq=0;
 function loadLevel(i,cb){LVi=i;renderLevels();if(builtLv===i){cb&&cb();return}const seq=++loadSeq;$('start').disabled=true;const lt=$('loadTxt');lt.classList.remove('hide');lt.textContent='LV'+(i+1)+' のコースを生成中…';
