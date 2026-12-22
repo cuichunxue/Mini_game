@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "150";
+window.GAMES_VERSION = "151";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -938,5 +938,15 @@ window.GAMES = [
     emoji: "🛴",
     color: "#10141b",
     accent: "#c6ff1a"
+  },
+  {
+    id: "sumo-king-3d",
+    title: "SUMO KING 3D 相撲キング",
+    description: "小さな力士で巨漢に挑む3D相撲！押す・いなし・踏ん張る・組むで崩し、下手投げ・切り返し・吊り出し・櫓投げなど12の決まり手で投げ飛ばせ。決まると土俵がひび割れて俵が飛び散る",
+    path: "games/sumo-king-3d/index.html",
+    noAudioHelper: true, // action buttons + tap timing on the ring: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "🤼",
+    color: "#140a0b",
+    accent: "#ffcf4a"
   }
 ];
