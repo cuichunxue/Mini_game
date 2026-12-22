@@ -127,6 +127,7 @@ h2{margin:0;font:400 26px var(--disp)}
   #sys{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(max(10px,env(safe-area-inset-right,0px)) + 150px);flex-direction:row}
 }
 /* 3D version */
+#sys #bView{font:800 11px/1 var(--body);padding:0;white-space:nowrap}
 #pax{white-space:nowrap;max-width:100%}
 #hint{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 222px);width:max-content;max-width:min(92%,420px)}
 #flash{top:37%;font-size:clamp(20px,6.4vw,38px);text-align:center;white-space:normal;width:94%;-webkit-text-stroke:5px rgba(8,14,20,.75);paint-order:stroke fill;line-height:1.25;text-shadow:none}
@@ -159,7 +160,7 @@ h2{margin:0;font:400 26px var(--disp)}
   </div>
   <div id="hint"></div>
   <div id="flash"></div>
-  <div id="sys" hidden><button id="bPause" type="button" aria-label="一時停止">II</button><button id="bSound" type="button" aria-label="音">♪</button></div>
+  <div id="sys" hidden><button id="bPause" type="button" aria-label="一時停止">II</button><button id="bSound" type="button" aria-label="音">♪</button><button id="bView" type="button" aria-label="視点切替">運転席</button></div>
   <div id="ctrl" hidden>
     <div id="wheelZone" aria-label="ハンドル（左右にドラッグ）"><div id="wheel"><i></i></div><div id="wheelLbl">STEER</div></div>
     <div id="right">
@@ -178,7 +179,8 @@ h2{margin:0;font:400 26px var(--disp)}
         <b>ハンドル</b> 左下を左右にドラッグ（← →）　<b>BRAKE</b> 長押し（↓ / Space）<br>
         <b>LOW</b> ギアでエンジンブレーキ（G）　<b>AUX</b> 補助ブレーキは熱くならない（X）<br>
         フットブレーキは使うほど熱くなり、<b>70%を超えると効きが落ちる</b>。長い坂は LOW と AUX で。<br>
-        路面の矢印は進む車線。<b>緑＝適速・黄＝注意・赤＝減速</b>
+        路面の矢印は進む車線。<b>緑＝適速・黄＝注意・赤＝減速</b><br>
+        右上の<b>運転席</b>ボタンで、運転席からの視点に切り替え（C）
       </div>
       <div class="stages" id="stages"></div>
       <p class="note">スマホは横画面がおすすめ ・ 最高記録はこの端末に保存</p>
@@ -226,7 +228,7 @@ h2{margin:0;font:400 26px var(--disp)}
 
 <script src="../shared/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="gfx.js?v=156"></script>
+<script src="gfx.js?v=157"></script>
 <script>
 (() => {
 'use strict';
@@ -631,7 +633,7 @@ function physics(dt) {
   if (SV.assist !== false && S.T > 68 && !S.aux && !S.arrive) { S.aux = true; beep(220, .1, 'sawtooth', .05); hint('運転補助：AUXを自動でON。長い坂はLOWも使おう', 2.6, true); }
   // --- steering & grip (understeer beyond μg)
   const dMax = lerp(.62, .2, clamp(S.v / 22, 0, 1));
-  let help = 0;
+  let help = 0; S.vs = inp.steer;
   if (SV.assist !== false) { const lk = 5 + S.v * .6, q = roadAt(Rd, S.s + lk), lane = Math.min(q.w / 4, q.w / 2 - 1.8); let e = S.h - Math.atan2(q.x - q.rx * lane - S.x, q.z - q.rz * lane - S.z); while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
     help = clamp(Math.atan(2 * BUS.L * Math.sin(e) / lk), -dMax, dMax) * .45 * (1 - .6 * Math.abs(inp.steer)); }
   S.delta = lerp(S.delta, clamp(inp.steer * dMax + help, -dMax, dMax), clamp(dt * 5, 0, 1));
@@ -769,7 +771,7 @@ const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false }
 let shake = 0, camLean = 0;
 function draw3(st, dt, rec) {
   const fear = clamp(Math.max((S.v * 3.6 - 42) / 24, (S.T - 62) / 36, S.edge * .5, S.slip * 3, game.mode === 'falling' || st.fall ? 1 : 0), 0, 1);
-  GFX.frame(st, dt, { S, s: S.s, mode: game.mode, rec, hz: HZ, fear: S.arrive ? 0 : fear, guide: SV.guide !== false });
+  GFX.frame(st, dt, { S, s: S.s, mode: game.mode, rec, hz: HZ, view: SV.view || 0, steer: game.mode === 'drive' ? S.vs || 0 : 0, fear: S.arrive ? 0 : fear, guide: SV.guide !== false });
 }
 function updateCamera(dt, rec) {
   if (G3) return;
@@ -911,6 +913,9 @@ function renderStages() {
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bRetryP').onclick = restart;
 $('bRetry').onclick = restart; $('bReplay').onclick = replay; $('bPractice').onclick = () => startStage(game.stage, game.cp || 0);
 $('bAssist').onclick = () => { SV.assist = SV.assist === false; save(); optTxt(); }; $('bGuide').onclick = () => { SV.guide = SV.guide === false; save(); optTxt(); };
+const viewTxt = () => { $('bView').textContent = SV.view ? '後方' : '運転席'; };
+const swapView = () => { if (!G3) return; SV.view = SV.view ? 0 : 1; save(); viewTxt(); hint(SV.view ? '運転席視点：路面の矢印に合わせて走ろう' : '後方視点', 1.6); };
+viewTxt(); $('bView').hidden = !G3; $('bView').onclick = swapView; addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && game.mode === 'drive') swapView(); });
 const optTxt = () => { $('bAssist').textContent = '運転補助：' + (SV.assist === false ? 'OFF' : 'ON'); $('bGuide').textContent = '速度ガイド：' + (SV.guide === false ? 'OFF' : 'ON'); }; optTxt();
 if (!G3) $('bGuide').hidden = true;
 $('bAgain').onclick = restart; $('bNext').onclick = () => startStage(Math.min(STAGES.length - 1, game.stage + 1));
