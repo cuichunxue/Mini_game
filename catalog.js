@@ -119,11 +119,12 @@ window.CATALOG = {
 "ant-survival-king":["chaos","sqe","降ってくる靴を生きのびろ","アリ 蟻 あり 虫 昆虫 靴 くつ パンくず 巣 影"],
 "paper-escape-king":["chaos","vse","ちぎれるほど速くなる","紙 紙飛行機 折り紙 シュレッダー 会社 オフィス 逃げる 脱出 走る"],
 "washer-escape":["chaos","lqe","回る洗濯機から飛び出せ","洗濯機 洗濯 せんたく 乾燥機 くつ下 家電 人形 水 泡 逃げる"],
-"ice-cube-escape":["chaos","sve","溶けきる前に逃げ切れ","氷 こおり アイス フライパン 炎 火 料理 台所 ミキサー 果物 ジュース 逃げる"]
+"ice-cube-escape":["chaos","sve","溶けきる前に逃げ切れ","氷 こおり アイス フライパン 炎 火 料理 台所 ミキサー 果物 ジュース 逃げる"],
+"romaji-rocket":["skill","sze","打つほど強くなる","タイピング ローマ字 ローマじ キーボード 練習 勉強 学習 子ども 宇宙 ロケット ことば ひらがな 60秒"]
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "scooter-luge-king": 3.2};

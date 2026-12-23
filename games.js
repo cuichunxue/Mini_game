@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "187";
+window.GAMES_VERSION = "188";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1040,5 +1040,15 @@ window.GAMES = [
     emoji: "🧊",
     color: "#b3381d",
     accent: "#bdf0ff"
+  },
+  {
+    id: "romaji-rocket",
+    title: "ローマじロケット ぎんがタイピングだいぼうけん",
+    description: "いんせきに閉じこめられたなかまを、ローマ字タイピングで助け出す3D宇宙ぼうけん。6つの星と巨大ボス、256のことば、60びょうチャレンジ。れんしゅうモードは次のキーが光るので、はじめての子でも安心。スマホの画面キーボードでもパソコンでも遊べます。",
+    path: "games/romaji-rocket/index.html",
+    noAudioHelper: true,
+    emoji: "🚀",
+    color: "#2a1f7a",
+    accent: "#ffd93d"
   }
 ];
