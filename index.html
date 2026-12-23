@@ -135,6 +135,9 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:48px}
 .rank-msg{color:var(--muted);font-size:13px;margin:0;padding:6px 4px}
 .plays{font-size:12px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
 .plays[data-rank]::before{content:attr(data-rank);margin-right:4px}
+/* iPhone は 16px 未満の入力欄をタップすると画面を自動で拡大し、そのまま戻らないので 16px 以上にする */
+@media (pointer:coarse){.search,.sort,input,textarea,select{font-size:16px!important}}
+.player-bar{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -242,7 +245,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:48px}
   </form>
 </dialog>
 
-<script src="games.js?v=178"></script>
+<script src="games.js?v=179"></script>
 <script>
 (() => {
   "use strict";
@@ -593,8 +596,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:48px}
     $("#playerTitle").textContent = g.title;
     document.title = g.title + " | Mini Game Arcade";
     frame.src = src;
+    document.activeElement?.blur?.(); // close the search keyboard before the game appears
     player.hidden = false;
     home.hidden = true;
+    lockZoom(true);
     frame.focus();
   }
   function closeGame() {
@@ -602,6 +607,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:48px}
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     player.hidden = true;
     home.hidden = false;
+    lockZoom(false);
     render();
     loadCounts();
     document.title = "Mini Game Arcade";
@@ -625,6 +631,42 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:48px}
     else player.requestFullscreen?.().catch(() => toast("全画面にできませんでした"));
   });
   if (!document.fullscreenEnabled) $("#fsBtn").hidden = true;
+
+  /* ---------- zoom guard ----------
+   * 画面が拡大されたままだとゲームの右端や上端が切れて操作できない。
+   *  - プレイ中は拡大（ピンチ・ダブルタップ・入力欄の自動拡大）をさせない
+   *  - すでに拡大されているときは、ゲームを「いま見えている範囲」にぴったり合わせる */
+  const vpMeta = $('meta[name="viewport"]'), vpHome = vpMeta.content, vv = window.visualViewport;
+  const zoomed = () => !!vv && vv.scale > 1.02;
+  function fitPlayer() {
+    const on = !player.hidden && zoomed(), st = player.style;
+    st.inset = on ? "auto" : "";
+    st.left = on ? vv.offsetLeft + "px" : "";
+    st.top = on ? vv.offsetTop + "px" : "";
+    st.width = on ? vv.width + "px" : "";
+    st.height = on ? vv.height + "px" : "";
+  }
+  let fitTimer;
+  const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPlayer, 120); };
+  vv?.addEventListener("resize", fitSoon);
+  vv?.addEventListener("scroll", fitSoon);
+  function lockZoom(on) {
+    vpMeta.content = on ? vpHome + ",maximum-scale=1" : vpHome;
+    fitPlayer(); fitSoon();
+  }
+  // Safari only. While zoomed in, pinching stays possible so the player can zoom back out.
+  const noPinch = (e) => { if (!player.hidden && !zoomed() && e.cancelable) e.preventDefault(); };
+  document.addEventListener("gesturestart", noPinch, { passive: false });
+  frame.addEventListener("load", () => {
+    try {
+      const d = frame.contentDocument;
+      if (!d || !d.head || frame.contentWindow.location.href === "about:blank") return;
+      d.addEventListener("gesturestart", noPinch, { passive: false });
+      const css = d.createElement("style");
+      css.textContent = ":where(*){touch-action:manipulation}"; // no double-tap zoom; any rule of the game wins
+      d.head.prepend(css);
+    } catch {} // cross-origin
+  });
 
   /* ---------- audio helper (injected into same-origin game frames) ----------
    * iPhone/iPad では
