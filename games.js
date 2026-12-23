@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "175";
+window.GAMES_VERSION = "176";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -573,8 +573,9 @@ window.GAMES = [
   {
     id: "moon-slice-king",
     title: "月斬り王 MOON SLICE KING",
-    description: "落書きした刀で、月を斬れ。8秒で刀を描き、スワイプで一刀両断。お題どおりに斬れるか？描いた形と振り方で結果が変わる。",
+    description: "落書きした線が、そのまま月の切り口になる。刀を描いて、光る輪が重なる瞬間にスワイプで一刀両断。溶岩、月見たまご、バームクーヘン…月の中身は15種。十五夜の道、連斬、自由斬り。",
     path: "games/moon-slice-king/index.html",
+    noAudioHelper: true,
     emoji: "🌕",
     color: "#0c1030",
     accent: "#f6e27a"
