@@ -132,11 +132,11 @@ const D2R = Math.PI / 180;
 const SWELL = [ // 波長, 主風向からのずれ, 振幅比
   [430, 0, .36], [300, .28, .24], [205, -.38, .16], [130, .62, .10], [82, -.75, .055], [50, 1.1, .03]];
 
-/* at=進行率, b=主風向からの方位(度), h=波高m, back=背後からの波 */
+/* at=進行率, b=主風向からの方位(度), h=波高m, back=背後からの波, pw=横から受けた時の波の威力（省略時1） */
 const PHASES = [
   { id: 1, name: '穏やかな外洋', h: 10, dur: 30, turn: 0, waves: [[.30, 0, 9], [.66, 18, 10]] },
   { id: 2, name: '甲板を洗う波', h: 15, dur: 32, turn: 22, waves: [[.08, -20, 13], [.38, 25, 15], [.68, -28, 15]] },
-  { id: 3, name: '暴風雨と横波', h: 20, dur: 38, turn: -30, waves: [[.05, 30, 18], [.30, -55, 20], [.56, 172, 19], [.80, 48, 20]] },
+  { id: 3, name: '暴風雨と横波', h: 22, dur: 38, turn: -30, pw: 1.6, waves: [[.05, 30, 20], [.30, -55, 22], [.56, 172, 21], [.80, 48, 22]] },
   { id: 4, name: '荷崩れの海', h: 25, dur: 42, turn: 35, waves: [[.04, -35, 22], [.28, 45, 25], [.52, -40, 24], [.78, 60, 25]], engine: .40 },
   { id: 0, name: '嵐の目', h: 7, dur: 13, turn: 0, waves: [] },
   { id: 5, name: '水の壁', h: 27, dur: 46, turn: 0, waves: [[.0, 10, 30], [.72, -50, 30]], twin: true },
@@ -188,7 +188,7 @@ function height(S, x, z) {
 }
 function spawnRogue(S, bearing, h, dist, tag) {
   const a = S.seaDir + bearing * D2R;
-  S.R.push({ a, tx: -Math.sin(a), tz: Math.cos(a), d: dist, d0: dist, h, k: 0, seed: S.t * 1.7 % 6, c: 25, hit: false, tag });
+  S.R.push({ a, tx: -Math.sin(a), tz: Math.cos(a), d: dist, d0: dist, h, k: 0, seed: S.t * 1.7 % 6, c: 25, hit: false, tag, pw: PHASES[S.phase].pw || 1 });
   if (S.R.length > 3) S.R.shift();
   S.ev.push({ k: 'wave', h, rel: wrapA(a - S.yaw), tag });
 }
@@ -276,7 +276,7 @@ function step(S, dt, inp) {
   let q = -w2 * (Math.sin(S.roll) * (ar > 1.2 ? 1.05 : 1) + Math.atan(slope) * 1.25);
   q += S.ballast * .105 * (1 + smooth(.6, 1.1, ar) * 1.5) + S.list * .10 - S.rud * S.u * .0022;
   q += Math.sin(S.t * .31) * .012 * (S.seaH / 20);
-  for (const r of S.R) if (r.d < 80 && r.d > -30) q -= Math.sin(wrapA(r.a - S.yaw)) * r.h * .0135 * (S.engine ? 1 : .82);
+  for (const r of S.R) if (r.d < 80 && r.d > -30) q -= Math.sin(wrapA(r.a - S.yaw)) * r.h * r.pw * .0135 * (S.engine ? 1 : .82);
   S.rollV += q * dt; S.rollV *= 1 - (.24 + smooth(1.0, 1.35, ar)) * dt; S.roll += S.rollV * dt;
   if (!dead) S.maxRoll = Math.max(S.maxRoll, Math.min(ar, 1.55));
 
@@ -299,7 +299,7 @@ function step(S, dt, inp) {
     r.hit = true; const rel = wrapA(r.a - S.yaw), side = Math.abs(Math.sin(rel)); const mh = r.h * (.955 + .04 * Math.abs(Math.sin(S.t * 9)));
     S.maxWave = Math.max(S.maxWave, mh);
     const over = Math.max(0, S.u - 11) * (Math.cos(rel) > 0 ? .5 : 0);
-    const dmg = r.h * (.05 + side * side * .5) + over; S.hull -= r.surf ? r.h * .05 : dmg; S.flood += r.surf ? 0 : r.h * side * .4;
+    const dmg = r.h * (.05 + side * side * .5 * r.pw) + over; S.hull -= r.surf ? r.h * .05 : dmg; S.flood += r.surf ? 0 : r.h * side * .4 * r.pw;
     S.ev.push({ k: 'hit', h: mh, side, rel, surf: !!r.surf, r });
     if (r.surf || side < .26) S.perfects++;
     if (P.twin && !S.twinDone) { S.twinDone = true; S.twinAt = S.t + 3.2; }
@@ -761,7 +761,7 @@ function events() {
     if (e.k === 'drop') dropFx(e.st, e.vx);
     if (e.k === 'crank') snd('crank'); if (!play) continue;
     if (e.k === 'wave') { const b = Math.abs(e.rel) > 2.1; if (e.tag === 'wall') { call('水の壁', `波高30m、${dir(e.rel)}。船首を向けて突っ込め`, true, 5, 4); snd('horn'); snd('alarm'); } else if (e.tag === 'back') { call('背後から第二の30m波', '背を向けたまま全速。波に乗れ', true, 5, 4); snd('alarm'); } else { call(`${dir(e.rel)}から ${e.h}m`, b ? '背を向けたまま加速。波に乗れ' : e.tag === 'last' ? '最後の壁だ。船首を向けろ' : Math.abs(e.rel) < .17 ? 'そのまま直進' : e.rel > 0 ? '面舵で船首を波へ' : '取舵で船首を波へ', e.h >= 20, 3.6, 2); snd('alarm', .5); } }
-    if (e.k === 'hit') { cam.shake = Math.max(cam.shake, e.h * .09); cam.wet = 1; cam.white = Math.max(cam.white, e.h > 26 ? .95 : .35 + e.side * .4); snd('slam', e.h / 26); snd('groan'); const m = e.h.toFixed(1) + 'm '; if (e.surf) call(m + 'を乗りこなした', '', false, 2.4, 3); else if (e.side < .26) { call(m + '突破', '真正面で受けた', false, 2.4, 3); snd('good'); } else if (e.side < .62) call(m + '突破', '横から削られた', false, 2.2, 3); else call(m + '横波直撃', '傾きと反対へバラスト', true, 2.6, 3); }
+    if (e.k === 'hit') { cam.shake = Math.max(cam.shake, e.h * .09); cam.wet = 1; cam.white = Math.max(cam.white, e.h > 26 ? .95 : .35 + e.side * .4); if (e.r.pw > 1) cam.shake *= 1 + e.side * .4; snd('slam', e.h / 26); snd('groan'); const m = e.h.toFixed(1) + 'm '; if (e.surf) call(m + 'を乗りこなした', '', false, 2.4, 3); else if (e.side < .26) { call(m + '突破', '真正面で受けた', false, 2.4, 3); snd('good'); } else if (e.side < .62) call(m + '突破', '横から削られた', false, 2.2, 3); else call(m + '横波直撃', '傾きと反対へバラスト', true, 2.6, 3); }
     if (e.k === 'surf') { call('波に乗った', '舵を保て。最大加速', false, 3, 3); snd('good'); }
     if (e.k === 'near') { call('転覆寸前', `${e.side > 0 ? '左' : '右'}へバラスト。積荷を捨てろ`, true, 3.5, 5); snd('groan', 1.4); snd('alarm'); }
     if (e.k === 'save') { call(`${Math.round(e.a / D2R)}°から復帰`, '船が起き上がった', false, 3, 5); snd('horn', .7); snd('good'); }
