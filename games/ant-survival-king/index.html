@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ANT SURVIVAL KING 試作</title>
+<meta name="claude:search" content="A 3D browser action game prototype in Japanese. The player is an ant crossing a sunny pavement, sliding left and right and holding a button to shrink into the grooves of giant shoes, then riding them toward the nest, or dodging without shrinking for a higher score. Finishing names the play style, and each result makes a picture card. Low camera, warm afternoon colours. Also: ant game, survival runner, dodge game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1410;--sun:#ffd45c;--red:#d9361f;--paper:#fff6e2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#f3a765;color:var(--ink);font:700 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:12px 14px auto;display:flex;gap:12px;align-items:center;pointer-events:none}
+#hud>div{background:var(--paper);border-radius:99px;height:40px;display:flex;align-items:center;padding:0 16px;white-space:nowrap}
+#road{flex:1;gap:10px}
+#track{flex:1;height:8px;border-radius:9px;background:#e4cfa8;overflow:hidden}
+#fill{height:100%;width:0;background:var(--red)}
+#mute{pointer-events:auto;height:44px;min-width:44px;border-radius:99px;background:var(--paper);font-size:13px;padding:0 10px}
+#pop{position:fixed;inset:17% 16px auto;text-align:center;font-size:clamp(26px,7.5vw,46px);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .25s}
+#glow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 47%,#fff3c4 0,#ffd45ccc 16%,#ffb03c55 42%,transparent 72%)}
+#glow.on{animation:glow 2s ease-out}
+@keyframes glow{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+#shrink{position:fixed;right:18px;bottom:26px;width:116px;height:116px;border-radius:50%;background:var(--red);color:#fff;font-size:17px;line-height:1.25;box-shadow:0 7px 0 #7d1a0d}
+#shrink.on{transform:translateY(6px) scale(.9);box-shadow:0 1px 0 #7d1a0d}
+#tip{position:fixed;left:18px;bottom:44px;right:150px;color:#fff;font-size:15px;background:#2a1410cc;padding:10px 14px;border-radius:14px;max-width:270px;pointer-events:none}
+.sheet{position:fixed;inset:auto 0 0;background:var(--sun);padding:26px 22px 28px;display:flex;justify-content:center;opacity:.995}
+.sheet>div{width:min(100%,560px)}
+.sheet h1{font-size:clamp(34px,10vw,52px)}
+.sheet h2{font-size:clamp(28px,8vw,42px)}
+.sheet p{margin:10px 0 0}
+.go{display:block;width:100%;min-height:58px;margin-top:18px;border-radius:16px;background:var(--red);color:#fff;font-size:20px;font-weight:900}
+.acts{display:grid;grid-template-columns:3fr 2fr;gap:10px}.go.alt{background:var(--ink);font-size:16px}
+#msg strong{display:block;font:400 clamp(30px,9vw,42px)/1.25 "Dela Gothic One",sans-serif;color:var(--red)}
+.run{display:block;position:relative;height:14px;border-radius:9px;background:#fff6e2;margin:6px 0 10px}.run i{display:block;height:100%;border-radius:9px;background:var(--red)}.run b{position:absolute;top:-4px;width:4px;height:22px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.lead{font-size:19px;font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chips button{min-height:44px;background:none;font-size:14px;font-weight:900;text-decoration:underline;padding:0 6px 0 0}
+.chips span{align-self:center;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--ink);color:#fff}
+.chips span.no{background:#e8b53a;color:#5b3a10}
+.over{position:fixed;inset:0;z-index:5;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 18px;overflow:auto;touch-action:pan-y}
+.over img{max-width:100%;max-height:calc(100dvh - 150px);border-radius:14px;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.over p{margin:0;font-size:14px}.over .acts{width:min(100%,420px)}.over .go{margin-top:0}.over .go.alt{background:#5b382c}
+.list>*{width:min(100%,460px)}.list h2{font-size:28px}
+.list ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{background:var(--sun);color:var(--ink);border-radius:12px;padding:9px 14px;font-size:14px;line-height:1.4}
+.list li b{display:block;font-size:17px;font-weight:900}.list li.no{background:#4a2b20;color:#f1d9b8}
+#shrink.hint{animation:hint .7s ease-in-out infinite alternate}
+@keyframes hint{to{transform:scale(1.12);box-shadow:0 0 0 10px #ffd45c}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.stats div{font-size:13px;line-height:1.3}
+.stats b{display:block;font:400 clamp(21px,6vw,30px)/1.2 "Dela Gothic One",sans-serif}
+.log{font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.log button{flex:none;background:none;text-decoration:underline;min-height:44px;font-size:13px;white-space:nowrap}
+@media(min-width:800px){.sheet{right:auto;width:400px;border-radius:0 26px 0 0}}
+.list{justify-content:flex-start}.list>:first-child{margin-top:auto}.list>:last-child{margin-bottom:auto;flex:none}
+/* 横向きスマホ：下からの板だと上が切れるので、左側の板にして中で送れるようにする */
+@media(max-height:520px){.sheet{inset:0 auto 0 0;width:min(56%,400px);padding:14px 18px;border-radius:0;overflow:auto;touch-action:pan-y}.sheet>div{margin:auto 0}.sheet h1{font-size:34px}.sheet h2{font-size:26px}#msg strong{font-size:26px}.sheet p{margin-top:6px}.go{min-height:48px;margin-top:10px}.stats{margin-top:8px;gap:4px}.stats b{font-size:18px}.chips{margin-top:6px}}
+</style>
+<canvas id="c" aria-label="ゲーム画面"></canvas>
+<div id="hud" hidden>
+  <div id="road"><span id="left">あと4.5m</span><span id="track"><span id="fill" style="display:block"></span></span></div>
+  <div>パンくず&nbsp;<span id="crumbs">3</span></div>
+  <button id="mute" type="button">音 オン</button>
+</div>
+<div id="glow"></div>
+<div id="pop" class="big" role="status"></div>
+<div id="tip" hidden></div>
+<button id="shrink" type="button" hidden>押して<br>縮む</button>
+<section class="sheet" id="start"><div>
+  <h1>ANT SURVIVAL KING</h1>
+  <p class="lead">パンくずを巣まで運べ。</p>
+  <button class="go" id="play" type="button">はじめる</button>
+  <div class="chips" id="chips0"></div>
+</div></section>
+<section class="sheet" id="end" hidden><div>
+  <h2 id="title"></h2><p id="msg"></p>
+  <div class="stats" id="stats"></div>
+  <div class="acts"><button class="go" id="again" type="button">もう一度</button><button class="go alt" id="card" type="button">カードを見る</button></div>
+  <div class="chips" id="chips1"></div>
+</div></section>
+<section class="over" id="cardbox" role="dialog" aria-label="結果カード" hidden>
+  <img id="cardimg" alt="">
+  <p>スクリーンショットで送れます</p>
+  <div class="acts"><button class="go" id="copy" type="button">文をコピー</button><button class="go alt" data-close type="button">閉じる</button></div>
+</section>
+<section class="over list" id="typebox" role="dialog" aria-label="称号と記録" hidden>
+  <h2 id="typehead"></h2><ul id="types"></ul>
+  <div class="log"><span id="log"></span><button id="reset" type="button">記録を消す</button></div>
+  <button class="go" data-close type="button">閉じる</button>
+</section>
+<script>
+{
+/* ---------- 調整用の数値（単位はcmと秒） ---------- */
+const T={
+  goal:450, run:9, crawl:3.2, slide:11, limit:8.4,
+  big:1.15, small:.36,
+  warn:[2.0,1.25],      // 影が出てから着地まで（序盤→終盤）
+  gap:[2.3,1.2],        // 次の足までの間（序盤→終盤）
+  ground:1.25, lift:1.5, // 接地時間、足が浮いている時間
+  stride:42, rideMax:2, soleBonus:2, startCrumbs:3, maxCrumbs:20,
+  valueUp:.06,          // 縮まずに1回かわすごとに上がるパンくずの価値
+  spill:.6,             // 靴に乗っている間、パンくずを1個こぼす間隔
+  par:70, perSec:5,     // 速さの得点：(par−タイム)×perSec
+  wait:{flat:1,city:1.5,home:2.1}, // 終わってから結果が出るまで
+  slow:1.6, slowRate:.3, // 初めて潜れた瞬間のスロー（長さ、速さ）
+  rush:100, rushGap:1.3, rushGround:.55 // 巣の手前の群衆：始まる距離、足の間隔、接地時間
+};
+const SOLE=[{name:'革靴',g:[-1.8,1.8],h:.85},{name:'ランニングシューズ',g:[-2.5,0,2.5],h:.55}];
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,k)=>a+(b-a)*k, rnd=(a,b)=>a+Math.random()*(b-a);
+const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const width=t=>t<=0||t>=1?0:Math.sqrt(1-(2*t-1)**4)*(3.9+1.2*ss(.35,.7,t));
+
+/* ---------- WebGL ---------- */
+const cv=$('c'), gl=cv.getContext('webgl2',{antialias:true});
+if(!gl){$('start').querySelector('p').textContent='このブラウザでは3D表示（WebGL2）が使えません。別のブラウザで開いてください。';$('play').hidden=true}
+const VS=`#version 300 es
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;
+uniform mat4 uV,uM;uniform int uK;out vec3 w,nn,cc;
+void main(){if(uK==2){w=p;gl_Position=vec4(p.xy,.9999,1.);return;}
+vec4 q=uM*vec4(p,1.);w=q.xyz;nn=mat3(uM)*n;cc=c;gl_Position=uV*q;}`;
+const FS=`#version 300 es
+precision highp float;precision highp int;in vec3 w,nn,cc;out vec4 o;
+uniform int uK;uniform vec3 uE,uTint;uniform vec4 uS[6];uniform float uT[6];uniform float uH,uNight,uDark,uA;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float wd(float t){if(t<=0.||t>=1.)return 0.;float a=2.*t-1.;return sqrt(1.-a*a*a*a)*(3.9+1.2*smoothstep(.35,.7,t));}
+vec3 hz(){return mix(vec3(1.,.80,.52),vec3(.10,.09,.24),uNight);}
+void main(){
+ if(uK==2){float y=w.y-uH;vec3 s=mix(hz(),mix(vec3(.98,.52,.34),vec3(.03,.03,.12),uNight),smoothstep(0.,1.3,y));
+  float d=length((w.xy-vec2(.35,uH+.55))*vec2(uA,1.));s=mix(s,vec3(1.,.95,.75),(1.-uNight)*smoothstep(.17,.16,d));
+  float t=.05+.09*ns(vec2(w.x*3.+4.,1.))+.05*ns(vec2(w.x*11.,3.));s=mix(s,mix(vec3(.80,.55,.36),vec3(.06,.05,.16),uNight),smoothstep(.006,0.,y-t));
+  o=vec4(s,1.);return;}
+ vec3 L=normalize(vec3(.45,.8,.35)),v=normalize(uE-w),col;float dist=length(uE-w);
+ if(uK==1){
+  vec2 g=vec2((w.x+9.5)/19.,w.z/30.);vec2 id=floor(g),f=fract(g);
+  vec2 e=min(f,1.-f)*vec2(19.,30.);float j=min(e.x,e.y)+.18*(ns(w.xz*3.)-.5);
+  float n=ns(w.xz*7.)*.5+ns(w.xz*1.3)*.3+ns(w.xz*23.)*.2;
+  col=mix(vec3(.80,.52,.38),vec3(.90,.66,.48),h(id))*(.78+.4*n);
+  float gr=smoothstep(.86,.95,ns(w.xz*4.7+9.));col=mix(col,vec3(.52,.30,.24),gr*.6);
+  col=mix(vec3(.29,.17,.13),col,smoothstep(.22,.5,j));
+  col*=1.+.18*smoothstep(.5,.62,j)*smoothstep(.8,.62,j);
+  float gs=smoothstep(38.,40.,abs(w.x)+2.*ns(w.xz*.5));col=mix(col,vec3(.36,.52,.20)*(.7+.5*n),gs);
+  for(int i=0;i<6;i++){float a=uS[i].w;if(a<=0.)continue;vec2 q=(w.xz-uS[i].xy)*uS[i].z;float t=q.y/28.+.5;
+   float ww=wd(t),blur=mix(2.6,.12,a);float in1=smoothstep(blur,-blur*.3,abs(q.x)-ww)*step(.001,ww+blur*step(0.,t)*step(t,1.));
+   float gg=uT[i]<.5?abs(abs(q.x)-1.8)-.85:min(abs(q.x),abs(abs(q.x)-2.5))-.55;
+   float st=smoothstep(blur*.12+.05,-.1,gg)*smoothstep(.0,.6,ww-abs(q.x));
+   float k=clamp(a*1.15,0.,1.);
+   col=mix(col,col*vec3(.17,.12,.2),in1*k*.95);
+   col=mix(col,vec3(1.,.80,.36)*(.75+.35*n),in1*st*smoothstep(.15,.6,a)*(uDark>.5?.45:.72));}
+  col*=1.-uNight*.75;
+ }else{
+  vec3 n=normalize(nn);if(dot(n,v)<0.)n=-n;float d=max(dot(n,L),0.);
+  col=cc*uTint;float up=.5+.5*n.y;
+  col=col*(mix(vec3(.42,.27,.30),vec3(.62,.55,.50),up)+d*vec3(.75,.62,.42));
+  col+=pow(1.-max(dot(n,v),0.),3.)*vec3(.32,.2,.1)*(1.-uDark*.7);
+  col+=pow(max(dot(n,normalize(L+v)),0.),40.)*.22;
+  col*=1.-uNight*.45;
+ }
+ col=mix(col,hz(),clamp(1.-exp(-pow(dist/125.,1.6)),0.,1.));
+ o=vec4(col,1.);}`;
+let P,U={};
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x};
+/* 形づくり */
+class Mesh{
+  constructor(){this.d=[]}
+  tri(a,b,c,col,na,nb,nc){
+    if(!na){const u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]);na=nb=nc=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]}
+    this.d.push(...a,...na,...col,...b,...nb,...col,...c,...nc,...col);return this}
+  quad(a,b,c,d,col){return this.tri(a,b,c,col).tri(a,c,d,col)}
+  grid(f,nu,nv,col){
+    const e=1e-3,N=(u,v)=>{const a=f(Math.min(u+e,1),v),b=f(Math.max(u-e,0),v),c=f(u,Math.min(v+e,1)),d=f(u,Math.max(v-e,0)),x=a.map((q,i)=>q-b[i]),y=c.map((q,i)=>q-d[i]);
+      const n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...n);return l<1e-12?[0,1,0]:n.map(q=>q/l)};
+    const pt=[],nm=[];for(let i=0;i<=nu;i++){pt.push([]);nm.push([]);for(let j=0;j<=nv;j++){pt[i].push(f(i/nu,j/nv));nm[i].push(N(clamp(i/nu,.004,.996),clamp(j/nv,.004,.996)))}}
+    for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const c=typeof col==='function'?col(i/nu,j/nv):col;
+      this.tri(pt[i][j],pt[i+1][j],pt[i+1][j+1],c,nm[i][j],nm[i+1][j],nm[i+1][j+1]).tri(pt[i][j],pt[i+1][j+1],pt[i][j+1],c,nm[i][j],nm[i+1][j+1],nm[i][j+1])}
+    return this}
+  ball(x,y,z,a,b,c,col,q=12){return this.grid((u,v)=>[x+a*Math.sin(u*Math.PI)*Math.cos(v*2*Math.PI),y+b*Math.cos(u*Math.PI),z+c*Math.sin(u*Math.PI)*Math.sin(v*2*Math.PI)],q,q+4,col)}
+  box(x0,y0,z0,x1,y1,z1,col){const a=[x0,y0,z0],b=[x1,y0,z0],c=[x1,y1,z0],d=[x0,y1,z0],e=[x0,y0,z1],f=[x1,y0,z1],g=[x1,y1,z1],h=[x0,y1,z1];
+    return this.quad(a,b,c,d,col).quad(e,f,g,h,col).quad(a,b,f,e,col).quad(d,c,g,h,col).quad(a,d,h,e,col).quad(b,c,g,f,col)}
+  tube(a,b,r0,r1,col,n=7){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),k=d.map(v=>v/l),s=Math.abs(k[1])<.9?[0,1,0]:[1,0,0];
+    const u=[k[1]*s[2]-k[2]*s[1],k[2]*s[0]-k[0]*s[2],k[0]*s[1]-k[1]*s[0]],ul=Math.hypot(...u);u.forEach((v,i)=>u[i]=v/ul);
+    const w=[k[1]*u[2]-k[2]*u[1],k[2]*u[0]-k[0]*u[2],k[0]*u[1]-k[1]*u[0]];
+    return this.grid((q,v)=>{const r=mix(r0,r1,q),A=v*2*Math.PI;return a.map((o,i)=>o+d[i]*q+r*(Math.cos(A)*u[i]+Math.sin(A)*w[i]))},1,n,col)}
+  done(){const a=new Float32Array(this.d);this.n=a.length/9;this.v=gl.createVertexArray();gl.bindVertexArray(this.v);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
+    for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)}this.d=null;return this}
+}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return o};
+const model=(x,y,z,s=1,ry=0,rx=0,rz=0)=>{const S=Array.isArray(s)?s:[s,s,s],a=Math.cos(ry),b=Math.sin(ry),c=Math.cos(rx),d=Math.sin(rx),e=Math.cos(rz),f=Math.sin(rz);
+  const R=[a*e+b*d*f,c*f,-b*e+a*d*f, -a*f+b*d*e,c*e,b*f+a*d*e, b*c,-d,a*c];
+  return new Float32Array([R[0]*S[0],R[1]*S[0],R[2]*S[0],0,R[3]*S[1],R[4]*S[1],R[5]*S[1],0,R[6]*S[2],R[7]*S[2],R[8]*S[2],0,x,y,z,1])};
+/* 右手がプレイヤーの右（+x）に見えるよう、画面側でxを反転する */
+const view=(e,t,fov,asp)=>{let z=e.map((v,i)=>v-t[i]);const l=Math.hypot(...z);z=z.map(v=>v/l);let x=[z[2],0,-z[0]];const m=Math.hypot(...x);x=x.map(v=>v/m);
+  const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],d=(a)=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);
+  const V=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1],f=1/Math.tan(fov/2),n=.06,F=600;
+  return mul([-f/asp,0,0,0,0,f,0,0,0,0,(F+n)/(n-F),-1,0,0,2*F*n/(n-F),0],V)};
+
+const M={};
+function build(){
+  P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(P));gl.useProgram(P);
+  for(const k of['uV','uM','uK','uE','uTint','uS','uT','uH','uNight','uDark','uA'])U[k]=gl.getUniformLocation(P,k);
+  gl.enable(gl.DEPTH_TEST);
+  M.sky=new Mesh().quad([-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[1,1,1]).done();
+  M.ground=new Mesh().quad([-300,0,-80],[300,0,-80],[300,0,500],[-300,0,500],[1,1,1]).done();
+  M.shoe=[0,1].map(shoe);
+  const K=[.13,.06,.06];
+  M.ant=new Mesh().ball(0,.30,-.38,.21,.19,.30,[.20,.07,.06]).ball(0,.27,.02,.12,.12,.18,K).ball(0,.33,.32,.19,.17,.18,[.20,.07,.06])
+    .ball(.13,.40,.42,.075,.085,.07,[1,1,.95],8).ball(-.13,.40,.42,.075,.085,.07,[1,1,.95],8).ball(.14,.41,.48,.035,.045,.03,[.02,.02,.02],6).ball(-.14,.41,.48,.035,.045,.03,[.02,.02,.02],6)
+    .tube([.07,.46,.38],[.20,.70,.44],.018,.014,K).tube([.20,.70,.44],[.30,.66,.66],.014,.018,K).tube([-.07,.46,.38],[-.20,.70,.44],.018,.014,K).tube([-.20,.70,.44],[-.30,.66,.66],.014,.018,K).done();
+  M.leg=new Mesh().tube([0,0,0],[.26,.16,0],.032,.026,K).tube([.26,.16,0],[.46,-.26,0],.026,.014,K).done();
+  M.crumb=new Mesh().ball(0,0,0,.24,.18,.21,(u,v)=>{const q=.8+.25*Math.abs(Math.sin(u*31+v*17));return[1*q,.72*q,.28*q]},5).done();
+  const pap=new Mesh();for(const[z,a,b]of[[-.45,.26,.36],[0,.15,.2],[.4,.24,.22]])for(let i=0;i<14;i++){const A=i/14*6.283,B=(i+1)/14*6.283;pap.tri([0,0,z],[a*Math.cos(A),0,z+b*Math.sin(A)],[a*Math.cos(B),0,z+b*Math.sin(B)],[.2,.08,.07])}
+  for(const s of[-1,1]){for(let i=0;i<3;i++){const z=(i-1)*.2;pap.quad([0,0,z],[s*.6,0,z+(i-1)*.3],[s*.6,0,z+(i-1)*.3+.05],[0,0,z+.06],[.13,.06,.06])}
+    for(let i=0;i<10;i++){const A=i/10*6.283,B=(i+1)/10*6.283;for(const o of[.012,-.012])pap.tri([s*.12,o,.46],[s*.12+.08*Math.cos(A),o,.46+.08*Math.sin(A)],[s*.12+.08*Math.cos(B),o,.46+.08*Math.sin(B)],[1,1,.95])}}
+  M.paper=pap.done();
+  let seed=7;const r=(a,b)=>{seed=(seed*16807)%2147483647;return a+(b-a)*seed/2147483647};
+  M.deco=[0,1,2].map(()=>{const m=new Mesh();
+    for(let i=0;i<34;i++){const x=(r(0,1)<.5?-1:1)*r(9.6,36),s=r(.15,.8),q=r(.6,1);m.ball(x,s*.3,r(0,60),s,s*.6,s*.85,[.72*q,.58*q,.5*q],5)}
+    for(let i=0;i<16;i++){m.ball(r(-8,8),.03,r(0,60),r(.07,.15),.09,.12,[.62,.42,.33],4)}
+    for(let i=0;i<3;i++){const x=(r(0,1)<.5?-1:1)*r(12,26),z=r(5,55),A=r(0,6),L=r(3,5),co=[[.86,.30,.12],[.95,.62,.12],[.72,.18,.12]][i];
+      m.grid((u,v)=>{const a=(u-.5)*2*L,b=(v-.5)*2*L*.45*Math.sqrt(Math.max(0,1-(2*u-1)**2));return[x+a*Math.cos(A)-b*Math.sin(A),.2+Math.abs(b)*.35+(u-.5)**2*4,z+a*Math.sin(A)+b*Math.cos(A)]},10,4,co)}
+    for(let i=0;i<90;i++){const x=(i%2?-1:1)*r(39,75),z=r(0,60),H=r(9,24),l=r(-4,4),q=r(.7,1.1),c=[.34*q,.55*q,.18*q];m.tri([x-.7,0,z],[x+.7,0,z],[x+l*.4,H*.6,z+1],c).tri([x+.35,H*.3,z],[x-.2,H*.35,z],[x+l,H,z+2],c)}
+    return m.done()});
+  M.nest=new Mesh().grid((u,v)=>{const A=v*6.2832,R=mix(1.3,7.5,u),y=u<.32?mix(.1,2.6,ss(0,.32,u)):2.6*(1-ss(.32,1,u));return[R*Math.cos(A),y*(1+.12*Math.sin(A*7+u*9)),R*Math.sin(A)*(1)]},16,34,(u,v)=>{const q=.85+.25*Math.abs(Math.sin(u*40+v*70));return[.62*q,.36*q,.22*q]})
+    .grid((u,v)=>[1.5*u*Math.cos(v*6.2832),.12,1.5*u*Math.sin(v*6.2832)],2,20,[.06,.03,.03]).tube([4,0,3],[4,13,3],.18,.14,[.95,.9,.8]).quad([4,13,3],[4,9.4,3],[-1.4,10.2,3],[-1.4,12.2,3],[.9,.16,.08]).done();
+  const b=new Mesh();for(let i=0;i<40;i++){const x=(i%2?1:-1)*r(24,120),z=r(30,190),w=r(8,16),H=r(30,120);b.box(x-w,0,z,x+w,H,z+w,[.16,.15,.34]);for(let y=6;y<H-4;y+=7)for(let k=-w+3;k<w-3;k+=5)if(r(0,1)<.55)b.quad([x+k,y,z-.2],[x+k+2.6,y,z-.2],[x+k+2.6,y+3.6,z-.2],[x+k,y+3.6,z-.2],[2.4,1.7,.6])}
+  M.city=b.done();
+}
+function shoe(k){
+  const m=new Mesh(),Z=t=>(t-.5)*28,rub=k?[.96,.93,.86]:[.23,.12,.09],up=k?[.10,.30,.78]:[.45,.15,.09],lo=k?[.90,.28,.12]:[.36,.11,.07];
+  const S=SOLE[k],ed=[-9];for(const g of S.g)ed.push(g-S.h,g+S.h);ed.push(9);
+  const N=30;
+  for(let r=0;r<ed.length;r+=2)for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,wa=width(a),wb=width(b),z0=Z(a),z1=Z(b);
+    const xa=clamp(ed[r],-wa,wa),xb=clamp(ed[r+1],-wa,wa),xc=clamp(ed[r],-wb,wb),xd=clamp(ed[r+1],-wb,wb);
+    if(xb-xa<.02&&xd-xc<.02)continue;const c=k&&i%2?lo:rub.map(v=>v*.9);
+    m.quad([xa,0,z0],[xb,0,z0],[xd,0,z1],[xc,0,z1],c).quad([xa,0,z0],[xa,1,z0],[xc,1,z1],[xc,0,z1],rub).quad([xb,0,z0],[xb,1,z0],[xd,1,z1],[xd,0,z1],rub)}
+  const top=k?3.6:2.1;
+  for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,wa=width(a),wb=width(b),z0=Z(a),z1=Z(b);m.quad([-wa,1,z0],[wa,1,z0],[wb,1,z1],[-wb,1,z1],rub.map(v=>v*.6))}
+  m.grid((u,v)=>{const s=v<.5?1:-1,q=v<.5?v*2:2-v*2;return[s*width(clamp(q,.0006,.9994))*1.04,mix(1,top,u),Z(q)]},2,60,rub);
+  const H=t=>mix(9.5,mix(4.4,2.2,ss(.7,1,t)),ss(.32,.74,t))+top-1.5;
+  m.grid((u,v)=>{const t=clamp(u,.002,.998),A=v*Math.PI,w=width(t)*.99,p=Math.cos(A);return[w*Math.sign(p)*Math.abs(p)**.75,top-.1+(H(t)-top)*Math.sin(A)**.7,Z(t)*.985]},26,16,(u,v)=>u>.8||u<.1?lo:up);
+  if(k){for(const s of[-1,1])m.grid((u,v)=>{const t=.34+.34*u+.05*(v-.5),A=(s>0?mix(.12,.72,u):Math.PI-mix(.12,.72,u))+(v-.5)*.2,w=width(t)*1.03;return[w*Math.sign(Math.cos(A))*Math.abs(Math.cos(A))**.75,top+(H(t)-top)*1.05*Math.sin(A)**.7,Z(t)]},8,2,[1,.86,.3])}
+  for(let i=0;i<4;i++){const t=.46+i*.055,w=width(t)*.42;m.tube([-w,H(t)+.12,Z(t)],[w,H(t)+.12,Z(t)],.28,.28,k?[1,1,1]:[.12,.06,.05],6)}
+  const leg=k?[.86,.62,.47]:[.20,.23,.36];m.grid((u,v)=>{const A=v*6.2832,R=mix(k?3.4:4.6,k?5.4:7,u)*(1+.02*Math.sin(u*40));return[R*Math.cos(A),mix(k?9.5:7,85,u),-7.4+R*1.05*Math.sin(A)]},10,18,leg);
+  if(k)m.grid((u,v)=>{const A=v*6.2832,R=3.8;return[R*Math.cos(A),mix(8.5,17,u),-7.4+R*1.05*Math.sin(A)]},3,18,[1,1,1]);
+  return m.done();
+}
+
+/* ---------- 音 ---------- */
+let ac,noise,muted=false;
+const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(!noise){noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch{}};
+function tone(f0,f1,len,vol,type='sine'){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start();o.stop(t+len)}
+function hiss(f,len,vol){if(!ac||muted)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=noise;b.type='lowpass';b.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(ac.destination);s.start();s.stop(t+len)}
+const stomp=v=>{tone(120,34,.55,.9*v);tone(210,60,.18,.35*v,'triangle');hiss(420,.35,.8*v)};
+
+/* ---------- ゲーム ---------- */
+const KEY='ant-survival-proto-1';const zero=()=>({plays:0,dives:0,rides:0,clears:0,best:null,score:0,types:[],far:0});let rec=zero();
+try{rec={...rec,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rec))}catch{}};
+let g,held=false,keys={},cam={e:[0,9,-22],t:[0,3,14]},night=0,shake=0,time=0;
+const fresh=()=>({mode:'title',x:0,y:0,z:0,vx:0,vy:0,vz:0,tx:0,size:1,tiny:false,crumbs:T.startCrumbs,t:0,feet:[],next:.9,nextDeco:0,n:0,items:[],bits:[],on:null,ride:0,rideFrom:0,rideDist:0,dives:0,rides:0,endT:0,walk:0,value:1,dodges:0,shrinks:0,spill:0,rush:false,slow:0});
+function reset(){g=fresh();for(let z=34;z<T.goal-20;z+=rnd(20,31))g.items.push({x:rnd(-7,7),z})}
+const local=(s,x,z)=>({x:(x-s.x)*s.dir,t:((z-s.z)*s.dir)/28+.5});
+const inside=(s,x,z,p=0)=>{const l=local(s,x,z);return Math.abs(l.x)<width(l.t)+p};
+const groove=(s,x)=>SOLE[s.k].g.find(c=>Math.abs((x-s.x)*s.dir-c)<SOLE[s.k].h+.12);
+let popT;function pop(t,ms=1100){$('pop').textContent=t;$('pop').style.opacity=1;clearTimeout(popT);popT=setTimeout(()=>$('pop').style.opacity=0,ms)}
+function foot(k,x,z,dir,warn,deco){return{k,x,z,dir,warn,deco,p:0,st:'fall',t:0,y:60,ox:x,oz:z,steps:0}}
+function spawn(){
+  const rush=g.z>T.goal-T.rush,q=g.z/T.goal,warn=rush?1.12:mix(...T.warn,q)*(g.n?1:1.25),k=g.n<3?0:(Math.random()<.35+q*.4?1:0);
+  const dir=g.n<2?1:Math.random()<.68?1:-1,z=g.z+(g.tiny?T.crawl:T.run)*warn+rnd(-1,5);
+  if(z>T.goal-(rush?17:22))return;
+  if(rush&&!g.rush){g.rush=true;pop('最後の群衆！');tone(70,45,1.2,.5,'triangle')}
+  g.feet.push(foot(k,clamp(g.x+rnd(-2.6,2.6),-6.5,6.5),z,dir,rush?warn:warn*(k?.9:1)));if(rush)g.feet[g.feet.length-1].ground=T.rushGround;g.n++;g.next=rush?T.rushGap:warn+mix(...T.gap,q)+rnd(0,.6);
+}
+function found(){ /* 初めて潜れた瞬間 */
+  g.slow=T.slow;g.first=true;pop('踏まれたのに、生きてる！',2300);save();
+  [392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>{tone(f,f*1.005,.9,.17,'triangle');tone(f*2,f*2.01,.5,.05)},260+i*150));
+  const f=$('glow');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+function lose(kind){g.mode=kind;g.endT=0;g.on=null;shake=Math.max(shake,.5)}
+function shrinkOn(){if(g.mode!=='run'||g.tiny)return;g.tiny=true;g.shrinks++;tone(900,260,.16,.18,'square');if(g.value>1){g.value=1;pop('価値が×1に戻った')}
+  if(g.crumbs>0&&!g.on){g.crumbs--;g.bits.push({x:g.x,y:1,z:g.z,vx:rnd(-3,3),vy:6,vz:-3,t:1.6})}}
+function step(dt){
+  if(g.slow>0){g.slow-=dt;dt*=T.slowRate}
+  time+=dt;shake=Math.max(0,shake-dt*1.8);
+  const run=g.mode==='run';if(run)g.t+=dt;
+  if(run){
+    const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(kx){g.moved=true;g.tx=clamp(g.x+kx*1.4,-T.limit,T.limit)}
+    const under=g.on;
+    if(held)shrinkOn();else if(g.tiny&&!(under&&under.st==='down')){
+      if(under){/* 飛び降り */const d=under.dir;g.on=null;g.vy=4;g.vz=d*16;g.y=Math.max(.3,under.y);pop(d>0?'大ジャンプ！':'脱出！');tone(300,900,.25,.2)}
+      g.tiny=false;if(!under)tone(260,760,.12,.12,'square')}
+    if(g.on&&g.on.st!=='down'){/* 靴に乗っている */g.rideDist+=Math.max(0,g.on.z+g.rz-g.z);g.spill+=dt;if(g.spill>T.spill){g.spill=0;if(g.crumbs>0){g.crumbs--;tone(500,300,.08,.1);g.bits.push({x:g.x,y:g.y,z:g.z-.5,vx:rnd(-2,2),vy:2,vz:-4,t:1.2})}}g.x=g.on.x+g.rx;g.z=g.on.z+g.rz;g.y=g.on.y}
+    else if(g.y>0||g.vy>0){g.vy-=38*dt;g.y+=g.vy*dt;g.z+=(g.vz+T.run*.5)*dt;g.x+=g.vx*dt;if(g.y<=0){g.y=0;g.vy=g.vz=g.vx=0;hiss(900,.08,.2)}}
+    else{
+      const v=g.tiny?T.crawl:T.run,sl=T.slide*(g.tiny?.75:1);let nx=g.x+clamp((g.tx-g.x)*12,-sl,sl)*dt,nz=g.z+v*dt;
+      for(const s of g.feet)if(s.st==='down'&&!s.deco){
+        if(g.on===s){const c=groove(s,g.x)??0,h=SOLE[s.k].h-.3,m=s.x+c*s.dir;nx=clamp(nx,m-h,m+h);if(!inside(s,nx,nz)){g.on=null}}
+        else if(inside(s,nx,nz,g.tiny?0:.45)){if(g.tiny&&groove(s,nx)!==undefined)g.on=s;else if(!inside(s,nx,g.z,g.tiny?0:.45))nz=g.z;else if(!inside(s,g.x,nz,g.tiny?0:.45))nx=g.x;else nx=g.x+Math.sign(g.x-s.x||1)*sl*dt,nz=g.z}
+      }
+      if(g.on&&g.on.st==='down'){g.rx=nx-g.on.x;g.rz=nz-g.on.z}
+      g.walk+=v*dt*(g.tiny?4:1.6);g.x=clamp(nx,-T.limit,T.limit);g.z=nz;
+    }
+    g.x=clamp(g.x,-T.limit-(g.on?4:0),T.limit+(g.on?4:0));g.z=Math.max(0,g.z);
+    if(g.y<1.5)for(const it of g.items)if(!it.got&&Math.abs(it.z-g.z)<1&&Math.abs(it.x-g.x)<1.25&&!g.tiny){it.got=1;if(g.crumbs<T.maxCrumbs)g.crumbs++;tone(700,1200,.1,.18)}
+    g.next-=dt;if(g.next<=0&&!g.on)spawn();
+    if(g.z>=T.goal-3&&!g.on&&g.y<=0){g.mode='home';g.endT=0;g.tiny=false;g.feet=g.feet.filter(s=>s.deco)}
+  }
+  g.size+=((g.tiny?T.small/T.big:1)-g.size)*Math.min(1,dt*16);
+  /* 足 */
+  g.nextDeco-=dt;if(g.nextDeco<=0){g.nextDeco=g.rush?rnd(.3,.6):rnd(.7,1.6);const d=Math.random()<.6?1:-1;g.feet.push(foot(Math.random()<.5?0:1,(Math.random()<.5?-1:1)*rnd(19,34),g.z+rnd(22,80),d,1.4,true))}
+  for(const s of g.feet){s.t+=dt;
+    if(s.st==='fall'){s.p=clamp(s.t/s.warn,0,1);const q=1-s.p;s.y=52*q**1.25;s.z=s.oz-s.dir*34*q**1.1;
+      if(s.p>=1){s.st='down';s.t=0;s.y=0;s.z=s.oz;s.steps++;
+        const d=Math.hypot(s.x-g.x,(s.z-g.z)*.5);stomp(s.deco?.16:1);shake=Math.max(shake,s.deco?.1:.75);if(!s.deco)try{navigator.vibrate?.(60)}catch{}
+        for(let i=0;i<(s.deco?0:16);i++){const A=rnd(0,6.28);g.bits.push({x:s.x+5.5*Math.cos(A),y:.2,z:s.z+14*Math.sin(A),vx:9*Math.cos(A),vy:rnd(4,11),vz:9*Math.sin(A),t:.9,dust:1})}
+        if(run&&!s.deco){
+          if(g.on===s){pop(s.steps>T.rideMax?'まだ乗ってる…':'しがみついた！')}
+          else if(g.y<1.2&&inside(s,g.x,g.z)){
+            if(g.tiny&&groove(s,g.x)!==undefined){g.on=s;g.y=0;g.vy=0;g.rx=g.x-s.x;g.rz=g.z-s.z;g.ride=0;g.crumbs=Math.min(T.maxCrumbs,g.crumbs+T.soleBonus);g.dives++;rec.dives++;if(rec.dives===1)found();else{pop('潜った！ パンくず＋2');tone(500,1500,.3,.2)}}
+            else{s.ground=.35;lose('flat')}}
+          else{if(!g.tiny&&!g.on&&!s.intro){g.dodges++;g.value+=T.valueUp;pop('かわした！ 価値×'+g.value.toFixed(2));tone(660,990,.14,.16)}
+          if(d<12&&g.y<=0&&!g.on&&!s.intro){g.vy=9;g.vx=Math.sign(g.x-s.x||1)*3;g.vz=4;g.y=.01}}
+        }}}
+    else if(s.st==='down'){s.y=0;if(s.t>(s.ground||T.ground)){s.st='lift';s.t=0;s.oz=s.z;
+        if(g.on===s&&run){if(held){g.ride++;if(g.ride===1){g.rideFrom=g.z;g.rides++;rec.rides++}
+            if(g.ride>T.rideMax)lose('city');else pop(s.dir>0?'靴に乗った！':'逆方向だ！')}
+          else{g.on=null}}}}
+    else if(s.st==='lift'){const q=s.t/T.lift;const rid=g.on===s;
+      if(rid){s.z=s.oz+s.dir*T.stride*ss(0,1,q);s.y=9*Math.sin(Math.min(1,q)*Math.PI);if(q>=1){s.st='fall';s.warn=.01;s.t=.01;s.oz=s.z}}
+      else{s.y=Math.max(s.y,0)+dt*(12+60*q);s.z+=s.dir*dt*(20+60*q);if(q>1.4)s.dead=1}}
+  }
+  g.feet=g.feet.filter(s=>!s.dead);
+  for(const b of g.bits){b.t-=dt;b.vy-=30*dt;b.x+=b.vx*dt;b.y=Math.max(.1,b.y+b.vy*dt);b.z+=b.vz*dt}g.bits=g.bits.filter(b=>b.t>0);
+  /* 終わり方 */
+  if(g.mode==='flat'||g.mode==='city'||g.mode==='home'){const a=g.endT;g.endT+=dt;const e=g.endT;
+    if(g.mode==='home'){g.x+=(0-g.x)*Math.min(1,dt*5);if(e<.8){g.z=mix(g.z,T.goal-1.6,dt*4);g.y=2.7*ss(0,.8,e)}else{g.z=mix(g.z,T.goal,dt*10);g.y=mix(g.y,-1.2,dt*7)}if(a<.8&&e>=.8){tone(520,1040,.4,.22);tone(780,1560,.5,.16)}}
+    const wait=T.wait[g.mode];if(a<wait&&e>=wait)finish()}
+  /* カメラ */
+  const near=g.feet.reduce((m,s)=>!s.deco&&s.st==='fall'?Math.max(m,s.p):m,0),k=1-(g.size-T.small/T.big)/(1-T.small/T.big);
+  let e,t;
+  if(g.mode==='title'){const s=Math.sin(time*.3);e=[.7+s*.4,2.1,-5];t=[0,-5,15]}
+  else if(g.mode==='flat'){const q=ss(.4,1.1,g.endT);e=[g.x+mix(9,3,q),8,g.z-mix(27,15,q)];t=[g.x,mix(3.5,-.5,q),g.z+2]}
+  else if(g.mode==='city'){e=[.4,1.8,-4.8];t=[0,-4.4,20]}
+  else if(g.mode==='home'){e=[g.x*.5+2,7.5,T.goal-19];t=[0,-3,T.goal]}
+  else if(g.on&&g.on.st!=='down'){e=[g.x+.8,g.y+.1,g.z-3.6];t=[g.x,g.y+.1,g.z+9]}
+  else{const c=clamp(k,0,1);e=[g.x*mix(.82,1,c),mix(3.5,.62,c)+g.y*.7,g.z-mix(5.8,1.9,c)];t=[g.x*mix(.86,1,c),mix(1.2+near*1.6,.5,c)+g.y*.5,g.z+mix(6.5,4,c)]}
+  const f=1-Math.exp(-dt*(g.mode==='run'?16:g.mode==='city'?60:4));
+  for(let i=0;i<3;i++){cam.e[i]=mix(cam.e[i],e[i],f);cam.t[i]=mix(cam.t[i],t[i],f)}
+  if(g.on&&g.on.st==='down'){cam.e[0]=g.x;cam.e[1]=Math.min(cam.e[1],.7)}
+  night=g.mode==='city'?1:0;
+}
+function draw(m,mat,tint=[1,1,1],k=0){gl.uniform1i(U.uK,k);if(mat)gl.uniformMatrix4fv(U.uM,false,mat);gl.uniform3fv(U.uTint,tint);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+function ant(x,y,z,s,ry,rx,rz,wk,n){
+  const B=model(x,y,z,s,ry,rx,rz);draw(M.ant,B);
+  for(let i=0;i<6;i++){const sd=i%2?1:-1,j=i>>1,sw=Math.sin(wk*2.2+(j%2?0:Math.PI)+(sd>0?Math.PI:0));draw(M.leg,mul(B,model(sd*.08,.26+Math.max(0,sw)*.05,(j-1)*.13+.02,1,(sd>0?0:Math.PI)+sd*((1-j)*.55)+sw*.35)))}
+  for(let i=0;i<n;i++){const l=i>>2,a=(i%4)*1.57+l*.7;draw(M.crumb,mul(B,model(Math.cos(a)*.15,.62+l*.24+(i%4===3?.05:0)+Math.sin(wk*4)*.012,-.36+Math.sin(a)*.15,.95,i)))}
+}
+function render(){
+  const W=force?force[0]:cv.clientWidth,H=force?force[1]:cv.clientHeight,r=force?1:Math.min(devicePixelRatio||1,1.75);if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+  const small=reduce?0:g.size<.6?.12:.5,j=shake*shake*small,e=[cam.e[0]+j*Math.sin(time*71),Math.max(.12,cam.e[1]+j*Math.sin(time*93)),cam.e[2]],asp=W/H,fov=force?.85:asp<1?1.22:1.0;
+  const V=view(e,cam.t,fov,asp),pit=Math.atan2(cam.t[1]-e[1],Math.hypot(cam.t[2]-e[2],cam.t[0]-e[0]));
+  gl.uniformMatrix4fv(U.uV,false,V);gl.uniform3fv(U.uE,e);gl.uniform1f(U.uH,Math.tan(-pit)/Math.tan(fov/2));gl.uniform1f(U.uNight,night);gl.uniform1f(U.uA,asp);gl.uniform1f(U.uDark,g.on&&g.on.st==='down'?1:0);
+  const S=new Float32Array(24),K=new Float32Array(6);
+  if(!night)[...g.feet].sort((a,b)=>(a.deco?1:0)-(b.deco?1:0)).slice(0,6).forEach((s,i)=>{const h=s.st==='fall'?Math.max(.02,s.p**1.1):clamp(1-s.y/40,0,1);S.set([s.x,s.st==='fall'?s.oz:s.z,s.dir,h],i*4);K[i]=s.k});
+  gl.uniform4fv(U.uS,S);gl.uniform1fv(U.uT,K);
+  gl.depthMask(false);draw(M.sky,null,[1,1,1],2);gl.depthMask(true);
+  draw(M.ground,model(0,0,Math.floor(e[2]/30)*30),[1,1,1],1);
+  if(night){draw(M.city,model(0,0,0));ant(0,0,0,1.15,.35+Math.sin(time*2)*.5,0,0,0,g.crumbs);return}
+  for(let c=Math.floor((e[2]-10)/60);c<Math.floor(e[2]/60)+4;c++)draw(M.deco[((c%3)+3)%3],model(0,0,c*60));
+  for(const s of g.feet){const q=s.st==='fall'?1-s.p:0;draw(M.shoe[s.k],model(s.x,s.y,s.z,1,s.dir>0?0:Math.PI,-.38*Math.min(1,q*1.6)+(s.st==='lift'&&g.on!==s?.35*Math.min(1,s.t*2):0)))}
+  for(const it of g.items)if(!it.got&&it.z>e[2]-2&&it.z<e[2]+130)draw(M.crumb,model(it.x,.42+Math.sin(time*4+it.z)*.1,it.z,1.9,time*1.5),[1.25,1.2,1.1]);
+  for(const b of g.bits)draw(M.crumb,model(b.x,b.y,b.z,b.dust?1.1*b.t:1.1,b.t*7,b.t*5),b.dust?[.75,.7,1.1]:[1,1,1]);
+  if(g.z>T.goal-190||g.mode==='home')draw(M.nest,model(0,0,T.goal));
+  if(g.mode==='flat'){const u=g.endT-.42;if(u<=0)return;draw(M.paper,model(g.x+Math.sin(u*4)*2.4,.1+7*Math.sin(clamp(u/1.9,0,1)*Math.PI)+.15,g.z+Math.cos(u*3),4.2,u*2.4,-.9+Math.sin(u*5)*.7,Math.cos(u*4)*.7));return}
+  const s=T.big*g.size;
+  if(g.on&&g.on.st!=='down')ant(g.x,g.y+1,g.z,T.small*1.5,0,0,Math.PI,time*3,0);
+  else ant(g.x,g.y,g.z,s,g.mode==='pose'?g.ry:g.mode==='title'?.5:clamp((g.tx-g.x)*.12,-.5,.5),g.mode==='home'&&g.endT>.8?.8:g.y>0?-.15:0,0,g.mode==='title'?time*2:g.walk,g.crumbs);
+}
+/* ---------- 画面 ---------- */
+const fmt=t=>t.toFixed(1)+'秒';
+const fine=matchMedia('(pointer:fine)').matches;let tipNow='';
+function tips(){ /* 最初の2回だけ、必要になった時に1つずつ出す */
+  let t='';if(g.mode==='run'&&rec.plays<=2){
+    if(g.shrinks){if(g.t-(g.shrunkAt??=g.t)<2.6)t='縮むとパンくずを1個落とす'}
+    else if(g.feet.some(s=>!s.deco&&!s.intro&&s.p>.2))t=fine?'スペースを押している間だけ縮む':'ボタンを押している間だけ縮む';
+    else if(!g.moved)t=fine?'←→で移動':'画面を左右になぞって移動'}
+  if(t!==tipNow){tipNow=t;$('tip').hidden=!t;$('tip').textContent=t;$('shrink').classList.toggle('hint',/間だけ/.test(t))}}
+function hud(){tips();$('left').textContent='あと'+Math.max(0,(T.goal-g.z)/100).toFixed(1)+'m';$('fill').style.width=clamp(g.z/T.goal*100,0,100)+'%';$('crumbs').textContent=g.crumbs+' ×'+g.value.toFixed(2);$('crumbs').style.color=g.value>1?'#d9361f':''}
+function chips(){for(const i of[0,1])$('chips'+i).innerHTML=i||rec.plays?`<button type="button">称号 ${rec.types.length}/${TYPES.length}</button>`+TYPES.map(y=>rec.types.includes(y[0])?`<span>${y[0]}</span>`:'<span class="no">？？？</span>').join(''):'';
+  $('typehead').textContent=`称号 ${rec.types.length}/${TYPES.length}`;$('types').innerHTML=TYPES.map(y=>rec.types.includes(y[0])?`<li><b>${y[0]}</b>${y[1]}</li>`:`<li class="no"><b>？？？</b>ヒント：${y[3]}</li>`).join('')}
+function log(){chips();$('log').textContent=`この端末の記録：${rec.plays}回挑戦、潜り${rec.dives}回、乗り${rec.rides}回、帰還${rec.clears}回、最高${rec.score||0}点`}
+const TYPES=[
+  ['一度も縮まないアリ','最後まで自分の足とサイズだけで帰ってきた。',g=>g.shrinks===0,'小さくなるだけが道ではない。'],
+  ['三刀流のアリ','避けて、潜って、乗った。',g=>g.dodges>=3&&g.dives>=3&&g.rideDist>=80,'ひとつの技にこだわらない。'],
+  ['靴の乗客','歩くより、運ばれるほうが早い。',g=>g.rideDist>=180,'自分で歩かなくてもいい。'],
+  ['靴底の住人','踏まれるたびに得をした。',g=>g.dives>=8,'踏まれるのが好き。'],
+  ['影読みの達人','降ってくる靴を、見てかわした。',g=>g.dodges>=6,'影がすべてを教えてくれる。'],
+  ['働きアリ','こつこつ歩いて帰ってきた。',()=>true,'まずは巣に帰ること。']];
+let share='';
+function score(){const base=Math.round(g.crumbs*10*g.value),fast=Math.max(0,Math.round((T.par-g.t)*T.perSec));return{base,fast,all:base+fast}}
+function finish(){
+  const win=g.mode==='home'&&g.crumbs>0;let t,m;
+  if(win){const p=score(),ty=TYPES.find(y=>y[2](g)),first=!rec.types.includes(ty[0]);rec.clears++;if(first)rec.types.push(ty[0]);const nb=p.all>(rec.score||0);if(nb)rec.score=p.all;rec.best=Math.max(rec.best||0,g.crumbs);
+    t=ty[0];m=`${ty[1]}<strong>スコア ${p.all}</strong>パンくず${g.crumbs}個×価値${g.value.toFixed(2)}で${p.base}点、速さで${p.fast}点。${nb?'自己最高。':''}${first?'新しい称号。':''}`;
+    share=`ANT SURVIVAL KINGで「${t}」になった。スコア${p.all}、${g.t.toFixed(1)}秒、かわした${g.dodges}回、潜った${g.dives}回、靴で${(g.rideDist/100).toFixed(1)}m移動`}
+  else{
+    if(g.mode==='home'){t='手ぶらで帰還';m='無事に着いたけれど、パンくずは全部落としてきた。'}
+    else if(g.mode==='city'){t='知らない街へ';m='靴底にしがみついたまま、ずいぶん遠くまで来てしまった。'}
+    else{t='ぺちゃんこ';m=g.rush?'最後の群衆にのまれた。巣はもう目の前だった。':'紙のように舞って、今日はここまで。'}
+    if(g.mode!=='home'){const z=Math.min(g.z,T.goal-1),left=(T.goal-z)/100,old=rec.far||0;
+      m=`<strong>巣まであと${left.toFixed(1)}m</strong><span class="run"><i style="width:${z/T.goal*100}%"></i>${old?`<b style="left:${old/T.goal*100}%"></b>`:''}</span>`+(old&&z>old?`自己最長を${Math.max(1,Math.round(z-old))}cm更新。`:old&&old-z<30?`自己最長まで${Math.max(1,Math.round(old-z))}cmだった。`:'')+m+(g.first?' でも、靴底に潜れることを見つけた。':'');
+      rec.far=Math.max(old,z)}
+    share=`ANT SURVIVAL KINGで「${t}」。巣まであと${Math.max(0,(T.goal-g.z)/100).toFixed(1)}mだった`}
+  if(!win&&rec.plays>=3&&!rec.dives)m+=' ヒント：影の中の明るい筋をよく見て。';
+  $('title').textContent=t;$('msg').innerHTML=m;$('copy').textContent='文をコピー';
+  $('stats').innerHTML=[['タイム',g.t.toFixed(1)+'s'],['かわした',g.dodges+'回'],['潜った',g.dives+'回'],['靴で移動',(g.rideDist/100).toFixed(1)+'m']].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('');
+  {const w=win?score():null;last={title:t,big:win?`スコア ${w.all}`:g.mode==='home'?'パンくず0個':`巣まであと${Math.max(.1,(T.goal-g.z)/100).toFixed(1)}m`,sub:win?`${g.t.toFixed(1)}秒　かわした${g.dodges}　潜った${g.dives}　靴で${(g.rideDist/100).toFixed(1)}m`:g.mode==='home'?'全部落としてきた':g.mode==='city'?'靴底にしがみついたまま、遠くまで':`${g.t.toFixed(1)}秒、紙のように舞った`}}
+  save();log();endAt=performance.now();$('pop').style.opacity=0;$('end').hidden=false;tipNow='';$('shrink').classList.remove('hint');$('hud').hidden=$('shrink').hidden=$('tip').hidden=true;$('again').focus({preventScroll:true})}
+/* 結果カード：専用の場面を描いて1枚の絵にする */
+let force=null,last={};
+const SCENE={
+  '一度も縮まないアリ':()=>{Object.assign(g,{mode:'pose',z:T.goal,y:2.5,size:3.6,ry:2.7});cam={e:[1.5,5.5,T.goal-15],t:[-.2,4.3,T.goal]}},
+  '靴の乗客':()=>{Object.assign(g,{mode:'pose',x:0,y:5.7,z:31,size:4,ry:2.6});const f=pose(1,0,40,-1);f.y=0;cam={e:[7,8.5,13],t:[.4,6.3,31]}},
+  '靴底の住人':()=>{Object.assign(g,{mode:'pose',z:20,size:1.5,ry:2.6});const f=pose(0,0,25,-1);f.y=4.2;cam={e:[1.6,1.5,12.5],t:[0,2.2,20]}},
+  '影読みの達人':()=>{Object.assign(g,{mode:'pose',x:-1,z:20,size:1.5,ry:2.5});const f=pose(0,8.4,30,-1);f.y=0;cam={e:[-.4,1.7,12.5],t:[.6,1.9,20]}},
+  'ぺちゃんこ':()=>{Object.assign(g,{mode:'flat',z:20,endT:.98});const f=pose(1,-3,36,-1);f.y=8;cam={e:[3,8,5],t:[1,2.5,22]}},
+  '知らない街へ':()=>{g.mode='city';night=1;cam={e:[.5,1.1,-4.2],t:[0,1.9,6]}}};
+SCENE['三刀流のアリ']=SCENE['靴の乗客'];
+const pose=(k,x,z,d)=>{const f=foot(k,x,z,d,9,true);f.st='pose';f.p=1;g.feet.push(f);return f};
+function shot(name,w,h){
+  const keep=[g,cam,night,shake,time],n=Math.min(12,g.crumbs);g=fresh();g.crumbs=n;night=0;shake=0;time=.4;
+  (SCENE[name]||(()=>{Object.assign(g,{mode:'pose',z:T.goal,y:2.5,size:2.4,ry:2.6});cam={e:[1.5,5,T.goal-13],t:[0,3.9,T.goal]}}))();
+  force=[w,h];render();const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,0,0);
+  force=null;[g,cam,night,shake,time]=keep;render();return o}
+async function card(){
+  const W=1080,H=1350,P=880,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),f='"Dela Gothic One","Hiragino Sans",sans-serif',b='"Zen Kaku Gothic New","Hiragino Sans",sans-serif';
+  try{await Promise.race([Promise.all([document.fonts.load('80px "Dela Gothic One"',last.title+last.big+'ANT SURVIVAL KING'),document.fonts.load('700 40px "Zen Kaku Gothic New"',last.sub)]),new Promise(r=>setTimeout(r,1500))])}catch{}
+  x.fillStyle='#ffd45c';x.fillRect(0,0,W,H);x.drawImage(shot(last.title,W,P),0,0);
+  const put=(t,y,size,col,font,wt='')=>{do{x.font=`${wt} ${size}px ${font}`;size-=2}while(x.measureText(t).width>W-120&&size>20);x.fillStyle=col;x.fillText(t,60,y)};
+  put(last.title,P+124,100,'#2a1410',f);put(last.big,P+244,92,'#d9361f',f);put(last.sub,P+322,42,'#2a1410',b,'700');
+  x.fillStyle='#2a1410';x.fillRect(0,H-90,W,90);put('ANT SURVIVAL KING',H-28,46,'#ffd45c',f);
+  $('cardimg').src=c.toDataURL('image/jpeg',.9);$('cardimg').alt=`${last.title} ${last.big} ${last.sub}`;$('cardbox').hidden=false;$('copy').focus({preventScroll:true})}
+let endAt=0;const ready=()=>performance.now()-endAt>350;
+function begin(){if(!ready())return;audio();reset();held=false;$('shrink').classList.remove('on');g.mode='run';g.next=1.5;{const f=foot(0,0,31,-1,.75);f.intro=true;f.ground=.9;g.feet.push(f)}rec.plays++;save();cam={e:[0,4,-9],t:[0,5,12]};$('start').hidden=$('end').hidden=true;$('hud').hidden=$('shrink').hidden=false;$('tip').hidden=true}
+$('play').onclick=$('again').onclick=begin;
+$('card').onclick=()=>{if(ready())card()};
+for(const i of[0,1])$('chips'+i).onclick=()=>{if(ready())$('typebox').hidden=false};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.over').hidden=true);
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.over').forEach(o=>o.hidden=true)});
+$('reset').onclick=()=>{rec=zero();save();log()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(share);$('copy').textContent='コピーした'}catch{$('copy').textContent='コピー不可'}};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音 オフ':'音 オン'};
+const hold=v=>{held=v;$('shrink').classList.toggle('on',v)};
+const B=$('shrink');B.onpointerdown=e=>{e.preventDefault();try{B.setPointerCapture(e.pointerId)}catch{}hold(true)};B.onpointerup=B.onpointercancel=B.onlostpointercapture=()=>hold(false);B.oncontextmenu=e=>e.preventDefault();
+let drag=null;cv.onpointerdown=e=>{if(!$('end').hidden){begin();return}drag={id:e.pointerId,x:e.clientX,tx:g.tx};try{cv.setPointerCapture(e.pointerId)}catch{}};
+cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;g.tx=clamp(g.tx+(e.clientX-drag.x)*22/Math.min(innerWidth,560),-T.limit,T.limit);drag.x=e.clientX;g.moved=true};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.repeat)e.preventDefault();if(e.code==='Space'&&g.mode==='run'){e.preventDefault();if(!e.repeat)hold(true)}if(/Arrow/.test(e.code)&&g.mode==='run')e.preventDefault();keys[e.code]=true});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space'){if(g.mode==='run')e.preventDefault();hold(false)}});
+const drop=()=>{keys={};hold(false);drag=null};addEventListener('blur',drop);
+document.addEventListener('visibilitychange',drop);
+/* iPhone：ほかのアプリから戻ると音が止まったままになるので、触れたときに再開する */
+for(const v of['pointerdown','touchend'])addEventListener(v,()=>{if(ac&&ac.state!=='running')ac.resume().catch(()=>{})},{capture:true,passive:true});
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+reset();log();
+if(gl){build();
+  /* タイトルの靴 */
+  const ts=foot(0,1.5,17,-1,9,true);ts.st='pose';ts.y=6.5;ts.p=.8;g.feet.push(ts);
+  let last=0,auto=true;const loop=n=>{if(auto){const dt=Math.min(.04,(n-last)/1000||0);last=n;step(dt);render();hud()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  /* 動作確認用 */
+  window.antTest={T,get g(){return g},score,shot,SCENE,stop(){auto=false},hold,step,render(){render();hud()},groove,SOLE};
+}
+}
+</script>
+</body>
+</html>

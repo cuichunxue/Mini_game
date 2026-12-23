@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "182";
+window.GAMES_VERSION = "183";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1000,5 +1000,15 @@ window.GAMES = [
     emoji: "🚢",
     color: "#06201f",
     accent: "#ff5a2b"
+  },
+  {
+    id: "ant-survival-king",
+    title: "ANT SURVIVAL KING アリ生存王",
+    description: "パンくずを巣まで運べ！歩道を渡るアリに、巨大な靴が次々と降ってくる3Dサバイバル。影を見てよけるか、縮んで靴底の溝に潜るか。靴に乗れば一気に進め、縮まずにかわすほど高得点。",
+    path: "games/ant-survival-king/index.html",
+    noAudioHelper: true,
+    emoji: "🐜",
+    color: "#a8431f",
+    accent: "#ffd45c"
   }
 ];
