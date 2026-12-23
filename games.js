@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "168";
+window.GAMES_VERSION = "169";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -878,6 +878,16 @@ window.GAMES = [
     emoji: "🏉",
     color: "#061832",
     accent: "#ffcc33"
+  },
+  {
+    id: "umbrella-slide-king",
+    title: "UMBRELLA SLIDE KING 傘すべり王",
+    description: "黄色い傘で凍った坂の街を滑り、3,000m先の会社へ出勤！ 傘を開いてドリフト、溜めて加速、200km/hを超えたら空も飛べる。10種類の結末を集める3Dアクション",
+    path: "games/umbrella-slide-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "☂️",
+    color: "#10141b",
+    accent: "#ffd21a"
   },
   {
     id: "sky-pedal",
