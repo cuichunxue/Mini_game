@@ -35,6 +35,8 @@
 
   /* ---------- data ---------- */
   const V = encodeURIComponent(window.GAMES_VERSION || "");
+  const VER = window.VERSIONS || {}; // 中身ごとの印。変わったゲームだけ読み直しになる（tools/build.py が作る）
+  const verGame = id => VER[id]?.[0] || V, verImg = id => VER[id]?.[1] || V;
   const REPO = "https://github.com/cuichunxue/mini_game";
   const CAT = window.CATALOG || {};
   const GENRES = {
@@ -204,7 +206,7 @@
 
   /* ---------- 部品 ---------- */
   const heart = `<svg aria-hidden="true"><use href="#i-heart"/></svg>`;
-  const pic = g => `<span class="emoji" aria-hidden="true">${esc(g.emoji || "🎮")}</span>${g.builtin ? `<img src="thumbs/${encodeURIComponent(g.id)}.webp?v=${V}" alt="" loading="lazy" decoding="async" width="480" height="360">` : ""}`;
+  const pic = g => `<span class="emoji" aria-hidden="true">${esc(g.emoji || "🎮")}</span>${g.builtin ? `<img src="thumbs/${encodeURIComponent(g.id)}.webp?v=${verImg(g.id)}" alt="" loading="lazy" decoding="async" width="480" height="360">` : ""}`;
   const favBtn = g => `<button class="fav" data-fav="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}" aria-label="${esc(g.title)} をお気に入りに入れる">${heart}</button>`;
   function card(g, opt = {}) {
     const flag = opt.flag || (played(g) ? "" : g.isNew ? `<span class="flag">新着</span>` : "");
@@ -286,12 +288,22 @@
     if (words.length) { const r = g => words.reduce((s, w) => s + (norm(g.title).includes(w) ? 3 : 0) + (norm(g.kw + g.hook).includes(w) ? 2 : 0), 0); return [...byPopular(list)].sort((a, b) => r(b) - r(a)); }
     return byPopular(list);
   }
+  const nodeCache = new Map();
+  function cardNode(g) {
+    let n = nodeCache.get(g.id);
+    if (!n) { const t = document.createElement("template"); t.innerHTML = card(g).trim(); n = t.content.firstChild; nodeCache.set(g.id, n); }
+    return n;
+  }
   function renderResults() {
     const list = filtered(), any = F.q || F.g || F.m || F.u;
     $("#cnt").textContent = any ? `${list.length}本` : `全${list.length}本`;
     $("#clear").hidden = !any;
-    $("#res").innerHTML = list.map(g => card(g)).join("") + (manage ? `<button class="card add" id="addCard">＋ ゲームを追加</button>` : "") ||
-      `<div class="empty"><h3>ぴったりのゲームがありません</h3><p>条件を減らすか、ほかのことばで試してください。</p>
+    // カードは作り直さず並べ替える（1文字打つたびに画像がちらつかないように）
+    const res = $("#res"), nodes = list.map(cardNode);
+    if (nodes.length || manage) {
+      res.replaceChildren(...nodes);
+      if (manage) res.insertAdjacentHTML("beforeend", `<button class="card add" id="addCard">＋ ゲームを追加</button>`);
+    } else res.innerHTML = `<div class="empty"><h3>ぴったりのゲームがありません</h3><p>条件を減らすか、ほかのことばで試してください。</p>
         <div class="chips wraps">${["車", "動物", "侍", "ラーメン", "サッカー", "空", "雪", "対戦"].map(w => `<button class="chip" data-word="${w}">${w}</button>`).join("")}</div>
         <button class="btn" data-act="clear">条件をすべて外す</button></div>`;
     document.querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", F.g === b.dataset.g));
@@ -300,11 +312,12 @@
     $("#qx").hidden = !F.q;
   }
   function renderFind() {
-    view.innerHTML = `<div class="wrap">
+    nodeCache.clear(); // 遊んだ印やお気に入りが変わっているかもしれない
+    view.innerHTML = `<div class="wrap"><h1 class="sr">ゲームをさがす</h1>
       ${manage ? `<div class="manage-bar"><p>管理モード：✕ で削除、「＋」で追加できます。変更はこのブラウザだけに保存されます。</p><div>
         <button class="btn primary" id="addBtn">＋ ゲームを追加</button><button class="btn" id="admBtn">みんなの感想を見る</button><button class="btn" id="restoreBtn" ${hidden.size ? "" : "hidden"}>削除したゲームを元に戻す</button></div></div>` : ""}
-      <div class="finder"><div class="sbox"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="例：車、忍者、ラーメン" aria-label="ゲームをさがす" value="${esc(F.q)}"><button id="qx" aria-label="入力を消す" hidden>✕</button></div>
-        <div class="chips" role="group" aria-label="気分や条件"><button class="chip" data-u="1">まだ遊んでいない</button>${Object.entries(MOODS).map(([k, m]) => `<button class="chip" data-m="${k}">${m[0]} ${m[1]}</button>`).join("")}</div>
+      <div class="sbar"><div class="sbox"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="例：車、忍者、ラーメン" aria-label="ゲームをさがす" value="${esc(F.q)}"><button id="qx" aria-label="入力を消す" hidden>✕</button></div></div>
+      <div class="finder"><div class="chips" role="group" aria-label="気分や条件"><button class="chip" data-u="1">まだ遊んでいない</button>${Object.entries(MOODS).map(([k, m]) => `<button class="chip" data-m="${k}">${m[0]} ${m[1]}</button>`).join("")}</div>
         <div class="chips" role="group" aria-label="ジャンル">${Object.entries(GENRES).map(([k, g]) => `<button class="chip" data-g="${k}">${g[0]} ${g[1]}</button>`).join("")}</div>
       </div>
       <div class="bar"><p id="cnt" aria-live="polite"></p><button class="link" id="clear" data-act="clear">条件を外す</button>
@@ -320,7 +333,7 @@
   function renderMy() {
     const all = allGames(), ids = Object.keys(hist).filter(findGame).sort((a, b) => hist[b].t - hist[a].t), nB = all.length, pct = Math.round(ids.length / Math.max(1, nB) * 100);
     const f = favs.map(findGame).filter(Boolean);
-    view.innerHTML = `<div class="wrap">
+    view.innerHTML = `<div class="wrap"><h1 class="sr">マイページ</h1>
       <div class="stats"><div><b class="num">${ids.length}</b>遊んだゲーム</div><div><b class="num">${streak()}</b>日連続</div><div><b class="num">${Object.keys(votes).length}</b>送った感想</div></div>
       <div class="meter" role="img" aria-label="全${nB}本のうち${ids.length}本"><i style="width:${pct}%"></i></div>
       <p class="hint">全${nB}本の${pct}%を制覇。<a class="link" style="min-height:0" href="#/find?u=1">まだ遊んでいないゲームを見る</a></p>
@@ -656,7 +669,7 @@
     if (!g) { location.replace("#/"); toast("ゲームが見つかりません"); return; }
     let src = g.path;
     // 組み込みゲームはバージョンを付けて、古いキャッシュが使われないようにする
-    if (g.builtin && V) src += (src.includes("?") ? "&" : "?") + "v=" + V;
+    if (g.builtin && V) src += (src.includes("?") ? "&" : "?") + "v=" + verGame(g.id);
     if (/[?&]debug=1/.test(location.search)) src += (src.includes("?") ? "&" : "?") + "debug=1"; // pass the diagnostics flag through to the game
     if (g.fileKey) {
       const html = await idb.get(g.fileKey).catch(() => null);

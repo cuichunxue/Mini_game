@@ -11,9 +11,22 @@ games.js                 組み込みゲームの一覧（ここに登録した�
 catalog.js               ゲームの分類・ひとこと・検索キーワード、一面に出すゲーム、回数の初期値
 thumbs/<id>.webp         一覧の画像（480x360）。無いゲームは絵文字で表示される
 thumbs/big-<id>.webp     一面の画像（960x720）。catalog.js の HEROES に書いたゲームだけ必要
+fonts/dela.woff2         見出し用フォント（Dela Gothic One, OFL）を使う文字だけに切り出したもの
+versions.js              ゲームと画像の中身の印。tools/build.py が作る（手で直さない）
+tools/build.py           公開前に動かす道具
 games/<id>/index.html    各ゲーム本体
 games/shared/three.min.js   3Dゲーム用の共通ライブラリ
 ```
+
+## 公開前に必ず動かす
+
+```
+python3 tools/build.py --bump
+```
+
+番号（`GAMES_VERSION` と `?v=`）と `versions.js` がまとめて更新される。動かし忘れると、遊ぶ人の端末に古いゲームが残ることがある。
+中身を変えたゲームだけが読み直しになり、ほかのゲームは端末のキャッシュがそのまま使われる。
+見出しやひとことに新しい漢字を使ったときは `--font DelaGothicOne-Regular.ttf` も付ける（Google Fonts の OFL フォント。`pip install fonttools brotli` が必要）。
 
 ## 画面
 
