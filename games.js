@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "184";
+window.GAMES_VERSION = "185";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1020,5 +1020,15 @@ window.GAMES = [
     emoji: "📄",
     color: "#2450c8",
     accent: "#ffd23c"
+  },
+  {
+    id: "washer-escape",
+    title: "洗濯機から脱出せよ WASHING MACHINE ESCAPE",
+    description: "回るドラム式洗濯機の中から、ゴム人形を生きて脱出させろ！押してつかみ、スワイプでねらい、離して飛ぶ3D物理アクション。ロックを壊して正面突破か、お湯で縮んで排水口か、高速回転で投入口か。出口は3つ。",
+    path: "games/washer-escape/index.html",
+    noAudioHelper: true,
+    emoji: "🧺",
+    color: "#e8432d",
+    accent: "#ffd21f"
   }
 ];

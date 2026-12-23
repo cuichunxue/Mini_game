@@ -117,11 +117,12 @@ window.CATALOG = {
 "factory-king":["story","z","町工場を世界企業へ","経営 工場 カード 会社 社長"],
 "pacific-storm-king":["story","zs","30mの波を越えろ","船 貨物船 海 嵐 波 太平洋"],
 "ant-survival-king":["chaos","sqe","降ってくる靴を生きのびろ","アリ 蟻 あり 虫 昆虫 靴 くつ パンくず 巣 影"],
-"paper-escape-king":["chaos","vse","ちぎれるほど速くなる","紙 紙飛行機 折り紙 シュレッダー 会社 オフィス 逃げる 脱出 走る"]
+"paper-escape-king":["chaos","vse","ちぎれるほど速くなる","紙 紙飛行機 折り紙 シュレッダー 会社 オフィス 逃げる 脱出 走る"],
+"washer-escape":["chaos","lqe","回る洗濯機から飛び出せ","洗濯機 洗濯 せんたく 乾燥機 くつ下 家電 人形 水 泡 逃げる"]
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "scooter-luge-king": 3.2};
