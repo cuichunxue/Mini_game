@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "170";
+window.GAMES_VERSION = "171";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -898,6 +898,16 @@ window.GAMES = [
     emoji: "🍜",
     color: "#8d0c14",
     accent: "#ffc31f"
+  },
+  {
+    id: "bag-surf-king",
+    title: "BAG SURF KING 通勤カバン滑走王",
+    description: "遅刻まで80秒、通勤カバンに乗って雪の街を5km滑走！中身を捨てるほど軽く速くなり、カバンはボード→スキー→車輪→ロケットに変形。盾や翼も使いこなし、9つの結末を集めろ",
+    path: "games/bag-surf-king/index.html",
+    noAudioHelper: true, // slide steering + long press + swipe up: keep the iPhone Safari audio helper off (game unlocks audio itself)
+    emoji: "💼",
+    color: "#0c2430",
+    accent: "#ff8a2b"
   },
   {
     id: "sky-pedal",

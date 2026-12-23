@@ -1,0 +1,59 @@
+/* ===== 主人公とカバンの描画 ===== */
+const SUIT=[.10,.13,.24],SKIN=[.95,.73,.58],SHIRT=[.96,.97,1],TIE=[.90,.16,.10],LEA=[.16,.08,.05],HAIR=[.05,.045,.05];
+function limb(B,a,b,r,c,r2){a=M.pt(B,a);b=M.pt(B,b);const d=V.sub(b,a),l=V.len(d)||.001,y=V.mul(d,1/l),x=V.norm(V.cross(abs(y[1])<.9?[0,1,0]:[1,0,0],y)),z=V.cross(x,y);draw(T.cyl,M.basis(V.mul(x,r),V.mul(y,l),V.mul(z,r),a),c);draw(T.ball,M.basis([r,0,0],[0,r,0],[0,0,r],a),c);const q=r2||r;draw(T.ball,M.basis([q,0,0],[0,q,0],[0,0,q],b),c)}
+const blob=(B,p,s,c,m=T.ball)=>draw(m,M.all(B,M.tr(...p),M.sc(...s)),c);
+const joint=(a,b,L,pole)=>{const d=V.len(V.sub(b,a)),k=sqrt(max(.0009,L*L/4-d*d/4));return V.add(V.mix(a,b,.5),V.norm(pole),k)};
+/* q: hip spine fl fr hl hr(手足の目標) head hy(首の向き) wind flail suit boss */
+function person(B,q){const t=q.t,w=q.wind||0,SU=q.suit||SUIT,TI=q.tie||TIE,N=(i,k=1)=>q.flail?[sin(t*9+i*2.1)*k,cos(t*11+i*1.3)*k,sin(t*8+i*3.7)*k]:[0,0,0];const H=q.hip,ch=V.add(H,q.spine,.50),up=V.norm(q.spine),nk=V.add(ch,up,.14),hd=V.add(nk,V.norm(V.add(up,q.head||[0,.25,-.05])),.20);
+ [[-1,q.fl],[1,q.fr]].forEach(([g,f],i)=>{const a=V.add(H,[g*.11,-.02,0]),F=V.add(f,N(i,.22)),k=joint(a,F,.90,[g*.45,.1,-1]);limb(B,a,k,.088,SU,.072);limb(B,k,F,.07,SU,.056);blob(B,V.add(F,[0,-.05,-.07]),[.064,.055,.16],LEA)});
+ limb(B,H,ch,.155,SU,.18);limb(B,V.add(ch,[-.16,0,0]),V.add(ch,[.16,0,0]),.10,SU);limb(B,ch,nk,.06,SHIRT);
+ const fw=V.norm(V.cross(up,[1,0,0])),fr=V.mul(fw,fw[2]<0?1:-1);limb(B,V.add(V.add(H,up,.18),fr,.105),V.add(V.add(ch,up,.05),fr,.118),.065,SHIRT);
+ let p=V.add(V.add(ch,up,.10),fr,.17);const wd=q.wd||[1,.4,.5];for(let i=0;i<5;i++){const fl=sat(w),e=V.add(p,V.norm([mix(0,wd[0]+sin(t*17+i)*.25,fl),mix(-1,wd[1]+sin(t*23+i*1.4)*.35,fl),mix(-.05,wd[2],fl)]),.10);limb(B,p,e,.026+i*.004,TI);p=e}
+ for(const g of[-1,1]){const a=V.add(H,[g*.10,.05,.10]);limb(B,a,V.add(a,V.norm([g*.25+sin(t*19+g)*.18*w,mix(-1,.1+sin(t*21+g*2)*.3,sat(w)),.8*w+.1]),.32),.062,SU,.035)}
+ [[-1,q.hl],[1,q.hr]].forEach(([g,h],i)=>{const a=V.add(ch,[g*.20,.02,0]),h2=V.add(h,N(i+4,.3)),e=joint(a,h2,.64,[g*.8,-.7,.4]);limb(B,a,e,.066,SU,.056);limb(B,e,h2,.053,SU,.046);const d=V.norm(V.sub(h2,e));limb(B,h2,V.add(h2,d,.03),.043,SHIRT);blob(B,V.add(h2,d,.08),[.056,.056,.056],SKIN)});
+ const E=M.all(B,M.tr(...hd),M.ry(q.hy||0));blob(E,[0,0,0],[.125,.15,.135],SKIN);blob(E,[0,.05,.03],[.135,.135,.14],q.boss?[.75,.75,.78]:HAIR);if(!q.boss)for(let i=0;i<4;i++)blob(E,[-.07+i*.045,.145,-.05+sin(t*20+i)*.012*w],[.045,.05,.08],HAIR);
+ for(const g of[-1,1]){blob(E,[g*.05,.005,-.118],[.030,.036,.016],[1,1,1]);blob(E,[g*.047,.005,-.132],[.013,.018,.008],[.03,.03,.04]);blob(E,[g*.05,.062,-.122],[.030,.008,.01],q.boss?[.6,.6,.62]:HAIR,T.cube);blob(E,[g*.128,-.005,0],[.022,.038,.028],SKIN);if(q.boss)blob(E,[g*.05,.005,-.142],[.04,.004,.004],[.1,.1,.12],T.cube)}
+ blob(E,[0,-.022,-.14],[.02,.024,.024],[.92,.66,.52]);const mo=q.mouth===undefined?1:q.mouth;blob(E,[0,-.078,-.112],[.038,.008+.03*mo,.016],[.40,.08,.09]);return{hd,ch}}
+const bagM=(B,p,ry,rx,s)=>draw(T.bag,M.all(B,M.tr(...p),M.ry(ry),M.rx(rx),M.sc(...s)),LE);
+/* 自分で走って出勤するカバン。目は後ろ(本人の側)についている */
+function bagRunner(B,t,run=1,flip=1){const h=.62+abs(sin(t*14))*.10*run;bagM(B,[0,h+.12,0],flip>0?0:PI,.12*run,[1.35,1.35,1.5]);
+ for(const g of[-1,1]){const a=t*14+(g>0?PI:0),f=[g*.2,.10+max(0,sin(a))*.24*run,-cos(a)*.40*run],hip=[g*.2,h-.14,0],k=joint(hip,f,.56,[g*.1,0,-1]);limb(B,hip,k,.045,SUIT);limb(B,k,f,.045,SUIT);blob(B,V.add(f,[0,-.03,-.07*flip]),[.075,.06,.15],LEA);
+  const y=h+.26,z=.17*flip;blob(B,[g*.15,y,z],[.095,.115,.05],[1,1,1]);blob(B,[g*.15+sin(t*3)*.02,y+.01,z+.045*flip],[.04,.055,.02],[.03,.03,.05]);
+  const sh=[g*.42,h+.10,0],ha=[g*(.66),h+.10+sin(a)*.25*run+(1-run)*.35,cos(a)*.2*run];limb(B,sh,ha,.035,SUIT);blob(B,ha,[.06,.06,.06],[1,1,1])}}
+function flame(B,p,k,t){for(let i=0;i<5;i++){const r=(.15-.024*i)*(.8+.3*sin(t*61+i*2)),z=p[2]+i*.24*k*(1+.15*sin(t*47+i));draw(T.ball,M.all(B,M.tr(p[0]+sin(t*53+i)*.02*i,p[1],z),M.sc(r,r,r*2*k)),[[5.5,5.2,4],[5,3.6,1.2],[4,2,.4],[2.6,.9,.2],[1.6,.4,.15]][i])}}
+const EASE=t=>1-exp(-t*9)*cos(t*16);
+function hero(B,time){const t=time,w=sat(P.v/60),gr=P.h-P.g<.25,st=P.st,rg=P.rag>0,sp=sat((P.v*KM-250)/250),T1=P.tum,m=EASE(P.mt),ld=P.items.length/6;
+ const lean=clamp(-(P.vx*.020+st*.16),-.8,.8)+(P.stum>0?sin(t*26)*.2:0),pv=P.act==='wheel'?1.3:.85;
+ const fly=!gr&&!rg,C=M.all(B,M.tr(0,pv,0),M.rz(lean+T1[2]+P.roll),M.ry(-st*.35+T1[1]),M.rx(T1[0]+(fly&&P.act!=='glide'?.10:0)),M.tr(0,-pv,0)),sh=sp*.02*sin(t*71);
+ const wd=[.35-st*.5,.35,1.2],base={t,wind:w,wd,mouth:.35+.65*sat(sp+(fly?.7:0))};
+ if(rg){person(C,{...base,flail:1,mouth:1,hip:[0,.9,0],spine:V.norm([0,1,-.1]),fl:[-.4,.15,.2],fr:[.45,.25,-.3],hl:[-.65,1.4,-.2],hr:[.65,1.6,.1]});if(!P.chase)bagM(C,[1.1+sin(t*8)*.2,1.6,-.5],t*7,t*5,[1.2,1.2,.6+ld]);return}
+ if(P.chase){const r=t*13;person(C,{...base,mouth:1,hip:[0,.80+abs(sin(r))*.05,.1],spine:V.norm([0,1,-.55]),fl:[-.16,.12+max(0,sin(r))*.3,-cos(r)*.42],fr:[.16,.12+max(0,-sin(r))*.3,cos(r)*.42],hl:[-.30,1.35,-.72],hr:[.30,1.45,-.66]});return}
+ const surf=(top,o={})=>{const R=M.mul(C,M.mul(M.tr(0,top,0),M.ry(-1.15)));person(R,{...base,wd:[1.1,.35,-.2],hip:[0,mix(.72,.56,w)+sh+(fly?-.06:0),.10],spine:V.norm([-.18*w,1,-.22]),fl:[-.38,.10,-.02],fr:[.38,.10,-.02],hl:[-.72,1.12+st*.25+(fly?.35:0),-.12],hr:[.70,1.18-st*.25+(fly?.35:0),.05],hy:.95,...o});return R};
+ const a=P.act;
+ if(P.giant>0){const g=P.gs,j=1+.03*sin(t*30);bagM(C,[0,.16*g*j,0],PI/2,-PI/2,[2.0*g,1.45*g,2.1*g*j]);surf(.32*g*j);for(let i=0;i<5;i++)draw(T.sheet,M.all(C,M.tr(sin(i*2.3+t*5)*.5*g,.35*g+.1*sin(t*9+i),(i-2)*.3*g),M.rx(sin(t*11+i)),M.rz(i)));return}
+ if(a==='guard'){const s=1.75+.15*sin(t*40)*(P.gflash>0?1:0);person(C,{...base,hip:[0,.55,.22],spine:V.norm([0,1,-.45]),fl:[-.28,.08,.35],fr:[.26,.08,-.25],hl:[-.36,.95,-.50],hr:[.36,.95,-.50]});bagM(C,[0,.82,-.74],PI,-.18,[s*m,s*m,1.1+ld]);return}
+ if(a==='glide'){const f=sin(t*7)*.06,y=2.0+sh;for(const g of[1,-1])draw(g>0?T.wing:T.wingL,M.all(C,M.tr(0,y,-.15),M.rz(g*(.10+f)),M.sc(max(.05,m)*(P.items.includes('umb')?1.2:1),1,1.15)),LE);bagM(C,[0,y,-.05],PI/2,-PI/2,[1.7,.7,.8]);const k=sin(t*6)*.10;person(C,{...base,mouth:.9,hip:[st*-.12,1.05,.42],spine:V.norm([st*.08,1,-.55]),fl:[-.16,.42+k,1.0],fr:[.17,.52-k,.95],hl:[-.30,1.88,-.20],hr:[.30,1.88,-.20]});return}
+ if(a==='sail'){bagM(C,[0,.11,0],PI/2,-PI/2,[2.0,1.35,.8]);const b=.10*sin(t*8);limb(C,[0,.2,-.25],[0,2.5,-.25],.025,BR);for(const g of[1,-1])draw(g>0?T.wing:T.wingL,M.all(C,M.tr(0,1.35+g*.0,-.35),M.rx(-PI/2+.15),M.rz(g*b),M.sc(.75*m,1,1.5)),LE);person(C,{...base,hip:[0,.72,.45],spine:V.norm([0,1,.18]),fl:[-.2,.3,.30],fr:[.2,.3,.05],hl:[-.06,1.35,-.18],hr:[.06,1.55,-.18]});return}
+ if(P.form==='ski'){for(const g of[-1,1])bagM(C,[g*.21,.07+(fly?.05*g*sin(t*5):0),-.05+g*.08*sin(t*3)],PI/2,-PI/2,[2.35*m,.52,.8]);person(C,{...base,hip:[0,mix(.70,.52,w)+sh,.18],spine:V.norm([0,1,-.65]),fl:[-.21,.24,.02],fr:[.21,.24,-.06],hl:[-.40-(fly?.4:0),.72+(fly?.5:0),-.25],hr:[.40+(fly?.4:0),.72+(fly?.5:0),-.25]});return}
+ if(P.form==='wheel'){draw(T.wheel,M.all(C,M.tr(0,.53,0),M.rx(-P.spin),M.sc(1.15,m,m)),LE);const r=P.spin*.5,q=(x)=>[x,1.13+max(0,sin(r+(x>0?PI:0)))*.22,-cos(r+(x>0?PI:0))*.24];person(C,{...base,hip:[0,1.74+sh,.03],spine:V.norm([sin(t*5)*.10,1,-.16]),fl:q(-.12),fr:q(.12),hl:[-.80,2.2+sin(t*9)*.16+st*.3,0],hr:[.80,2.2-sin(t*9)*.16-st*.3,0]});return}
+ if(P.form==='rocket'){const y=.30+sh;bagM(C,[0,y,0],PI/2,-PI/2+.05,[2.1*m,1.05,1.3]);for(const g of[-1,1]){limb(C,[g*.13,y,.5],[g*.13,y,.78],.085,[.5,.54,.58],.10);flame(C,[g*.13,y,.95],.7+sp*.8+(P.boost>0?.6:0),t+g)}person(C,{...base,mouth:1,hip:[0,y+.30,.18],spine:V.norm([0,1,.12-.25*sp]),fl:[-.36,y+.05,-.52],fr:[.36,y+.05,-.52],hl:[-.06,y+.40,-.42],hr:[.55+sin(t*8)*.12,y+1.55,.25+cos(t*8)*.12]});return}
+ bagM(C,[0,.075*(1+ld*.7)+.02,0],PI/2,-PI/2,[2.05*m,1.35,1+ld*.7]);surf(.15*(1+ld*.7)+.02)}
+/* 中身を1個描く */
+const itemM=(k,m,s=1)=>draw(T[k==='pc'?'pc':k],M.mul(m,M.sc(s,s,s)));
+/* ===== 結末の場面 ===== */
+function endHero(time){const e=G.end,k=sat(G.et/1.2),ez=k*k*(3-2*k),ar=[,1,0,1,1,2,.5,2,0,1][e],t=trk(GOAL+10),F=V.norm([t.f[0],0,t.f[2]]);let p=V.mix(G.from,G.to,ez);p[1]+=sin(PI*k)*ar;G.hp=p;
+ const fb=(f,p2=p)=>{const u=[0,1,0],r=V.norm(V.cross(f,u));return M.basis(r,u,V.mul(f,-1),p2)},back=V.mul(F,-1),side=V.norm(V.add(back,t.r,.55)),land=k>=1;
+ const boss=(s,x,y,o={})=>person(fb(back,G.flat(s,x,y)),{t:time,boss:1,suit:[.36,.35,.38],tie:[.16,.36,.60],hip:[0,.92,0],spine:[0,1,0],fl:[-.14,.06,0],fr:[.14,.06,0],hl:[-.34,.80,-.05],hr:[.34,.80,-.05],mouth:.2,...o});
+ const stand={t:time,wind:(1-ez)*.9,hip:[0,.88,0],spine:V.norm([0,1,-.03]),fl:[-.15,.06,-.02],fr:[.17,.06,.05],hl:[-.38,.80,-.02],hr:[.42,.85,-.05],head:[0,.3,0],mouth:.5};
+ if(e===8){const c=G.sp,o=time*.35,B=M.all(fb(back,c),M.rz(sin(o*1.7)*.35-.25),M.ry(sin(o)*.4),M.rx(.15)),ec=V.add(V.add(c,F,17),[0,-15,0]);draw(T.earth,M.all(M.tr(...ec),M.ry(time*.03),M.sc(13,13,13)),undefined,false);for(const g of[1,-1])draw(g>0?T.wing:T.wingL,M.all(B,M.tr(0,.45,.36),M.rx(-PI/2),M.rz(g*.12*sin(time*2)),M.sc(1.1,1,.8)),LE);person(B,{...stand,wind:.5,wd:[.8,.7,-.3],hip:[0,.1,0],fl:[-.32,-.72,.15],fr:[.30,-.62,-.2],hl:[-.72,.75,-.15],hr:[.45,1.35,-.15],mouth:.8});bagM(B,[0,.45,.30],PI,0,[1.2,1.4,1.2]);P.items.forEach((q,i)=>itemM(q,M.all(M.tr(...c),M.ry(o*2+i*1.6),M.tr(1.7,.3+sin(i*2)*.6,0),M.rx(o+i)),1));return}
+ if(e===2){const bp=V.mix(G.bag||G.from,G.flat(GOAL+.6,0,.06),ez);bagRunner(fb(F,bp),time,1-ez*.96,1);boss(GOAL+3.6,2.1,.2,{hl:[-.4,1.1,-.4],hr:[.55,1.72,-.1],mouth:.9});
+  const q=G.et,fp=G.flat(GOAL-6+q*36,-6-q*8,3+q*30-q*q*1.2);G.far=fp;const B=M.all(M.tr(...fp),M.rx(q*7),M.rz(q*5));if(q<7)person(B,{...stand,wind:1,flail:1,mouth:1,fl:[-.4,.15,.2],fr:[.45,.25,-.3],hl:[-.65,1.4,-.2],hr:[.65,1.6,.1]});return}
+ if(e===6){P.v=80;P.rag=0;P.act='';P.st=0;P.vx=0;P.mt=9;P.tum=[0,0,0];P.h=P.g=0;hero(fb(F),time);boss(GOAL+3,2.3,.06,{hl:[-.6,1.6,-.2],hr:[.6,1.7,-.2],mouth:1});if(G.et<2)for(let i=0;i<3;i++)puff(V.add(p,[fx(-1,1),.3,0]),[fx(-4,4),fx(1,6),fx(-4,4)],.8,.14,[.95,.97,1],.8,.5,9);return}
+ const B=fb(side);
+ if(e===4){const bp=V.mix(G.from,G.flat(GOAL+24,0,1.52),ez);bp[1]+=sin(PI*k)*5;itemM('bento',M.all(fb(back,bp),M.ry(.3+(1-k)*14),M.rx((1-k)*9)),1.5);boss(GOAL+25.3,0,.2,{hl:[-.62,1.62+sin(time*9)*.05,-.15],hr:[.62,1.62-sin(time*9)*.05,-.15],mouth:1});const C=M.all(fb(V.norm(V.add(F,t.r,-.5)),V.mix(G.from,G.flat(GOAL+20.4,-2.4,.38),ez)),M.rx(-PI/2*ez));person(C,{...stand,wind:0,hip:[0,0,0],fl:[-.2,-.88,0],fr:[.22,-.86,0],hl:[-.5,.75,0],hr:[.45,1.05,0]});return}
+ if(e===1){bagM(B,[0,.13,0],PI/2,-PI/2,[2.05,1.35,1.6]);person(M.mul(B,M.tr(0,.26,0)),{...stand,wind:max(stand.wind,.25),hl:land?[-.30,1.0,-.12]:[-.7,1.2,0],hr:land?[.34,1.92+sin(time*7)*.04,-.05]:[.7,1.2,0],mouth:.9})}
+ else if(e===3){const h=land?1:0;person(B,{...stand,hl:mixV([-.6,1.2,0],[-.72,1.12,-.25],h),hr:mixV([.6,1.2,0],[.72,1.12,-.25],h),mouth:.15});const sw=sin(time*3)*.15;bagM(B,[.86,.86,-.28],sw,PI+.1,[1,1,.35]);if(((time*.7)%1)<.5)draw(T.sheet,M.all(B,M.tr(.86+sin(time)*.1,.35,-.3),M.rx(time)),undefined)}
+ else if(e===5){person(B,{...stand,head:[0,.3,0],hr:land?[.30,1.62,-.22]:[.7,1.2,0],mouth:.4});bagM(B,[-.44,.48,-.02],0,0,[1,1,1.2]);person(fb(V.norm(V.add(back,t.r,-Math.sign(P.x)*.4)),G.flat(GOAL+2.6,Math.sign(P.x)*32+1.8,.05)),{...stand,wind:0,suit:[.46,.18,.22],tie:[1,.8,.2],hl:[-.60,1.35,-.3],hr:[.62,1.55+sin(time*8)*.12,-.2],mouth:.9})}
+ else if(e===7){const y=land?0:1;person(B,{...stand,wind:max(stand.wind,.7),hl:[-.40,1.0,.02],hr:land?[.28,1.55,-.24]:[.3,1.85,-.2],mouth:.6});if(land)bagM(B,[-.55,.24,.1],0,0,[1.1,1.1,1.3]);else for(const g of[1,-1])draw(g>0?T.wing:T.wingL,M.all(B,M.tr(0,2,-.1),M.rz(g*.1)),LE)}
+ else{person(B,{...stand,hr:land?[.20,1.62,.02]:[.7,1.2,0],hl:[-.46,1.05,-.32],mouth:.8});bagM(B,[-.44,.76,-.5],.3,-.9,[1.1,1.1,.6])}}
+const mixV=(a,b,t)=>V.mix(a,b,t);
