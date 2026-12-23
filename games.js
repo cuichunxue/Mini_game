@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "186";
+window.GAMES_VERSION = "187";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1030,5 +1030,15 @@ window.GAMES = [
     emoji: "🧺",
     color: "#e8432d",
     accent: "#ffd21f"
+  },
+  {
+    id: "ice-cube-escape",
+    title: "ICE CUBE ESCAPE 氷の大脱出",
+    description: "溶けていく氷になって、炎のフライパンから逃げ切れ！大きいうちに肉だんごを押すか、溶けて小さくなってすき間を抜けるか。脱出した先はまさかのミキサー。刃をよけて果物を押し込み、極上の一杯になれ。",
+    path: "games/ice-cube-escape/index.html",
+    noAudioHelper: true,
+    emoji: "🧊",
+    color: "#b3381d",
+    accent: "#bdf0ff"
   }
 ];
