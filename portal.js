@@ -140,7 +140,7 @@
     if (last && last.id === g.id && Date.now() - last.t < 5000) return; // 再読み込みなどの二重カウントを防ぐ
     try { sessionStorage.setItem("arcade.lastHit", JSON.stringify({ id: g.id, t: Date.now() })); } catch {}
     const h = hist[g.id] || { n: 0 };
-    hist[g.id] = { n: h.n + 1, t: Date.now() }; lsSet("arcade.hist", hist);
+    hist[g.id] = { ...h, n: h.n + 1, t: Date.now() }; lsSet("arcade.hist", hist);
     const k = dayKey(), d = days[k] ||= [];
     if (!d.includes(g.id)) d.push(g.id);
     lsSet("arcade.days", days);
@@ -179,10 +179,11 @@
     }
     return s;
   }
-  function recommend(base, n) {
+  function recommend(base, n, other) { // other: 気に入らなかったので、ちがう系統から出す
     const rnd = seeded(dayKey() + (base?.id || ""));
     return allGames().filter(g => g.builtin && g.id !== base?.id && votes[g.id]?.v !== "b")
-      .map(g => [likeScore(g, base) - (played(g) ? 3 : 0) + rnd() * 1.2 + Math.log1p(counts[g.id] || 0) * .15, g])
+      .filter(g => !other || g.genre !== base.genre)
+      .map(g => [likeScore(g, base) * (other ? -.4 : 1) + (other ? Math.log1p(counts[g.id] || 0) * .8 : 0) - (played(g) ? 3 : 0) + rnd() * 1.2 + Math.log1p(counts[g.id] || 0) * .15, g])
       .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
   }
   function dailyThree() {
@@ -235,6 +236,13 @@
   }
   const issueUrl = (title, body) => `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 
+  let noask = lsGet("arcade.noask", []);
+  function askHtml() {
+    const id = Object.keys(hist).sort((a, b) => hist[b].t - hist[a].t).find(id => findGame(id)?.builtin);
+    if (!id || votes[id] || noask.includes(id) || (hist[id].s || 0) < 15) return "";
+    const g = findGame(id);
+    return `<section class="ask" id="ask"><p>「${esc(g.title)}」はどうでしたか？</p><div>${Object.entries(FACES).map(([k, f]) => `<button data-quick="${k}" data-id="${esc(id)}"><i>${f[0]}</i>${f[1]}</button>`).join("")}</div><button class="link" data-noask="${esc(id)}">いまは答えない</button></section>`;
+  }
   function renderHome() {
     const all = allGames(), pop = byPopular(all.filter(g => g.builtin)), d3 = dailyThree(), today = days[dayKey()] || [];
     // 一面: 写真映えするゲームから日替わり（きょうの3本とは重ねない）
@@ -250,6 +258,7 @@
       <div class="cta"><a class="btn primary" href="${playHref(top)}">いますぐ遊ぶ</a><button class="btn" data-info="${esc(top.id)}">くわしく</button></div></div>
     </div></section>` : ""}
     <div class="wrap">
+      ${recent.length ? askHtml() : `<p class="intro">登録なし・無料で遊べる${all.length}本。</p>`}
       ${recent.length ? sec("つづきから遊ぶ", more("#/my", "記録を見る"), `<div class="shelf">${recent.map(g => card(g)).join("")}</div>`) : ""}
       ${sec("いまの気分は？", "", `<div class="moods">${Object.entries(MOODS).map(([k, m]) => `<a class="mood" href="#/find?m=${k}"><i>${m[0]}</i><span>${m[1]}<small>${m[2]}</small></span></a>`).join("")}<button class="mood" data-act="random"><i>🎲</i><span>おまかせ<small>選ばずに1本</small></span></button></div>`)}
       ${sec("きょうの3本", "", `<p class="note">毎日入れかわる3本。遊ぶとスタンプがつきます。</p><div class="daily">${d3.map(g => card(g, { stamp: today.includes(g.id), flag: " " })).join("")}</div>
@@ -336,13 +345,14 @@
   function whyHtml(g) {
     if (votes[g.id]) return `<p class="ok">感想を受け取りました。ありがとうございます！</p>`;
     if (!draft) return "";
-    return `<div style="display:grid;gap:10px"><p class="ok">ありがとうございます！ よければ理由も教えてください。</p><div class="chips wraps">${REASONS[draft.v].map(([k, t]) => `<button class="chip" data-why="${k}" aria-pressed="${draft.r.has(k)}">${t}</button>`).join("")}</div>
+    return `<div style="display:grid;gap:10px"><p class="ok">${{ g: "ありがとうございます！ どこがよかったですか？", o: "ありがとうございます！ 気になった点はありますか？", b: "正直な感想、助かります。どこを直せばいいですか？" }[draft.v]}</p><div class="chips wraps">${REASONS[draft.v].map(([k, t]) => `<button class="chip" data-why="${k}" aria-pressed="${draft.r.has(k)}">${t}</button>`).join("")}</div>
+      ${draft.v === "g" ? `<button class="btn yel" data-share="${esc(g.id)}">友だちに教える</button>` : ""}
       <a class="link" target="_blank" rel="noopener" href="${issueUrl(`【感想】${g.title}`, `ゲーム: ${g.title} (${g.id})\n評価: ${FACES[draft.v][1]}\n\n気づいたこと：\n`)}">ことばでくわしく伝える（GitHub）</a></div>`;
   }
   function commitDraft() {
     if (!draft) return;
     const { id, v, r } = draft; draft = null;
-    votes[id] = { v, r: [...r] }; lsSet("arcade.votes", votes);
+    votes[id] = { v, r: [...r] }; lsSet("arcade.votes", votes); $("#ask")?.remove();
     toast("感想を送りました。ありがとうございます！");
     if (findGame(id)?.builtin) post([`fb-${id}-${v}`, ...[...r].map(k => `fb-${id}-${k}`)]);
   }
@@ -369,19 +379,20 @@
       <div class="acts three"><a class="btn primary" href="${playHref(g)}">いますぐ遊ぶ</a><button class="btn" data-favt="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}">${favs.includes(g.id) ? "♥ 登録ずみ" : "♡ お気に入り"}</button><button class="btn" data-share="${esc(g.id)}">共有</button></div>
       <p>${esc(g.description || "")}</p>
       ${g.genre ? `<div class="chips wraps"><a class="chip" style="line-height:30px" href="#/find?g=${g.genre}">${GENRES[g.genre].join(" ")}</a>${[...g.moods].map(m => `<a class="chip" style="line-height:30px" href="#/find?m=${m}">${MOODS[m][0]} ${MOODS[m][1]}</a>`).join("")}</div>` : ""}
-      ${g.builtin ? `<p class="hint num">みんなで ${fmtN(counts[g.id])} 回プレイ${played(g) ? `（あなたは ${hist[g.id].n} 回）` : ""}</p>` : ""}
+      ${g.builtin ? `${(window.BIG || {})[g.id] ? `<p class="hint">最初の読み込みは約${window.BIG[g.id]}MB。Wi-Fiがおすすめです。</p>` : ""}<p class="hint num">みんなで ${fmtN(counts[g.id])} 回プレイ${played(g) ? `（あなたは ${hist[g.id].n} 回）` : ""}</p>` : ""}
       ${played(g) ? `<h4>遊んでみてどうでしたか？</h4>${facesHtml(g)}` : ""}
       ${g.builtin ? `<h4>似ているゲーム</h4><div class="next3">${recommend(g, 3).map(x => card(x)).join("")}</div>` : ""}</div>`, g.id);
     if (played(g)) { $("#why").innerHTML = whyHtml(g); loadFaces(g); }
   }
   // 遊び終わって戻ってきたとき: 感想を1タップで聞き、次の1本を出す
   let skips = lsGet("arcade.fbSkips", 0);
+  const nextHtml = (g, v) => `<h4>${v === "b" ? "気分を変えて、ちがうタイプはどう？" : "次はこれなんてどう？"}</h4><div class="next3" style="margin-top:8px">${recommend(g, 3, v === "b").map(x => card(x)).join("")}</div>`;
   function openAfter(g) {
     openSheet(`<button class="x" data-close aria-label="閉じる">✕</button>
       <div class="pane"><h2 style="padding-right:44px">どうだった？</h2><p style="margin-top:-10px;font-weight:700">${esc(g.title)}</p>
       ${facesHtml(g)}
       <div class="acts" style="grid-template-columns:1fr 1fr"><a class="btn" href="${playHref(g)}">もう一回</a><button class="btn" data-favt="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}">${favs.includes(g.id) ? "♥ 登録ずみ" : "♡ お気に入り"}</button></div>
-      <h4>次はこれなんてどう？</h4><div class="next3">${recommend(g, 3).map(x => card(x)).join("")}</div></div>`, g.id);
+      <div id="nextBox">${nextHtml(g)}</div></div>`, g.id);
     sheet.dataset.after = "1";
   }
   sheet.addEventListener("close", () => {
@@ -399,6 +410,7 @@
       draft = { id: g.id, v: f.dataset.face, r: new Set() };
       sheet.querySelectorAll("[data-face]").forEach(b => b.setAttribute("aria-pressed", b === f));
       $("#why").innerHTML = whyHtml(g);
+      if ($("#nextBox")) $("#nextBox").innerHTML = nextHtml(g, draft.v);
     }
     if (w && draft) { const k = w.dataset.why; draft.r.has(k) ? draft.r.delete(k) : draft.r.add(k); w.setAttribute("aria-pressed", draft.r.has(k)); }
   });
@@ -434,6 +446,7 @@
   async function share(g) {
     const url = location.origin + location.pathname + playHref(g), text = `${g.hook || ""}「${g.title}」`;
     try {
+      if (sheet.open && !navigator.share) { await navigator.clipboard.writeText(`${text} ${url}`); const b = sheet.querySelector("[data-share]"); if (b) b.textContent = "リンクをコピーしました"; return; }
       if (navigator.share) await navigator.share({ title: g.title, text, url });
       else { await navigator.clipboard.writeText(`${text} ${url}`); toast("リンクをコピーしました"); }
     } catch (e) { if (e.name !== "AbortError") toast("共有できませんでした"); }
@@ -447,6 +460,8 @@
     if ((b = t("[data-favt]"))) return toggleFav(b.dataset.favt);
     if ((b = t("[data-del]"))) return removeGame(b.dataset.del);
     if ((b = t("[data-info]"))) return openInfo(b.dataset.info);
+    if ((b = t("[data-noask]"))) { noask.push(b.dataset.noask); lsSet("arcade.noask", noask); return $("#ask").remove(); }
+    if ((b = t("[data-quick]"))) { openAfter(findGame(b.dataset.id)); return sheet.querySelector(`[data-face="${b.dataset.quick}"]`).click(); }
     if ((b = t("[data-share]"))) return share(findGame(b.dataset.share));
     if ((b = t("[data-poll]"))) { lsSet("arcade.poll1", b.dataset.poll); post(["poll1-" + b.dataset.poll]); $("#poll").innerHTML = pollHtml(); toast("投票ありがとうございます！"); loadPoll(); return; }
     if ((b = t("[data-word]"))) { F = { q: b.dataset.word, g: "", m: "", s: "", u: "" }; $("#q").value = F.q; return applyF({}); }
@@ -657,8 +672,10 @@
     $("#pFav").dataset.fav = g.id; $("#pFav").setAttribute("aria-pressed", favs.includes(g.id));
     document.title = g.title + " | Mini Game Arcade";
     const ld = $("#loading");
-    ld.innerHTML = `<div class="thumb" style="--c:${safeColor(g.color)}">${pic(g).replace('loading="lazy"', "")}</div><p>読み込み中…</p>`; ld.hidden = false;
-    clearTimeout(loadTimer); loadTimer = setTimeout(() => { ld.hidden = true; }, 12000);
+    const mb = (window.BIG || {})[g.id];
+    ld.innerHTML = `<div class="thumb" style="--c:${safeColor(g.color)}">${pic(g).replace('loading="lazy"', "")}</div><p class="ldt">読み込み中…</p><p class="lds">${esc(g.hook || "")}</p><p class="ldn">${mb ? `画像の多いゲームです（約${mb}MB）。電波が弱いと1分ほどかかります。` : ""}</p>`;
+    ld.hidden = false;
+    watchLoad();
     setFrame(src);
     document.activeElement?.blur?.(); // close the search keyboard before the game appears
     player.hidden = false;
@@ -667,9 +684,29 @@
     lockZoom(true);
     frame.focus();
   }
-  frame.addEventListener("load", () => { if (frameSrc !== "about:blank") $("#loading").hidden = true; });
+  const hideLoading = () => { clearInterval(loadTimer); $("#loading").hidden = true; };
+  // ゲームの本文が届くまで案内を出しておく（途中で消すと真っ暗な画面になる）
+  function watchLoad() {
+    clearInterval(loadTimer);
+    const t0 = Date.now(); let ready = 0;
+    loadTimer = setInterval(() => {
+      const s = (Date.now() - t0) / 1000;
+      try { const d = frame.contentDocument; if (d && d.readyState !== "loading" && frame.contentWindow.location.href !== "about:blank") ready ||= Date.now(); if (!d) ready ||= Date.now(); } catch { ready ||= Date.now(); }
+      if ((ready && Date.now() - ready > 700) || s > 150) return hideLoading();
+      const n = $("#loading .ldn");
+      if (!navigator.onLine) n.textContent = "インターネットにつながっていないようです。";
+      else if (s > 12) n.textContent = `まだ読み込んでいます（${Math.floor(s)}秒）。急ぐときは「← もどる」で別のゲームへ。`;
+    }, 250);
+  }
+  frame.addEventListener("load", () => { if (frameSrc !== "about:blank") hideLoading(); });
+  function addTime() { // 遊んだ秒数。ページごと閉じた人にも、次に来たとき感想を聞けるように残す
+    const sec = current ? (Date.now() - startedAt) / 1000 : 0;
+    if (current && hist[current.id]) { hist[current.id].s = Math.round((hist[current.id].s || 0) + sec); startedAt = Date.now(); lsSet("arcade.hist", hist); }
+    return sec;
+  }
+  window.addEventListener("pagehide", addTime);
   function closeGame() {
-    const g = current, sec = (Date.now() - startedAt) / 1000; current = null;
+    const g = current, sec = addTime(); current = null; clearInterval(loadTimer);
     setFrame("about:blank");
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     player.hidden = true;
@@ -678,7 +715,7 @@
     lockZoom(false);
     document.title = "Mini Game Arcade";
     if (document.fullscreenElement) document.exitFullscreen?.();
-    return g && sec >= 15 && g.builtin && !votes[g.id] && skips < 3 ? g : null;
+    return g && (hist[g.id]?.s || sec) >= 15 && g.builtin && !votes[g.id] && skips < 3 ? g : null;
   }
 
   /* ---------- 画面の切り替え ---------- */
