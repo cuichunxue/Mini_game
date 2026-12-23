@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "183";
+window.GAMES_VERSION = "184";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1010,5 +1010,15 @@ window.GAMES = [
     emoji: "🐜",
     color: "#a8431f",
     accent: "#ffd45c"
+  },
+  {
+    id: "paper-escape-king",
+    title: "PAPER ESCAPE KING 紙の大脱走",
+    description: "A4の紙になって、オフィスを追ってくる巨大シュレッダーから逃げ切れ！タップで紙飛行機、長押しで紙ボールに変形して障害物を突破。ちぎれるほど速く、点も高くなる3D脱出ラン。結末は4種類。",
+    path: "games/paper-escape-king/index.html",
+    noAudioHelper: true,
+    emoji: "📄",
+    color: "#2450c8",
+    accent: "#ffd23c"
   }
 ];
