@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "188";
+window.GAMES_VERSION = "189";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,5 +1050,15 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "kurukuru-anime",
+    title: "くるくるアニメ工房",
+    description: "円盤に絵をかいて回すと、絵が動きだす！1コマかくだけで全部のコマが動く「まほうペン」、なぞって覚えるレッスン8つ、コマを直してアニメを完成させるパズル24問。作品は幕のあく劇場で上映して、GIFで保存できます。",
+    path: "games/kurukuru-anime/index.html",
+    noAudioHelper: true,
+    emoji: "🎡",
+    color: "#23735a",
+    accent: "#ffc93c"
   }
 ];
