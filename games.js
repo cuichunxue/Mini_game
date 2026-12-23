@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "172";
+window.GAMES_VERSION = "173";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -374,8 +374,9 @@ window.GAMES = [
   {
     id: "fuji-earth-dive-king",
     title: "FUJI EARTH DIVE KING",
-    description: "富士山の火口から地球の中心へダイブ！落ち続けるか、洞窟を探るか。装備と発見を集めて6,371kmの底をめざせ。",
+    description: "富士山の上空から火口へ飛び込み、地球の中心6,371kmをめざす3Dダイブ！ひび岩を砕き、紙一重でかわして無敵の流星ダイブを発動。洞窟には宝箱とおかしな住人が待つ",
     path: "games/fuji-earth-dive-king/index.html",
+    noAudioHelper: true,
     emoji: "🌋",
     color: "#7a2a1e",
     accent: "#ffc83d"
