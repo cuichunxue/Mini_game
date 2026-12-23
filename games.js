@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "174";
+window.GAMES_VERSION = "175";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -979,5 +979,14 @@ window.GAMES = [
     emoji: "🤼",
     color: "#140a0b",
     accent: "#ffcf4a"
+  },
+  {
+    id: "factory-king",
+    title: "FACTORY KING",
+    description: "町工場を世界企業へ育てる経営カードゲーム！毎月最大3枚のカードで設備や人に投資し、生産と価格を決めて受注を狙え。AI企業3社と36か月勝負、資金ショートに気をつけろ",
+    path: "games/factory-king/index.html",
+    emoji: "🏭",
+    color: "#14474f",
+    accent: "#f5c93c"
   }
 ];
