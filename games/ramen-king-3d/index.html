@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>RAMEN KING 3D</title>
+<meta name="claude:search" content="A 3D ramen shop game that mixes hands-on cooking with restaurant management. The player boils noodles, pours soup, adds toppings, serves guests, then buys equipment, hires staff and expands from a five-seat street stall to a hundred-seat automated restaurant. Lantern-lit Japanese street, red and white interface, in Japanese, English and Chinese. Cooking simulator, tycoon, time management game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{--red:#c2141c;--deep:#8d0c14;--ink:#1c1412;--sub:#6a5a55;--paper:#fff;--line:#eadfdb;--soft:#faf3f0;--yolk:#ffc31f;--nori:#1d5a3f;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c1412;overscroll-behavior:none}
+body{color:var(--ink);font:700 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans CJK JP","PingFang SC",sans-serif;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+h1,h2,.d{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans CJK JP","PingFang SC",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;border-radius:12px;min-height:44px;padding:8px 14px;background:var(--soft);cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+.go{background:var(--red);color:#fff}.yo{background:var(--yolk);color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fail{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--red);color:#fff;z-index:99}
+</style>
+<canvas id="gl"></canvas>
+<div id="fail" hidden></div>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(5vh,22px) 20px max(4vh,20px);pointer-events:none;color:#fff;text-align:center}
+#title>*{pointer-events:auto}
+#title h1{font-size:clamp(40px,11.5vw,92px);text-shadow:0 4px 0 var(--deep),0 10px 30px #000a;letter-spacing:-.01em}
+#title p{margin:10px 0 0;font-size:clamp(15px,3.6vw,20px);font-weight:900;text-shadow:0 2px 8px #000;text-wrap:balance;word-break:auto-phrase}
+#title .b{display:flex;flex-direction:column;gap:10px;width:min(340px,100%)}
+#title .b button{min-height:54px;font-size:18px;font-weight:900}
+#title .b .go{box-shadow:0 5px 0 var(--deep)}
+#lang{display:flex;gap:6px;justify-content:center}
+#lang button{min-height:44px!important;font-size:14px!important;flex:1;background:#0008;color:#fff}
+#lang button[aria-pressed=true]{background:#fff;color:var(--ink)}
+@media(max-height:480px){#title h1{font-size:44px}#title .b{width:min(620px,100%);flex-flow:row wrap;justify-content:center}#title .b>button{flex:1}#lang{flex-basis:100%}#title{padding:14px}}
+</style>
+<section id="title"><div><h1>RAMEN<br>KING 3D</h1><p id="catch"></p></div><div class="b" id="tbtn"></div></section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#top{position:absolute;top:0;left:0;right:0;display:flex;background:var(--red);color:#fff;align-items:center;gap:4px 12px;padding:6px 8px}
+#top>div:not(#tbar){flex:none}#top>div{white-space:nowrap;font-size:14px;line-height:1.2}
+#top b{font-size:17px;font-weight:900;display:block}
+#top small{font-size:13px;opacity:.9}
+#top .sp{flex:1;margin:0 -10px 0 -4px}
+#top button{background:#fff2;color:#fff;padding:0 12px;min-width:44px}
+#tbar{position:absolute;left:0;right:0;top:100%;height:5px;background:#0005}
+#tbar i{display:block;height:100%;background:var(--yolk);width:0}
+#tick{position:absolute;left:8px;right:8px;top:66px;display:flex;gap:6px;overflow:hidden}
+.tk{flex:none;width:112px;background:#fff;border-radius:3px 3px 10px 10px;padding:5px 7px 9px;font-size:13px;line-height:1.3;position:relative;box-shadow:0 3px 10px #0005;border-top:5px solid var(--c)}
+.tk b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .ig{display:flex;gap:3px;margin-top:3px}
+.tk i{position:absolute;left:0;bottom:0;height:5px;border-radius:0 0 0 10px;background:var(--nori)}
+.tk.me{outline:3px solid var(--yolk)}
+.tk.bad i{background:var(--red)}
+.ic{width:18px;height:18px;display:inline-block;flex:none}
+#hint{position:absolute;left:50%;top:150px;transform:translateX(-50%);background:#1c1412e0;color:#fff;border-radius:22px;padding:7px 16px;font-size:14px;text-align:center;width:max-content;max-width:calc(100% - 24px);z-index:2}
+#msg{position:absolute;left:50%;top:27%;transform:translateX(-50%);text-align:center;color:#fff;width:94%;font-size:clamp(24px,7vw,46px);text-shadow:0 3px 0 var(--deep),0 0 18px #000;opacity:0}
+#msg.on{animation:pop 1.5s both}
+#msg small{display:block;font:900 clamp(14px,3.6vw,19px)/1.4 "Zen Kaku Gothic New",sans-serif;text-shadow:0 1px 6px #000,0 0 3px #000;margin-top:6px}
+@keyframes pop{0%{opacity:0;scale:.5}12%{opacity:1;scale:1.12}20%,75%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+#joy{position:absolute;left:22px;bottom:26px;width:128px;height:128px;border-radius:50%;background:#fff2;border:2px solid #fff6}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#fffd}
+#act{position:absolute;right:22px;bottom:26px;width:128px;height:128px;border-radius:50%!important;background:var(--red);color:#fff;font-weight:900;font-size:17px;line-height:1.2;padding:8px;box-shadow:0 5px 0 var(--deep);touch-action:none}
+#act:disabled{background:#4b3d39;box-shadow:none;opacity:.8}
+#act:not(:disabled):active{translate:0 3px;box-shadow:0 2px 0 var(--deep)}
+#ring{position:absolute;right:10px;bottom:14px;width:152px;height:152px;transform:rotate(-90deg)}
+#side{position:absolute;right:8px;top:196px;display:grid;gap:8px;justify-items:end}
+#side .yo{background:var(--yolk);color:var(--ink);font-weight:900;min-height:52px;font-size:15px}
+#cmb{position:absolute;left:8px;top:200px;background:var(--yolk);color:var(--ink);font-weight:900;padding:4px 12px;border-radius:16px;font-size:15px}
+.mny{white-space:nowrap;position:absolute;translate:-50% 0;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 var(--nori),0 0 6px #000;animation:up 1.1s both;pointer-events:none}.mny.tip{color:var(--yolk);font-size:26px}
+@keyframes up{0%{opacity:0;transform:translateY(20px) scale(.6)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+#side button{background:#1c1412c8;color:#fff;font-size:13px;padding:4px 8px;min-width:52px}
+#pick{position:absolute;right:10px;bottom:20px;display:grid;grid-template-columns:repeat(3,68px);gap:8px;background:#1c1412d8;padding:10px;border-radius:18px;color:#fff}
+#pick h2{grid-column:1/-1;font-size:15px}
+#pick button{height:68px;padding:3px;background:#fff;color:var(--ink);font-size:13px;line-height:1.1;display:grid;place-items:center;align-content:center;gap:2px}
+#pick button.need{outline:4px solid var(--yolk)}
+#pick .ic{width:30px;height:30px}
+#mash{position:absolute;left:50%;bottom:12%;translate:-50% 0;width:200px;height:200px;border-radius:50%!important;font:400 26px/1.2 "Dela Gothic One",sans-serif;box-shadow:0 8px 0 #b98500;touch-action:none}
+#mash:active{translate:-50% 6px;box-shadow:0 2px 0 #b98500}
+#edit{opacity:.995;position:absolute;left:0;right:0;bottom:0;padding:12px;background:var(--red);color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#edit button{color:var(--ink)}
+#edit span{flex:1 1 140px;font-size:14px}
+@media(max-height:480px){#joy,#act{width:108px;height:108px;bottom:14px}#ring{width:132px;height:132px;right:10px;bottom:2px}#side{top:62px;right:8px}#cmb{top:136px}#hint{top:62px;left:61%}#tick{top:58px;right:auto;max-width:44%}.tk{width:100px}#msg{top:22%}#mash{bottom:4%;width:150px;height:150px;font-size:20px}}
+@media(hover:hover) and (pointer:fine){#joy{display:none!important}}
+@media(max-width:430px){#top{gap:4px 8px}#top b{font-size:15px}#top small{font-size:12px}#top button{padding:0 4px}}
+</style>
+<section id="hud" hidden>
+<div id="top"><div><small id="h1l"></small><b id="hcash"></b></div><div><small id="h2l"></small><b id="hclk"></b></div><div><small id="h3l"></small><b id="hord"></b></div><div><small id="h4l"></small><b id="hrep"></b></div><span class="sp"></span><button id="bspd">×1</button><button id="bpau" aria-label="pause">II</button><div id="tbar"><i></i></div></div>
+<div id="tick"></div><div id="hint"></div><div id="msg" class="d"></div>
+<div id="joy"><i></i></div>
+<svg id="ring" viewBox="0 0 100 100" fill="none" stroke-width="7"><circle cx="50" cy="50" r="46" stroke="#0006"/><path id="rz" stroke="#38c172"/><path id="rv" stroke="#ffc31f" stroke-width="4"/></svg>
+<button id="act"></button><div id="side"><button id="bview"></button><button id="bsh" class="yo" hidden></button><button id="bem" class="yo" hidden></button></div><div id="cmb" hidden></div><div id="pick" hidden></div><button id="mash" class="yo" hidden></button>
+<div id="edit" hidden></div>
+</section>
+
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;top:30%;background:var(--paper);display:flex;flex-direction:column;box-shadow:0 -8px 30px #0006}
+#sheet>header{background:var(--red);color:#fff;padding:10px 14px;display:flex;gap:4px 16px;align-items:end;flex-wrap:wrap}
+#sheet>header h2{font-size:22px;flex:1 0 auto;white-space:nowrap}
+#sheet>header div{font-size:13px;line-height:1.25;text-align:right}
+#sheet>header b{font-size:19px;font-weight:900;display:block}
+#tabs{display:flex;overflow-x:auto;background:var(--deep);flex:none;scrollbar-width:none}
+#tabs button{flex:1 0 auto;border-radius:0;background:none;color:#fff;font-size:14px;padding:4px 13px}
+#tabs button[aria-selected=true]{background:#fff;color:var(--red);font-weight:900}
+#body{flex:1;overflow-y:auto;padding:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:10px;flex:none}
+#foot .go{flex:1;min-height:54px;font-size:19px;font-weight:900;box-shadow:0 4px 0 var(--deep)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.r small,.note{font-size:13px;color:var(--sub);line-height:1.45;font-weight:500;display:block}
+.r .c{display:flex;gap:5px;align-items:center;justify-content:end}
+.r .c b{min-width:34px;text-align:center}
+.r .c button{min-width:44px;padding:4px 8px}
+.r .w{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+.r .w output{min-width:72px;text-align:right}
+input[type=range]{flex:1;accent-color:var(--red);height:36px;width:100%}
+.big{background:var(--soft);padding:12px 14px;margin:0 0 12px}
+.big h2{font-size:19px;margin-bottom:6px}
+.warn{background:#fff0c4;padding:10px 14px;margin:0 0 12px;font-size:14px}
+.pl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:15px}
+.pl b{text-align:right}.pl .t{border-top:2px solid var(--ink);padding-top:5px;font-size:19px;font-weight:900}
+.neg{color:var(--red)}.pos{color:var(--nori)}
+.seg{display:flex;gap:6px}.seg button{flex:1;font-size:14px;padding:6px;line-height:1.25}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bar{height:10px;background:var(--line);margin:4px 0 9px}.bar i{display:block;height:100%;background:var(--red);max-width:100%}
+.bars{display:flex;align-items:end;height:110px;gap:4px;margin:10px 0 2px}.bars i{flex:1;background:var(--red);min-height:2px;max-width:40px}
+textarea{width:100%;height:76px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;user-select:text;-webkit-user-select:text}
+@media(min-width:760px),(orientation:landscape){#sheet{top:0;left:auto;width:min(560px,58%)}}
+@media(max-height:480px){#sheet>header{padding:5px 12px}#sheet>header h2{font-size:18px}#foot{padding:6px 12px}#foot .go{min-height:44px;font-size:17px}#body{padding:8px 12px}}
+</style>
+<section id="sheet" hidden><header id="sh"></header><nav id="tabs" role="tablist"></nav><div id="body"></div><div id="foot"></div></section>
+
+<style>
+#modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:14px;overflow:auto}
+#modal .m{background:#fff;width:min(540px,100%);max-height:100%;overflow:auto;padding:0 0 16px}
+#modal .hd{background:var(--red);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#modal .hd h2{font-size:22px}
+#modal .hd .rk{font-size:62px;color:var(--yolk);text-shadow:0 4px 0 var(--deep)}
+#modal .in{padding:14px 18px 0;display:grid;gap:12px}
+#modal .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+#modal .st div{font-size:13px;color:var(--sub);line-height:1.25}
+#modal .st b{display:block;font-size:19px;color:var(--ink);font-weight:900}
+#modal .bt{display:flex;gap:8px;flex-wrap:wrap}#modal .bt button{flex:1 1 130px;min-height:50px;font-weight:900}
+</style>
+<div id="modal" hidden></div>
+<script>
+{"use strict";
+/* ===== 1. 描画エンジン (WebGL2・依存なし) =====
+   すべての物体は「基本形状のインスタンス」。形状ごとに1ドローコールなので、500人規模でも描画負荷が増えにくい。 */
+const $=i=>document.getElementById(i),PI=Math.PI,{sin,cos,abs,min,max,floor,ceil,round,hypot,atan2,sqrt}=Math;
+const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pickR=a=>a[floor(Math.random()*a.length)];
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=$('gl'),gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+if(!gl){$('fail').hidden=false;$('fail').textContent='この端末のブラウザは WebGL2 に対応していません。Chrome / Safari / Edge の最新版で開いてください。 WebGL2 is required.';throw Error('webgl2')}
+const VS=`#version 300 es
+precision highp float;
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 uv;
+layout(location=3)in vec4 m0;layout(location=4)in vec4 m1;layout(location=5)in vec4 m2;layout(location=6)in vec4 c;layout(location=7)in vec4 q;
+uniform mat4 uVP;uniform mat4 uLM;
+out vec3 W;out vec3 N;out vec3 O;out vec2 U;out vec4 LP;flat out vec4 C;flat out vec4 Q;
+void main(){vec4 P=vec4(p,1.);W=vec3(dot(m0,P),dot(m1,P),dot(m2,P));
+vec3 s2=vec3(m0.x*m0.x+m1.x*m1.x+m2.x*m2.x,m0.y*m0.y+m1.y*m1.y+m2.y*m2.y,m0.z*m0.z+m1.z*m1.z+m2.z*m2.z)+1e-9;
+vec3 k=n/s2;N=vec3(dot(m0.xyz,k),dot(m1.xyz,k),dot(m2.xyz,k));O=p*sqrt(s2);U=uv;C=c;Q=q;LP=uLM*vec4(W,1.);gl_Position=uVP*vec4(W,1.);}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;
+in vec3 W;in vec3 N;in vec3 O;in vec2 U;in vec4 LP;flat in vec4 C;flat in vec4 Q;out vec4 o;
+uniform vec3 uEye,uSun,uSunC,uSky,uGnd,uFog;uniform float uT,uNight,uShOn,uFogD;uniform vec4 uPL[6];uniform vec3 uPC[6];
+uniform sampler2DShadow uSh;uniform sampler2D uAt;
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float shadow(){if(uShOn<.5)return 1.;vec3 s=LP.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float r=0.,e=.7/2048.;
+r+=texture(uSh,vec3(s.xy+vec2(-e,-e),s.z-.0012));r+=texture(uSh,vec3(s.xy+vec2(e,-e),s.z-.0012));r+=texture(uSh,vec3(s.xy+vec2(-e,e),s.z-.0012));r+=texture(uSh,vec3(s.xy+vec2(e,e),s.z-.0012));return r*.25;}
+vec3 env(vec3 r){vec3 c=mix(uGnd,uSky*1.5,smoothstep(-.25,.35,r.y));float s=smoothstep(.86,.97,sin(r.x*7.)*.5+.5)*smoothstep(.35,.6,r.y);return c+vec3(1.4,1.05,.7)*s*.8;}
+void main(){int pt=int(Q.z+.5);vec3 b=C.rgb,n=normalize(N),V=normalize(uEye-W);if(dot(n,V)<0.)n=-n;float em=C.a,ro=Q.x,me=Q.y;
+if(pt==10){vec4 t=texture(uAt,vec2(C.r+U.x*C.b,C.g+U.y*Q.w));if(t.a<.35)discard;b=pow(t.rgb/t.a,vec3(2.2));me=0.;}
+else if(pt==1){vec2 g=abs(n.y)>.5?W.xz:vec2(O.x+O.z,O.y);float pl=floor(g.y/.36);float gr=ns(vec2(g.x*1.6+pl*17.,g.y*26.));b*=.72+.28*h2(vec2(pl,3.))+.0;b*=.78+.34*gr;b*=smoothstep(0.,.035,abs(fract(g.y/.36)-.0)*.36+.012);ro*=.8+gr*.4;}
+else if(pt==2){vec2 g=fract(W.xz*2.);float l=smoothstep(.0,.05,min(min(g.x,1.-g.x),min(g.y,1.-g.y)));b*=mix(.55,.94+.1*h2(floor(W.xz*2.)),l);ro=mix(.9,ro,l);}
+else if(pt==3){float g=ns(vec2(O.x*3.,(O.y+O.z)*120.));b*=.86+.2*g;ro*=.8+.4*g;}
+else if(pt==4){float g=ns(W.xz*22.)*.5+ns(W.xz*3.)*.5;b*=.75+.5*g;}
+else if(pt==5){vec2 g=O.xz/max(length(O.xz),.0001);float a=sin(dot(U,vec2(90.,40.))+sin(U.y*31.)*2.2);b*=.72+.38*smoothstep(-.6,.6,a);}
+else if(pt==6){vec2 g=(U-.5)*2.;float d=length(g);float f=smoothstep(.55,.7,ns(g*9.+uT*.12));float r=sin(d*34.-uT*5.)*.5;b=mix(b,b*1.6+vec3(.1,.07,.0),f*.55);n=normalize(n+vec3(g.x,0.,g.y)*r*.10+vec3(f*.12,0.,f*.09));b*=mix(1.,.55,smoothstep(.8,1.,d));ro=.08;}
+else if(pt==7){b*=.9+.14*ns((W.xy+W.zy)*5.);}
+else if(pt==8){vec2 g=abs(n.x)>.5?W.zy:W.xy;vec2 k=floor(g*vec2(.8,.62)),f=fract(g*vec2(.8,.62));float w=step(.18,f.x)*step(f.x,.82)*step(.25,f.y)*step(f.y,.8)*step(abs(n.y),.5);float l=step(.52,h2(k+floor(C.rg*40.)));b=mix(b,mix(vec3(.09,.12,.17),vec3(1.,.72,.36),l*uNight),w);em+=w*l*uNight*.75;ro=mix(ro,.15,w);}
+else if(pt==11){float d=length(O.xz)/max(Q.w,.001);float a=atan(O.z,O.x);float s=sin(d*15.+a*1.);b=mix(b,vec3(.88,.66,.55),smoothstep(.45,.9,s)*.8);b=mix(b,vec3(.30,.10,.05),smoothstep(.84,.98,d));b*=.85+.3*ns(O.xz*90.);}
+else if(pt==12){float d=length(O.xz)/max(Q.w,.001);b=mix(vec3(1.,.36,.02),vec3(.97,.94,.88),smoothstep(.55,.62,d));ro=mix(.12,.45,smoothstep(.5,.6,d));em+=.06;}
+vec3 L=normalize(uSun),H=normalize(L+V);float sh=shadow();float nl=max(dot(n,L),0.)*sh;vec3 f0=mix(vec3(.04),b,me);vec3 dif=b*(1.-me*.85);
+float sp=exp2(1.+9.*(1.-ro));float fr=pow(1.-max(dot(n,V),0.),5.);
+vec3 amb=mix(uGnd,uSky,n.y*.5+.5);vec3 col=dif*(amb+uSunC*nl)+f0*uSunC*sh*pow(max(dot(n,H),0.),sp)*sp*.06*step(0.,dot(n,L));
+for(int i=0;i<6;i++){vec3 d=uPL[i].xyz-W;float r=length(d);float at=max(1.-r/uPL[i].w,0.);if(at<=0.)continue;at=at*at/(1.+r*r*.12);d/=r;float w=max(dot(n,d)*.75+.25,0.);col+=uPC[i]*at*(dif*w+f0*pow(max(dot(n,normalize(d+V)),0.),sp)*sp*.05);}
+col+=env(reflect(-V,n))*mix(f0,vec3(1.),fr*.6*(1.-ro))*(1.-ro*.85)*(.55+.45*sh);
+col+=b*em*2.2;
+float fg=1.-exp(-max(length(uEye-W)-14.,0.)*uFogD);col=mix(col,uFog,fg);
+col=col*1.05;col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(.4545)),1.);}`;
+const SVS=`#version 300 es
+precision highp float;layout(location=0)in vec3 p;layout(location=3)in vec4 m0;layout(location=4)in vec4 m1;layout(location=5)in vec4 m2;uniform mat4 uLM;
+void main(){vec4 P=vec4(p,1.);gl_Position=uLM*vec4(dot(m0,P),dot(m1,P),dot(m2,P),1.);}`;
+const PVS=`#version 300 es
+precision highp float;layout(location=0)in vec2 a;layout(location=1)in vec4 p;layout(location=2)in vec4 c;layout(location=3)in vec4 q;uniform mat4 uVP;uniform vec3 uR,uU;out vec2 U;out vec4 C;flat out vec2 K;
+void main(){float s=sin(q.y),k=cos(q.y);vec2 r=mat2(k,s,-s,k)*a;U=a+.5;C=c;K=vec2(q.x,q.z);gl_Position=uVP*vec4(p.xyz+(uR*r.x+uU*r.y)*p.w,1.);}`;
+const PFS=`#version 300 es
+precision highp float;in vec2 U;in vec4 C;flat in vec2 K;out vec4 o;uniform sampler2D uAt;
+void main(){if(K.x<-.5){float d=length(U-.5)*2.;float a=C.a*pow(max(1.-d,0.),1.6);o=vec4(C.rgb*a,a*(1.-K.y));}
+else{float i=K.x;vec2 k=vec2(mod(i,8.),floor(i/8.));vec4 t=texture(uAt,(k+vec2(U.x,1.-U.y))/8.);o=t*C.a;}}`;
+const BVS=`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,.9999,1.);}`;
+const BFS=`#version 300 es
+precision highp float;out vec4 o;uniform vec2 uRes;uniform vec3 uA,uB;uniform float uNight,uPitch;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+void main(){float y=gl_FragCoord.y/uRes.y+uPitch;vec3 c=mix(uB,uA,smoothstep(.1,1.1,y));vec2 g=floor(gl_FragCoord.xy/3.);c+=step(.9985,h(g))*uNight*.5*smoothstep(.4,.9,y);o=vec4(pow(clamp(c,0.,1.),vec3(.4545)),1.);}`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+const PM=prog(VS,FS),PS=prog(SVS,`#version 300 es
+precision mediump float;void main(){}`),PP=prog(PVS,PFS),PB=prog(BVS,BFS);
+
+/* --- 形状 --- */
+const geos={};
+function geo(name,p,n,uv,ix){const mk=()=>({buf:gl.createBuffer(),vao:gl.createVertexArray(),a:new Float32Array(20*64),n:0,cap:0,dirty:true});const g={cnt:ix.length,st:mk(),dy:mk()};
+ const vb=gl.createBuffer(),d=new Float32Array(p.length/3*8);for(let i=0;i<p.length/3;i++)d.set([p[i*3],p[i*3+1],p[i*3+2],n[i*3],n[i*3+1],n[i*3+2],uv[i*2]||0,uv[i*2+1]||0],i*8);
+ const ib=gl.createBuffer();
+ for(const b of[g.st,g.dy]){gl.bindVertexArray(b.vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(b===g.st)gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);[[0,3,0],[1,3,12],[2,2,24]].forEach(([l,s,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,32,o)});
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);if(b===g.st)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);for(let k=0;k<5;k++){gl.enableVertexAttribArray(3+k);gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,80,k*16);gl.vertexAttribDivisor(3+k,1)}}
+ gl.bindVertexArray(null);geos[name]=g}
+function lathe(name,pr,seg){const p=[],n=[],u=[],ix=[],m=pr.length;for(let i=0;i<m;i++){const a=pr[max(i-1,0)],b=pr[min(i+1,m-1)];let dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy)||1;const nr=dy/l,ny=-dx/l;for(let j=0;j<=seg;j++){const t=j/seg*PI*2,c=cos(t),s=sin(t);p.push(pr[i][0]*c,pr[i][1],pr[i][0]*s);n.push(nr*c,ny,nr*s);u.push(.5+c*pr[i][0],.5+s*pr[i][0])}}
+ for(let i=0;i<m-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+seg+1;ix.push(a,b,a+1,b,b+1,a+1)}geo(name,p,n,u,ix)}
+function boxy(name,ks,r){const p=[],n=[],u=[],ix=[],m=ks.length;for(let ax=0;ax<3;ax++)for(const s of[-1,1]){const o=p.length/3;for(const a of ks)for(const b of ks){const v=[0,0,0];v[ax]=s*.5;v[(ax+1)%3]=a;v[(ax+2)%3]=b;let q=[0,0,0];q[ax]=s;if(r){const c=v.map(x=>clamp(x,-.5+r,.5-r)),d=v.map((x,i)=>x-c[i]),l=hypot(...d);q=d.map(x=>x/l);for(let i=0;i<3;i++)v[i]=c[i]+q[i]*r}p.push(...v);n.push(...q);u.push(a+.5,b+.5)}
+ for(let i=0;i<m-1;i++)for(let j=0;j<m-1;j++){const a=o+i*m+j;ix.push(a,a+m,a+1,a+m,a+m+1,a+1)}}geo(name,p,n,u,ix)}
+boxy('box',[-.5,.5],0);boxy('rb',[-.5,-.4,.4,.5],.1);
+lathe('cyl',[[0,.5],[.5,.5],[.5,.5],[.5,-.5],[.5,-.5],[0,-.5]].map(a=>a),18);
+lathe('sph',Array.from({length:11},(_,i)=>[sin(i/10*PI)*.5,cos(i/10*PI)*.5]),16);
+lathe('hair',[...Array.from({length:7},(_,i)=>[sin(i/6*1.75)*.5,cos(i/6*1.75)*.5]),[.4,-.1]],14);
+lathe('cap',[...Array.from({length:4},(_,i)=>[sin(i/3*PI/2)*.5,.32+cos(i/3*PI/2)*.18]),...Array.from({length:4},(_,i)=>[cos(i/3*PI/2)*.5,-.32-sin(i/3*PI/2)*.18])],10);
+lathe('bowl',[[0,.0],[.22,.0],[.23,.06],[.38,.17],[.47,.32],[.5,.46],[.5,.48],[.47,.47],[.44,.33],[.3,.17],[0,.12]],44);lathe('bwl',[[.22,0],[.4,.19],[.5,.47],[.45,.4],[.2,.16],[0,.13]],14);
+lathe('slo',Array.from({length:7},(_,i)=>[sin(i/6*PI)*.5,cos(i/6*PI)*.5]),9);
+lathe('pot',[[0,0],[.46,0],[.5,.06],[.5,.94],[.53,.97],[.53,1],[.46,1],[.45,.5],[0,.5]],26);
+for(const[nm,A,B_]of[['tor',14,5],['rim',44,6]]){const p=[],n=[],u=[],ix=[];for(let i=0;i<=A;i++)for(let j=0;j<=B_;j++){const a=i/A*PI*2,b=j/B_*PI*2;p.push(cos(a)*(.5+cos(b)*.06),sin(b)*.06,sin(a)*(.5+cos(b)*.06));n.push(cos(a)*cos(b),sin(b),sin(a)*cos(b));u.push(0,0)}for(let i=0;i<A;i++)for(let j=0;j<B_;j++){const a=i*(B_+1)+j;ix.push(a,a+B_+1,a+1,a+B_+1,a+B_+2,a+1)}geo(nm,p,n,u,ix)}
+geo('dec',[-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],[0,0,1,0,0,1,0,0,1,0,0,1],[0,1,1,1,1,0,0,0],[0,1,2,0,2,3]);
+{/* 麺の束: 実際にチューブで編む */let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const p=[],n=[],u=[],ix=[];for(let k=0;k<44;k++){const a0=R()*6.28,w=1.6+R()*2.4,r0=.06+R()*.3,ox=(R()-.5)*.16,oz=(R()-.5)*.16,h=.01+R()*.075,o=p.length/3,sg=16;for(let i=0;i<=sg;i++){const f=t=>{const a=a0+t*w,r=min(r0+sin(t*7+k)*.03,.37);return[ox+cos(a)*r,h+sin(t*PI)*.045+sin(t*9+k)*.012,oz+sin(a)*r]};const t=i/sg,c=f(t),d=f(t+.01);let dx=d[0]-c[0],dy=d[1]-c[1],dz=d[2]-c[2],l=hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;const sx=dz,sz=-dx,sl=hypot(sx,sz)||1;const ax=sx/sl,az=sz/sl,bx=dy*az,by=dz*ax-dx*az,bz=-dy*ax;for(let j=0;j<5;j++){const b=j/5*6.283,cb=cos(b),sb=sin(b),nx=ax*cb+bx*sb,ny=by*sb,nz=az*cb+bz*sb;p.push(c[0]+nx*.0125,c[1]+ny*.0125,c[2]+nz*.0125);n.push(nx,ny,nz);u.push(0,0)}}for(let i=0;i<sg;i++)for(let j=0;j<5;j++){const a=o+i*5+j,b=o+i*5+(j+1)%5;ix.push(a,a+5,b,a+5,b+5,b)}}geo('ndl',p,n,u,ix)}
+
+const colC=new Map(),hexC=h=>{let c=colC.get(h);if(!c){c=[16,8,0].map(s=>Math.pow((h>>s&255)/255,2.2));colC.set(h,c)}return c};
+let LAY='dy';
+/* E: 形状g を位置・回転(yaw,pitch,roll)・拡縮・色・材質で1つ描く */
+function E(g,x,y,z,ry,rx,rz,sx,sy,sz,hex,em=0,ro=.7,me=0,pt=0,ex=0){const b=geos[g][LAY];if((b.n+1)*20>b.a.length){const t=new Float32Array(b.a.length*2);t.set(b.a);b.a=t}
+ const a=b.a;let i=b.n++*20;const Y=sin(ry),y1=cos(ry),X=sin(rx),x1=cos(rx),Z=sin(rz),z1=cos(rz);
+ a[i]=(y1*z1+Y*X*Z)*sx;a[i+1]=(-y1*Z+Y*X*z1)*sy;a[i+2]=Y*x1*sz;a[i+3]=x;a[i+4]=x1*Z*sx;a[i+5]=x1*z1*sy;a[i+6]=-X*sz;a[i+7]=y;a[i+8]=(-Y*z1+y1*X*Z)*sx;a[i+9]=(Y*Z+y1*X*z1)*sy;a[i+10]=y1*x1*sz;a[i+11]=z;
+ const c=hexC(hex);a[i+12]=c[0];a[i+13]=c[1];a[i+14]=c[2];a[i+15]=em;a[i+16]=ro;a[i+17]=me;a[i+18]=pt;a[i+19]=ex;return i}
+/* D: アトラスの絵(看板など)を貼る */
+function D(x,y,z,ry,w,h,r,em=.25,rx=0){const b=geos.dec[LAY],i=E('dec',x,y,z,ry,rx,0,w,h,1,0,em,.8,0,10,r[3]/1024);b.a[i+12]=r[0]/1024;b.a[i+13]=r[1]/1024;b.a[i+14]=r[2]/1024}
+
+/* --- 粒子 --- */
+const PMAX=1400,pBuf=gl.createBuffer(),pVao=gl.createVertexArray(),pA=new Float32Array(PMAX*12);let pN=0;
+{gl.bindVertexArray(pVao);const q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,-.5,.5,-.5,-.5,.5,.5,.5]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);gl.bufferData(gl.ARRAY_BUFFER,pA.byteLength,gl.DYNAMIC_DRAW);for(let k=0;k<3;k++){gl.enableVertexAttribArray(1+k);gl.vertexAttribPointer(1+k,4,gl.FLOAT,false,48,k*16);gl.vertexAttribDivisor(1+k,1)}gl.bindVertexArray(null)}
+/* B: ビルボード1枚 (cell<0 はやわらかい丸) */
+function B(x,y,z,s,r,g,b,a,cell=-1,rot=0,add=0){if(pN>=PMAX)return;const i=pN++*12;pA[i]=x;pA[i+1]=y;pA[i+2]=z;pA[i+3]=s;pA[i+4]=r;pA[i+5]=g;pA[i+6]=b;pA[i+7]=a;pA[i+8]=cell;pA[i+9]=rot;pA[i+10]=add}
+
+/* --- 文字・アイコンのアトラス --- */
+const atlas=document.createElement('canvas');atlas.width=atlas.height=1024;const ax=atlas.getContext('2d'),atTex=gl.createTexture();
+const SG={noren:[0,512,1024,190],kan:[0,704,1024,190],strip:i=>[i*96,896,96,128],crown:[800,896,128,128]};
+const ICO={order:0,pay:1,dish:2,angry:3,happy:4,love:5,arrow:6,water:7,cook:8,wait:9,sweat:10,star:11,help:12};
+function paintAtlas(){const c=ax,F='"Dela Gothic One","Noto Sans CJK JP","Hiragino Sans",sans-serif';c.clearRect(0,0,1024,1024);c.textAlign='center';c.textBaseline='middle';
+ const bub=(i,col,f)=>{const x=i%8*128+64,y=(i>>3)*128+64;c.save();c.translate(x,y);c.fillStyle='#fff';c.beginPath();c.arc(0,-6,50,0,7);c.fill();c.beginPath();c.moveTo(-14,38);c.lineTo(0,60);c.lineTo(14,38);c.fill();c.fillStyle=col;c.strokeStyle=col;c.lineWidth=9;c.lineCap='round';f();c.restore()};
+ const tx=(s,z=66)=>()=>{c.font=z+'px '+F;c.fillText(s,0,-2)};
+ bub(0,'#c2141c',tx('!'));bub(1,'#1d5a3f',tx('¥'));bub(2,'#3a6ea5',()=>{c.lineWidth=7;c.beginPath();c.arc(0,-14,30,.15,PI-.15);c.closePath();c.fill();c.fillRect(-14,14,28,6)});
+ const face=(m)=>()=>{c.beginPath();c.arc(-17,-18,6,0,7);c.arc(17,-18,6,0,7);c.fill();c.lineWidth=7;c.beginPath();m>0?c.arc(0,-4,22,.3,PI-.3):c.arc(0,26,20,PI+.4,-.4);c.stroke();if(m<0){c.beginPath();c.moveTo(-30,-38);c.lineTo(-10,-30);c.moveTo(30,-38);c.lineTo(10,-30);c.stroke()}};
+ bub(3,'#c2141c',face(-1));bub(4,'#e08a00',face(1));bub(5,'#e0245e',()=>{c.beginPath();c.moveTo(0,26);c.bezierCurveTo(-52,-12,-26,-48,0,-22);c.bezierCurveTo(26,-48,52,-12,0,26);c.fill()});
+ c.save();c.translate(6*128+64,64);c.fillStyle='#ffc31f';c.strokeStyle='#8d0c14';c.lineWidth=9;c.lineJoin='round';c.beginPath();c.moveTo(0,52);c.lineTo(-44,2);c.lineTo(-18,2);c.lineTo(-18,-48);c.lineTo(18,-48);c.lineTo(18,2);c.lineTo(44,2);c.closePath();c.fill();c.stroke();c.restore();
+ bub(7,'#2a7fd0',()=>{c.beginPath();c.moveTo(0,-42);c.bezierCurveTo(34,-2,28,28,0,28);c.bezierCurveTo(-28,28,-34,-2,0,-42);c.fill()});bub(8,'#c2141c',tx('麺',56));bub(9,'#6a5a55',tx('…',60));bub(10,'#e05a00',tx('激',54));bub(11,'#ffb400',tx('★',60));bub(12,'#1d5a3f',tx('助',54));
+ // のれん
+ c.fillStyle='#b30f17';c.fillRect(0,512,1024,190);c.fillStyle='#fff';c.font='128px '+F;[...'らーめん'].forEach((s,i)=>c.fillText(s,128+i*256,606));for(let i=1;i<4;i++)c.clearRect(i*256-3,560,6,142);
+ // 看板
+ c.fillStyle='#1c1412';c.fillRect(0,704,1024,190);c.strokeStyle='#ffc31f';c.lineWidth=10;c.strokeRect(10,714,1004,170);c.fillStyle='#ffc31f';c.font='120px '+F;c.fillText('拉 麺 王',512,804);
+ ['醤油','味噌','豚骨','激辛','叉焼','巨大','黄金','替玉'].forEach((s,i)=>{const x=i*96;c.fillStyle=i%3==1?'#fff3c9':'#fff';c.fillRect(x+4,896,88,128);c.fillStyle=i==3?'#c2141c':'#1c1412';c.font='46px '+F;c.fillText(s[0],x+48,934);c.fillText(s[1],x+48,986)});
+ c.fillStyle='#c2141c';c.fillRect(800,896,128,128);c.fillStyle='#ffc31f';c.beginPath();c.moveTo(822,990);c.lineTo(816,930);c.lineTo(842,956);c.lineTo(864,916);c.lineTo(886,956);c.lineTo(912,930);c.lineTo(906,990);c.fill();
+ gl.bindTexture(gl.TEXTURE_2D,atTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+paintAtlas();document.fonts?.load('40px "Dela Gothic One"','らーめん拉麺王醤油味噌豚骨激辛叉焼巨大黄金替玉助').then(paintAtlas).catch(()=>{});
+
+/* --- 影・行列 --- */
+const SHN=2048,shTex=gl.createTexture(),shFb=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SHN,SHN);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+gl.bindFramebuffer(gl.FRAMEBUFFER,shFb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);gl.drawBuffers([gl.NONE]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3];return o};
+function look(e,t){let fx=t[0]-e[0],fy=t[1]-e[1],fz=t[2]-e[2],l=hypot(fx,fy,fz);fx/=l;fy/=l;fz/=l;let rx=-fz,rz=fx,rl=hypot(rx,rz)||1;rx/=rl;rz/=rl;const ux=-rz*fy,uy=rz*fx-rx*fz,uz=rx*fy;
+ return{m:new Float32Array([rx,ux,-fx,0,0,uy,-fy,0,rz,uz,-fz,0,-(rx*e[0]+rz*e[2]),-(ux*e[0]+uy*e[1]+uz*e[2]),fx*e[0]+fy*e[1]+fz*e[2],1]),r:[rx,0,rz],u:[ux,uy,uz],f:[fx,fy,fz]}}
+const persp=(f,a,n,F)=>{const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(F+n)/(n-F),-1,0,0,2*F*n/(n-F),0])},ortho=(s,n,F)=>new Float32Array([1/s,0,0,0,0,1/s,0,0,0,0,-2/(F-n),0,0,0,-(F+n)/(F-n),1]);
+
+/* view: 毎フレームのカメラと光。lights: [x,y,z,半径,r,g,b][] */
+const view={eye:[0,5,10],at:[0,0,0],fov:.85,cam:null,W:1,H:1,scale:1,shadow:true,sun:[.4,.8,.5],sunC:[2,1.8,1.5],sky:[.4,.5,.7],gnd:[.3,.25,.2],fog:[.5,.6,.7],skyA:[.2,.4,.8],night:0,fogD:.012,lights:[]};
+function clearLayer(l){for(const k in geos)geos[k][l].n=0,geos[k][l].dirty=true}
+function upload(){for(const k in geos)for(const l of['st','dy']){const b=geos[k][l];if(!b.n||l==='st'&&!b.dirty)continue;gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);if(b.cap<b.a.length){gl.bufferData(gl.ARRAY_BUFFER,b.a,l==='st'?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);b.cap=b.a.length}else gl.bufferSubData(gl.ARRAY_BUFFER,0,b.a,0,b.n*20);b.dirty=false}}
+function drawAll(sh){for(const k in geos){if(sh&&(k==='dec'||k==='ndl'||k==='tor'||k==='rim'||k==='slo'))continue;const g=geos[k];for(const l of['st','dy'])if(g[l].n){gl.bindVertexArray(g[l].vao);gl.drawElementsInstanced(gl.TRIANGLES,g.cnt,gl.UNSIGNED_SHORT,0,g[l].n)}}}
+function render(t){const v=view,dpr=min(devicePixelRatio||1,2)*v.scale,w=max(1,round(cv.clientWidth*dpr)),h=max(1,round(cv.clientHeight*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}v.W=w;v.H=h;upload();
+ const cam=v.cam=look(v.eye,v.at),VP=v.vp=mul(persp(v.fov,w/h,.08,160),cam.m);
+ const sl=hypot(...v.sun),sn=v.sun.map(a=>a/sl),R=v.shR||15,tx=2*R/SHN,cx=round((v.shC||v.at)[0]/tx)*tx,cz=round((v.shC||v.at)[2]/tx)*tx;const LM=mul(ortho(R,1,90),look([cx+sn[0]*45,sn[1]*45,cz+sn[2]*45],[cx,0,cz]).m);
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
+ if(v.shadow){gl.bindFramebuffer(gl.FRAMEBUFFER,shFb);gl.viewport(0,0,SHN,SHN);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(PS.p);gl.uniformMatrix4fv(PS.u.uLM,false,LM);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,4);drawAll(1);gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+ gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+ gl.useProgram(PB.p);gl.depthMask(false);gl.uniform2f(PB.u.uRes,w,h);gl.uniform3fv(PB.u.uA,v.skyA);gl.uniform3fv(PB.u.uB,v.fog);gl.uniform1f(PB.u.uNight,v.night);gl.uniform1f(PB.u.uPitch,clamp(cam.f[1]+.1,-1,1));gl.bindVertexArray(pVao);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+ gl.useProgram(PM.p);const u=PM.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uLM,false,LM);gl.uniform3fv(u.uEye,v.eye);gl.uniform3fv(u.uSun,sn);gl.uniform3fv(u.uSunC,v.sunC);gl.uniform3fv(u.uSky,v.sky);gl.uniform3fv(u.uGnd,v.gnd);gl.uniform3fv(u.uFog,v.fog);gl.uniform1f(u.uT,t);gl.uniform1f(u.uNight,v.night);gl.uniform1f(u.uShOn,v.shadow?1:0);gl.uniform1f(u.uFogD,v.fogD);
+ const pl=new Float32Array(24),pc=new Float32Array(18);const ls=v.lights.map(l=>[hypot(l[0]-v.at[0],l[2]-v.at[2]),l]).sort((a,b)=>a[0]-b[0]);for(let i=0;i<6;i++){const l=ls[i]?.[1]||[0,-99,0,1,0,0,0];pl.set(l.slice(0,4),i*4);pc.set(l.slice(4,7),i*3)}gl.uniform4fv(u.uPL,pl);gl.uniform3fv(u.uPC,pc);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.uniform1i(u.uSh,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,atTex);gl.uniform1i(u.uAt,1);drawAll(0);
+ if(pN){gl.useProgram(PP.p);gl.uniformMatrix4fv(PP.u.uVP,false,VP);gl.uniform3fv(PP.u.uR,cam.r);gl.uniform3fv(PP.u.uU,cam.u);gl.uniform1i(PP.u.uAt,1);gl.bindVertexArray(pVao);gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,pA,0,pN*12);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,pN);gl.depthMask(true);gl.disable(gl.BLEND)}
+ gl.bindVertexArray(null)}
+/* 画面外のものは描かない(余白つき) */
+function seen(x,z,m=2){const v=view,c=v.cam;if(!c)return true;const dx=x-v.eye[0],dy=.8-v.eye[1],dz=z-v.eye[2],d=dx*c.f[0]+dy*c.f[1]+dz*c.f[2];if(d<-m)return false;const t=Math.tan(v.fov/2)*max(d,0),a=v.W/v.H;return abs(dx*c.r[0]+dz*c.r[2])<t*a+m&&abs(dx*c.u[0]+dy*c.u[1]+dz*c.u[2])<t+m}
+/* 画面座標→高さyの平面 */
+function rayTo(px,py,y){const v=view,c=v.cam;if(!c)return null;const nx=px/cv.clientWidth*2-1,ny=1-py/cv.clientHeight*2,k=Math.tan(v.fov/2),a=v.W/v.H;const d=[0,1,2].map(i=>c.f[i]+c.r[i]*nx*k*a+c.u[i]*ny*k);if(d[1]>-.02)return null;const s=(y-v.eye[1])/d[1];return[v.eye[0]+d[0]*s,v.eye[2]+d[2]*s]}
+
+/* ===== 2. 音 (Web Audio API) ===== */
+const Au={c:null,bgm:.5,se:.8,busy:0,
+ init(){if(this.c){if(this.c.state!=='running')this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();this.mg=c.createGain();this.sg=c.createGain();const cp=c.createDynamicsCompressor();this.mg.connect(cp);this.sg.connect(cp);cp.connect(c.destination);this.vol();
+  const n=c.sampleRate*2,b=this.nz=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource();s.buffer=b;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=420;this.bg=c.createGain();this.bg.gain.value=0;s.connect(f).connect(this.bg).connect(this.sg);s.start();
+  this.nt=c.currentTime+.1;this.st=0;this.nn=4;setInterval(()=>this.seq(),70)},
+ vol(){if(!this.c)return;this.mg.gain.value=this.bgm*.32;this.sg.gain.value=this.se*.6},
+ tone(f,t,d,v,ty='triangle',f2,to){const c=this.c,o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(to||this.sg);o.start(t);o.stop(t+d+.02)},
+ noise(t,d,v,f,q=1,f2,ty='bandpass',to){const c=this.c,s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nz;b.type=ty;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);b.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(b).connect(g).connect(to||this.sg);s.start(t,Math.random());s.stop(t+d+.02)},
+ seq(){const c=this.c;if(!c||c.state!=='running')return;if(this.nt<c.currentTime-.3)this.nt=c.currentTime+.05;while(this.nt<c.currentTime+.2){const b=this.busy,bpm=lerp(88,168,b),s=this.st,t=this.nt,M=this.mg,sc=[0,1,5,7,8],f=n=>{const o=floor(n/5),k=((n%5)+5)%5;return 146.8*Math.pow(2,o+sc[k]/12)};
+   if(s%16===0&&Math.random()<.5)this.ph=Array.from({length:16},(_,i)=>i%2&&Math.random()<.55?0:1);const ph=this.ph||(this.ph=Array(16).fill(1).map((_,i)=>i%2?0:1));
+   if(ph[s%16]){this.nn=clamp(this.nn+pickR([-2,-1,-1,1,1,2]),0,11);if(s%16===0)this.nn=5;const F=f(this.nn);this.tone(F,t,.9,.32,'triangle',0,M);this.tone(F*2,t,.35,.12,'sawtooth',0,M)}
+   if(s%8===0){this.tone(95,t,.4,.75,'sine',44,M);this.tone(f(-5),t,1.1,.28,'triangle',0,M)}if(b>.3&&s%8===4)this.tone(110,t,.25,.5,'sine',55,M);if(b>.5&&s%2)this.noise(t,.05,.16,6500,1,0,'highpass',M);if(b>.7&&s%4===2)this.tone(f(this.nn-5),t,.2,.22,'square',0,M);
+   this.nt+=60/bpm/2;this.st++}},
+ fx(k){const c=this.c;if(!c||c.state!=='running'||!this.se)return;const now=c.currentTime;this.last=this.last||{};if(now-(this.last[k]||-1)<.05)return;this.last[k]=now;const t=now+.005,T=(...a)=>this.tone(...a),N=(...a)=>this.noise(...a);
+  ({tap:()=>T(620,t,.07,.25),drop:()=>{N(t,.3,.5,900,1,250);T(200,t,.2,.3,'sine',90)},drain:()=>{for(let i=0;i<3;i++)N(t+i*.09,.12,.6,2600,.8,900)},soup:()=>N(t,.7,.5,700,2,1500),top:()=>{N(t,.05,.6,1800,2);T(330,t,.05,.2,'square')},done:()=>[587,740,880,1175].forEach((f,i)=>T(f,t+i*.07,.4,.3)),
+   perfect:()=>[659,880,1108,1318,1760].forEach((f,i)=>T(f,t+i*.06,.5,.3)),serve:()=>{T(1250,t,.25,.25,'sine');N(t,.06,.35,3200,3)},cash:()=>{T(1320,t,.12,.3,'square');T(1760,t+.09,.4,.3,'square');N(t,.08,.3,5000,1)},order:()=>{T(784,t,.15,.3);T(988,t+.1,.25,.3)},slurp:()=>N(t,.55,.32,500,7,2600),plate:()=>{T(2100,t,.12,.18,'sine');T(2700,t+.05,.1,.14,'sine')},wash:()=>N(t,.35,.4,3000,1,1500),
+   angry:()=>T(220,t,.4,.35,'sawtooth',110),bad:()=>{T(300,t,.2,.3,'square',200);T(200,t+.18,.35,.3,'square',120)},fly:()=>{T(260,t,.9,.4,'sine',1900);N(t+.75,.2,.6,400,1)},event:()=>[523,523,784].forEach((f,i)=>T(f,t+i*.13,.3,.4,'square')),open:()=>{T(100,t,.6,.9,'sine',45);T(100,t+.35,.6,.9,'sine',45);[587,784,1175].forEach((f,i)=>T(f,t+.7+i*.1,.5,.3))},buy:()=>{T(880,t,.1,.3);T(1320,t+.08,.25,.3)},mash:()=>{T(400+Math.random()*400,t,.09,.3,'square');N(t,.05,.4,1500,2)},steam:()=>N(t,.9,.4,3500,1,6000,'highpass'),alarm:()=>{T(880,t,.18,.3,'square');T(660,t+.2,.18,.3,'square')}})[k]?.()}};
+document.addEventListener('visibilitychange',()=>{if(Au.c)document.hidden?Au.c.suspend():Au.c.resume()});
+/* ===== 3. 言語・マスターデータ (バランス調整はここ) ===== */
+let LG=0;const L=(...a)=>a[LG]||a[0],yen=n=>(n<0?'−':'')+'¥'+abs(round(n)).toLocaleString('en-US');
+const ING={noodle:{n:['麺','Noodles','面条'],c:60,rot:.25},soup:{n:['スープ','Soup','高汤'],c:70,rot:.4},egg:{n:['卵','Eggs','鸡蛋'],c:30,rot:.08},pork:{n:['肉','Pork','猪肉'],c:40,rot:.12},veg:{n:['野菜','Vegetables','蔬菜'],c:20,rot:.3},gold:{n:['金箔','Gold leaf','金箔'],c:3000,rot:0}};
+/* price=基準価格 use=材料(原価は要件書どおり220〜3500円) soup=スープ top=トッピング手順 */
+const MENU={
+ shoyu:{n:['醤油ラーメン','Shoyu ramen','酱油拉面'],price:800,use:{noodle:1,soup:1,egg:1,pork:1,veg:1},soup:'shoyu',top:['egg','pork','nori'],pop:10,lv:1,cost:0,col:0x7a3a14},
+ miso:{n:['味噌ラーメン','Miso ramen','味噌拉面'],price:900,use:{noodle:1,soup:1,egg:1,pork:1,veg:3},soup:'miso',top:['egg','negi','negi'],pop:9,lv:1,cost:3000,col:0xb06a1e},
+ tonk:{n:['豚骨ラーメン','Tonkotsu ramen','豚骨拉面'],price:950,use:{noodle:1,soup:2,pork:2,veg:1},soup:'tonk',top:['pork','negi','nori'],pop:10,lv:2,cost:8000,col:0xe2c795},
+ spicy:{n:['激辛ラーメン','Hellfire ramen','超辣拉面'],price:1100,use:{noodle:1,soup:2,pork:2,veg:2},soup:'spicy',top:['chili','pork','chili'],pop:6,lv:2,cost:12000,col:0xb51408},
+ chashu:{n:['チャーシュー麺','Chashu ramen','叉烧面'],price:1300,use:{noodle:1,soup:1,pork:7,veg:2},soup:'shoyu',top:['pork','pork','pork','negi'],pop:7,lv:3,cost:25000,col:0x7a3a14},
+ giant:{n:['巨大ラーメン','Giant ramen','巨型拉面'],price:3000,use:{noodle:4,soup:4,pork:8,egg:4,veg:2},soup:'tonk',top:['pork','pork','egg','egg','negi'],pop:1.6,lv:3,cost:40000,col:0xe2c795,big:1.7},
+ gold:{n:['黄金ラーメン','Golden ramen','黄金拉面'],price:10000,use:{noodle:1,soup:2,pork:5,veg:5,gold:1},soup:'gold',top:['gold','pork','gold'],pop:.7,lv:4,cost:150000,col:0xf0b429},
+ flop:{n:['奇跡の失敗麺','Miracle flop','奇迹失败面'],price:1200,use:{noodle:1,soup:1,egg:1,pork:1,veg:1},soup:'miso',top:['egg','negi','chili'],pop:7,lv:9,cost:0,col:0xc98a4a}};
+const SOUP={shoyu:{n:['醤油','Shoyu','酱油'],c:0x7a3a14},miso:{n:['味噌','Miso','味噌'],c:0xb06a1e},tonk:{n:['豚骨','Tonkotsu','豚骨'],c:0xe2c795},spicy:{n:['激辛','Hellfire','超辣'],c:0xc01c0c},gold:{n:['黄金','Golden','黄金'],c:0xf0b429}};
+const TOP={egg:{n:['味玉','Egg','溏心蛋']},pork:{n:['叉焼','Chashu','叉烧']},nori:{n:['のり','Nori','海苔']},negi:{n:['ねぎ','Scallion','葱花']},chili:{n:['唐辛子','Chili','辣椒']},gold:{n:['金箔','Gold','金箔']}};
+const FIRM=[{n:['かため','Firm','偏硬'],k:.8},{n:['ふつう','Regular','普通'],k:1},{n:['やわめ','Soft','偏软'],k:1.2}];
+const LV=[null,
+ {n:['小さなラーメン屋台','Tiny ramen stall','小拉面摊'],seats:5,hire:0,g:[10,20],T:180,W:9,D:8,fixed:3000,bowls:9},
+ {n:['街の人気ラーメン店','Popular local shop','街区人气店'],seats:15,hire:3,g:[30,50],T:200,W:13,D:12,fixed:3500,bowls:32,cost:20000,need:45,rep:2.8},
+ {n:['行列のできる名店','Famous shop with a line','排队名店'],seats:30,hire:6,g:[80,100],T:220,W:17,D:12,fixed:12000,bowls:64,cost:30000,need:110,rep:3.2},
+ {n:['巨大ラーメンレストラン','Mega ramen restaurant','巨型拉面餐厅'],seats:60,hire:15,g:[150,300],T:240,W:21,D:15,fixed:30000,bowls:140,cost:110000,need:420,rep:3.5},
+ {n:['ラーメン帝国','Ramen empire','拉面帝国'],seats:100,hire:30,g:[300,500],T:260,W:29,D:18,fixed:60000,bowls:260,cost:260000,need:1100,rep:3.8}];
+const WAGE=3500,/* 最終章: 3つの試験を1日1つずつ突破する */
+ EXAM=[{n:['大繁盛の試験','Trial of the crowd','兴隆考验'],served:300,sat:0,profit:0},{n:['味の試験','Trial of taste','美味考验'],served:300,sat:.85,profit:0},{n:['帝王の試験','Trial of the king','帝王考验'],served:450,sat:.82,profit:250000}];
+const examT=e=>[L(`${e.served}杯`,`${e.served} bowls`,`${e.served}碗`),e.sat&&L(`満足度${round(e.sat*100)}%`,`${round(e.sat*100)}% satisfaction`,`满意度${round(e.sat*100)}%`),e.profit&&L('利益','profit ','利润')+yen(e.profit)].filter(Boolean).join(L('・',', ','、')),passed=(e,d)=>d.served>=e.served&&d.sat>=e.sat&&d.profit>=e.profit
+const EQ={pot:{n:['大型ゆで鍋','Large boiler','大型煮面锅'],d:['1台で3杯を同時にゆでる','Boils 3 bowls at once','一台同时煮3碗'],p:5000,m:[1,2,3,4,6]},fast:{n:['高速ゆで鍋','Rapid boil kit','高速煮面锅'],d:['全部の鍋のゆで時間 −30%','Boil time −30% on every pot','所有锅煮面时间−30%'],p:15000,m:[1,1,1,1,1]},
+ ticket:{n:['自動券売機','Ticket machine','自动售票机'],d:['注文と会計を自動化','Automates orders and payment','自动点单与结账'],p:20000,m:[0,1,1,2,3]},dish:{n:['自動食洗機','Dishwasher','自动洗碗机'],d:['流しの丼を自動で洗う','Washes bowls in the sink','自动清洗水槽里的碗'],p:30000,m:[0,1,1,2,3]},noodle:{n:['自動製麺機','Noodle machine','自动制面机'],d:['麺の仕入れ値 −40%','Noodle cost −40%','面条进价−40%'],p:50000,m:[0,1,1,1,1]},
+ servebot:{n:['配膳ロボット','Serving robot','送餐机器人'],d:['一度に4杯を運ぶ','Carries 4 bowls at a time','一次送4碗'],p:80000,m:[0,1,2,5,12]},cookbot:{n:['自動調理ロボット','Cooking robot','自动烹饪机器人'],d:['4秒に1杯を自動で調理','Cooks one bowl every 4 s','每4秒自动做1碗'],p:150000,m:[0,0,1,3,5]},line:{n:['超高速生産ライン','Hyper production line','超高速生产线'],d:['0.8秒に1杯を大量生産','One bowl every 0.8 s','每0.8秒生产1碗'],p:500000,m:[0,0,0,1,1]}};
+const ROLE={cook:['調理','Cook','烹饪'],serve:['配膳','Serve','送餐'],cash:['会計','Orders & pay','点单结账'],clean:['清掃','Clean','清洁']};
+const AD=[{n:['なし','None','无'],p:0,k:1},{n:['チラシ','Flyers','传单'],p:1000,k:1.15},{n:['SNS広告','Social ads','社媒广告'],p:6000,k:1.35},{n:['テレビCM','TV spot','电视广告'],p:50000,k:1.7}];
+const PREP=[{n:['麺打ち','Noodles','揉面'],d:['ゆで時間の許容が広がる','Wider boil timing','煮面容错更大']},{n:['スープ炊き','Broth','熬汤'],d:['スープの品質アップ','Better broth quality','汤底品质提升']},{n:['具の仕込み','Toppings','备料'],d:['具を1タップで全部のせる','All toppings in one tap','一键放齐配料']}];
+
+/* ===== 4. セーブデータ (LocalStorage) ===== */
+const KEY='ramenking3d.v1';let LS;try{LS=localStorage;LS.getItem('x')}catch(e){LS=null}
+const fresh=()=>({v:1,day:1,cash:10000,level:1,rep:2,inv:{},menu:{shoyu:{on:1,p:800}},eq:{},staff:{cook:0,serve:0,cash:0,clean:0},train:0,lay:{},pol:{self:0,night:0},rec:{noodle:1,spice:1,bowl:1},ad:0,lim:'',prep:0,auto:1,exam:0,nextEv:'',seen:{},tip:0,first:null,led:{ad:0,capex:0,aid:0},tot:{served:0,sales:0,profit:0},best:{},days:[],replays:[],rank:[],cleared:0,last:null});
+const cfg=Object.assign({lang:/^zh/.test(navigator.language)?2:/^ja/.test(navigator.language)?0:0,bgm:.5,se:.8,q:1,close:1,guide:1},(()=>{try{return JSON.parse(LS.getItem(KEY+'.cfg'))}catch(e){}})()||{});LG=cfg.lang;Au.bgm=cfg.bgm;Au.se=cfg.se;
+let S=null;const merge=o=>{const f=fresh();const r={...f,...o};for(const k of['seen','eq','staff','pol','rec','led','tot','lay','menu','inv','best'])r[k]={...f[k],...o[k]};return r};
+function loadSave(t){try{const o=JSON.parse(t??LS.getItem(KEY));return o&&o.v===1&&LV[o.level]&&o.menu?merge(o):null}catch(e){return null}}
+const save=()=>{try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}},saveCfg=()=>{try{LS.setItem(KEY+'.cfg',JSON.stringify(cfg))}catch(e){}};
+
+/* ===== 5. 経営計算 ===== */
+const invQ=k=>S.inv[k]?.q||0,invVal=()=>Object.values(S.inv).reduce((a,i)=>a+i.v,0);
+const unit=k=>ING[k].c*(k==='noodle'&&S.eq.noodle?.6:1);
+function stock(k,q,mult=1){const i=S.inv[k]||(S.inv[k]={q:0,v:0}),c=unit(k)*q*mult;i.q+=q;i.v+=c;S.cash-=c}
+function useIng(k,q){const i=S.inv[k];if(!i||i.q<=0)return 0;const t=min(q,i.q),c=i.v*t/i.q;i.q-=t;i.v-=c;if(i.q<.001){i.q=0;i.v=0}return c}
+const useOf=id=>{const u={...MENU[id].use};u.noodle*=S.rec.noodle;u.soup*=S.rec.bowl;return u};
+const costOf=id=>Object.entries(useOf(id)).reduce((a,[k,q])=>a+unit(k)*q,0);
+const canMake=id=>Object.entries(useOf(id)).every(([k,q])=>invQ(k)>=q-.001);
+const onMenus=()=>Object.keys(S.menu).filter(k=>S.menu[k].on&&MENU[k]);
+const weight=id=>MENU[id].pop*Math.pow(S.menu[id].p/MENU[id].price,-1.6)*(S.lim===id?2.6:1)*(id==='spicy'?S.rec.spice:1);
+function forecast(){const g=LV[S.level].g,ms=onMenus();if(!ms.length)return 0;let w=0,r=0;for(const m of ms){const k=weight(m);w+=k;r+=k*S.menu[m].p/MENU[m].price}r/=w;const pf=r<=1?1+(1-r)*.6:max(.3,1-(r-1)*1.3);return round(min(lerp(g[0],g[1],clamp((S.rep-1.8)/2.6))*pf*AD[S.ad].k*(S.lim?1.08:1),g[1]*1.35)*(S.pol.night?1.4:1))}
+function wantStock(){const n=forecast()*1.12+2,ms=onMenus(),w=ms.reduce((a,m)=>a+weight(m),0),o={};for(const m of ms)for(const[k,q]of Object.entries(useOf(m)))o[k]=(o[k]||0)+q*n*weight(m)/w;for(const k in o)o[k]=ceil(o[k]+(k==='gold'?0:2));return o}
+function buyWanted(){const o=wantStock();let need=0;for(const k in o)need+=max(0,ceil(o[k]-invQ(k)))*unit(k);const r=need>S.cash?S.cash/need:1;for(const k in o){const q=floor(max(0,ceil(o[k]-invQ(k)))*r);if(q>0&&q*unit(k)<=S.cash)stock(k,q)}return r}
+const dayT=()=>LV[S.level].T*(S.pol.night?1.5:1),fixedOf=()=>LV[S.level].fixed*(S.pol.night?1.5:1),staffN=()=>S.staff.cook+S.staff.serve+S.staff.cash+S.staff.clean,wages=()=>staffN()*WAGE*(S.pol.night?1.4:1);
+/* その規模の店を1日回すのに最低限必要な運転資金 */
+const workCap=(lv=S.level)=>LV[lv].g[0]*200;
+const slotsMax=()=>S.eq.pot?S.eq.pot*3:1;
+
+/* ===== 6. 店舗レイアウト (1マス=1m) ===== */
+const G={ph:'title',t:0,vt:0,items:[],seats:[],pass:[],pots:[],cust:[],queue:[],ord:[],staff:[],mach:[],bod:[],par:[],spd:1,slow:0,W:9,D:8,B:null};
+const P={x:4.5,z:2,yaw:0,v:0,ph:0,hand:null,lock:0,path:null,r:.27,act:0};
+let fields=new Map();
+const LW={line:4},wOf=t=>LW[t]||1;
+function defItems(lv){const c=LV[lv],o=[],add=(id,t,x,z,e)=>o.push({id,t,x,z,w:wOf(t),d:t==='table'?2:1,...e});
+ if(lv===1){add('pot0','pot',1,0);add('soup0','soup',3,0);add('top0','top',5,0);add('sink0','sink',7,0);for(let i=0;i<5;i++)add('ctr'+i,'ctr',2+i,3,{seat:1});return o}
+ const n=(k)=>S.eq[k]||0,r=[];const P0=max(1,n('pot')),so=[0,1,1,2,2,3][lv];for(let i=0;i<P0;i++)r.push('pot');for(let i=0;i<so;i++)r.push('soup');for(let i=0;i<so;i++)r.push('top');for(let i=0;i<n('cookbot');i++)r.push('cookbot');if(n('line'))r.push('line');if(n('noodle'))r.push('noodle');for(let i=0;i<(lv>4?2:1);i++)r.push('sink');for(let i=0;i<n('dish');i++)r.push('dish');
+ const tw=r.reduce((a,t)=>a+wOf(t),0),gap=min(1,(c.W-tw)/r.length);let x=(c.W-tw-gap*(r.length-1))/2;const ct={};for(const t of r){ct[t]=ct[t]||0;add(t+ct[t]++,t,clamp(round(x),0,c.W-wOf(t)),0);x+=wOf(t)+gap}
+ // 丸めの重なりを解消
+ let e=0;for(const i of o){if(i.x<e)i.x=e;e=i.x+i.w}for(let k=o.length-1,m=c.W;k>=0;k--){if(o[k].x+o[k].w>m)o[k].x=m-o[k].w;m=o[k].x}
+ const mid=floor(c.W/2);for(let i=2,k=0;i<c.W-2;i++){if(c.W>=17&&abs(i-mid)<=1)continue;add('pass'+k++,'pass',i,3)}
+ let s=c.seats,k=0;for(let z=5;s>0;z+=3)for(let q=0;q<floor(c.W/4)&&s>0;q++){add('table'+k++,'table',2+q*4,z,{seat:min(4,s)});s-=4}
+ for(let i=0;i<n('ticket');i++)add('ticket'+i,'ticket',mid+[-3,3,-5][i],c.D-1);return o}
+const IDX=(x,z)=>z*G.W+x;
+function grid(items){const c=LV[S.level],B=new Uint8Array(c.W*c.D);let ok=true;const put=(x,z,v)=>{if(x<0||z<0||x>=c.W||z>=c.D||B[z*c.W+x]){ok=false;return}B[z*c.W+x]=v};
+ for(const i of items){for(let a=0;a<i.w;a++)for(let b=0;b<i.d;b++)put(i.x+a,i.z+b,1);if(i.t==='table')for(let s=0;s<i.seat;s++)put(i.x+(s%2?1:-1),i.z+(s>>1),2);if(i.t==='ctr')put(i.x,i.z+1,2)}return{B,ok}}
+function bfs(B,W,D,dx,dz){const f=new Int16Array(W*D).fill(9999),q=[dz*W+dx];f[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%W,z=(c/W)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Z=z+b;if(X<0||Z<0||X>=W||Z>=D)continue;const n=Z*W+X;if(f[n]!==9999||B[n])continue;f[n]=f[c]+1;q.push(n)}}return f}
+const doorX=()=>floor(LV[S.level].W/2);
+function validLayout(items){const c=LV[S.level],{B,ok}=grid(items);if(!ok)return false;const dx=doorX(),dz=c.D-1;if(B[dz*c.W+dx]||B[dz*c.W+dx-1]||B[dz*c.W+dx+1])return false;const f=bfs(B,c.W,c.D,dx,dz),near=(x,z)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a>=0&&x+a<c.W&&z+b>=0&&z+b<c.D&&f[(z+b)*c.W+x+a]<9999);
+ for(const i of items){if(!near(i.x,i.z)&&i.t!=='line')return false;if(i.t==='table')for(let s=0;s<i.seat;s++)if(!near(i.x+(s%2?1:-1),i.z+(s>>1)))return false;if(i.t==='ctr'&&!near(i.x,i.z+1))return false}return true}
+function build(){const c=LV[S.level],ov=S.lay[S.level]||{};G.W=c.W;G.D=c.D;let it=defItems(S.level);const def=JSON.stringify(it);
+ for(const i of it)if(ov[i.id]){const o=[i.x,i.z];[i.x,i.z]=ov[i.id];}
+ if(!validLayout(it)){// 新設備が自由配置と重なった → 空きへ
+  const keep=[];it=JSON.parse(def).map(i=>ov[i.id]?{...i,x:ov[i.id][0],z:ov[i.id][1]}:i);for(const i of it){if(!grid([...keep,i]).ok)for(let z=0,f=0;z<c.D&&!f;z++)for(let x=0;x<c.W;x++){const n={...i,x,z};if(grid([...keep,n]).ok){i.x=x;i.z=z;f=1;break}}keep.push(i)}if(!validLayout(it)){it=JSON.parse(def);delete S.lay[S.level]}}
+ G.items=it;G.B=grid(it).B;fields=new Map();G.seats=[];G.pass=[];const old=G.pots;G.pots=[];
+ for(const i of it){i.cx=i.x+i.w/2;i.cz=i.z+i.d/2;i.busy=0;
+  if(i.t==='table')for(let s=0;s<i.seat;s++){const sd=s%2?1:-1;G.seats.push({x:i.x+.5+sd*.86,z:i.z+(s>>1)+.5,cx:i.x+sd,cz:i.z+(s>>1),yaw:-sd*PI/2,tx:i.x+.5+sd*.23,tz:i.z+(s>>1)+.5,ty:.79,cust:null,dirty:0,claim:null})}
+  if(i.t==='ctr')G.seats.push({x:i.x+.5,z:i.z+1.38,cx:i.x,cz:i.z+1,yaw:PI,tx:i.x+.5,tz:i.z+.62,ty:1.02,cust:null,dirty:0,claim:null});
+  if(i.t==='pass')for(const s of[-.24,.24])G.pass.push({x:i.x+.5+s,z:i.z+.5,cx:i.x,cz:i.z,o:null});
+  if(i.t==='pot'){const n=S.eq.pot?3:1;for(let s=0;s<n;s++)G.pots.push({it:i,k:s,x:i.cx+(n>1?(s-1)*.27:0),z:i.cz,o:null,t:0,who:null})}}
+ G.mach=it.filter(i=>i.t==='cookbot'||i.t==='line').map(i=>({it:i,t:0,jobs:[]}));G.dirtyScene=true}
+const field=(x,z)=>{const k=IDX(x,z);let f=fields.get(k);if(!f)fields.set(k,f=bfs(G.B,G.W,G.D,x,z));return f};
+const cellOf=a=>[clamp(floor(a.x),0,G.W-1),clamp(floor(a.z),0,G.D-1)];
+/* 流れ場に沿って移動。隣接マスの範囲内だけを直進するので壁・設備を通り抜けない */
+function go(a,dx,dz,stop,sp,dt){const f=field(dx,dz),[x,z]=cellOf(a);let d=f[IDX(x,z)],tx,tz,end=false;if(d<=stop){tx=x+.5+(stop?a.lane||0:0);tz=z+.5+(stop?a.lane||0:0);end=true}else{let bx=x,bz=z,bd=d;for(const[p,q]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+p,Z=z+q;if(X<0||Z<0||X>=G.W||Z>=G.D)continue;const v=f[IDX(X,Z)];if(v<bd){bd=v;bx=X;bz=Z}}if(bd>=9999)return true;tx=bx+.5+(a.lane||0);tz=bz+.5+(a.lane||0)}
+ return step(a,tx,tz,sp,dt)&&end}
+function step(a,tx,tz,sp,dt){const dx=tx-a.x,dz=tz-a.z,l=hypot(dx,dz),m=sp*dt;if(l>.02){const w=atan2(dx,dz);let e=w-a.yaw;e=atan2(sin(e),cos(e));a.yaw+=e*min(1,dt*12)}if(l<=max(m,.05)){a.x=tx;a.z=tz;a.mv=0;return true}a.x+=dx/l*m;a.z+=dz/l*m;a.ph+=m*4.4;a.mv=1;return false}
+function solid(x,z){if(z>=G.D+.12)return z>G.D+3.4||x<-1.2||x>G.W+1.2;if(z>=G.D-.12&&S.level>1&&abs(x-doorX()-.5)>1.15)return true;if(x<.02||x>G.W-.02||z<.02)return S.level>1||z<.02||(x<-1||x>G.W+1);const c=IDX(clamp(floor(x),0,G.W-1),clamp(floor(z),0,G.D-1));return z<G.D&&G.B[c]>0}
+function tryMove(nx,nz){const r=P.r,ok=(x,z)=>!solid(x+r,z+r)&&!solid(x-r,z+r)&&!solid(x+r,z-r)&&!solid(x-r,z-r);if(ok(nx,P.z))P.x=nx;if(ok(P.x,nz))P.z=nz}
+
+/* ===== 7. 営業日のシミュレーション ===== */
+let UI={msg(){},sfx(){},tickets(){},end(){}};const fx=k=>UI.sfx(k);
+const itm=t=>G.items.filter(i=>i.t===t),nearest=(a,l)=>l.reduce((b,i)=>{const d=hypot((i.cx??i.x)-a.x,(i.cz??i.z)-a.z);return!b||d<b.d?{i,d}:b},null)?.i;
+/* 号令: 12秒間、従業員の足と手が1.5倍 */
+function shout(){if(G.ph!=='open'||G.shoutCd>0||!G.staff.length)return;G.shout=12;G.shoutCd=32;fx('open');P.act=.5;for(const a of G.staff)if(!a.bot)G.par.push({k:'txt',cell:ICO.order,x:a.x,y:2.1,z:a.z,vy:.5,t:1,s:.5});UI.msg(L('気合い入れていくぞ！','Let’s go, team!','大家加把劲！'),L('12秒間、全員1.5倍速','Everyone 1.5× faster for 12 s','12秒内全员1.5倍速'))}
+function mkStaff(){const o=[];let k=0;const kit=[G.W/2,2];for(const r in S.staff)for(let i=0;i<S.staff[r];i++){const a={role:r,x:r==='cook'?1.5+(k*1.7)%(G.W-3):1.5+(k*1.3)%(G.W-3),z:r==='cook'?2.5:G.D-1.5,yaw:0,ph:0,lane:((k*7)%5-2)*.09,sp:2.9*(1+S.train*.08),wk:1/(1+S.train*.12),st:'idle',carry:[],k:k++};o.push(a)}
+ for(let i=0;i<(S.eq.servebot||0);i++)o.push({role:'serve',bot:1,x:1.5+(i*2)%(G.W-3),z:4.5,yaw:0,ph:0,lane:((i%5)-2)*.09,sp:3.6,wk:.5,st:'idle',carry:[],k:k++});for(const a of o){const[x,z]=cellOf(a);if(G.B[IDX(x,z)]){a.x=doorX()+.5;a.z=G.D-.5}}return o}
+const evPool=()=>['buzz','tower','help',...(S.menu.spicy?.on?['spicy']:[]),...(S.eq.cookbot?['robot']:[])];
+const planEv=()=>{const l=evPool(),n=l.filter(k=>!S.seen[k]);S.nextEv=!S.seen.tower?'tower':n.length?pickR(n):pickR(l.filter(k=>k!==S.nextEv))};
+function openDay(){build();const n=max(1,forecast()+(S.day>1?floor(rnd(-1,2)):0)),T=S.day===1?150:dayT(),lv=S.level;Object.assign(G,{ph:'open',t:0,T,cust:[],queue:[],ord:[],bod:[],par:[],arr:[],ev:[],exp:n,clean:LV[lv].bowls,sink:0,tk:0,tower:null,run:null,buzz:0,help:null,tea:0,slow:0,focus:null,panel:null,emer:0,oid:0,so:0,washT:0,cs:0,combo:0,shout:0,shoutCd:0,
+  d:{served:0,sales:0,cogs:0,arrived:0,lost:0,satS:0,maxQ:0,fly:0,perfect:0,drop:0,tower:0,extra:0,combo:0,tips:0,mine:0,why:{queue:0,order:0,wait:0},bt:{order:0,cook:0,serve:0,clean:0,seat:0,wash:0}}});
+ /* 来店の波: 昼と夕の2つの山。初日は感情曲線(1人→増える→殺到→解消)に固定 */
+ G.rush=[];if(S.day===1)G.arr=[1,24,36,46,58,62,66,70,76,98,112],G.rush=[[56,0]];else{const w=u=>.62+1.1*Math.exp(-(((u-.27)/.085)**2))+1.25*Math.exp(-(((u-.68)/.1)**2)),N=200;let sum=0;const c=Array.from({length:N},(_,i)=>sum+=w((i+.5)/N));for(let i=0,k=0;i<n;i++){const v=(i+Math.random()*.7)/n*sum;while(c[k]<v&&k<N-1)k++;G.arr.push(T*.93*(k+Math.random())/N)}G.arr[0]=1;if(n>2){G.arr[1]=min(G.arr[1],8);G.arr[2]=min(G.arr[2],16)}G.arr.sort((a,b)=>a-b);G.rush=[[T*.19,1],[T*.53,2]]}
+ if(S.day===1)G.exp=11;const pool=evPool();if(S.day>1){G.ev.push({k:S.nextEv&&pool.includes(S.nextEv)?S.nextEv:pickR(pool),t:T*.42});if(lv>2)for(const t of[.16,.76]){const l=pool.filter(k=>!G.ev.some(e=>e.k===k));if(l.length)G.ev.push({k:pickR(l),t:T*t})}G.ev.sort((a,b)=>a.t-b.t)}
+ G.staff=mkStaff();Object.assign(P,{x:lv===1?4.5:doorX()+.5,z:1.9,yaw:0,hand:null,lock:0,path:null});fx('open')}
+function spawn(vip){const h=G.W/2,s=Math.random()<.5?-1:1,i=G.d.arrived+G.cs++;const c={x:h+s*(G.d.arrived?G.W/2+rnd(6,11):G.W/2),z:G.D+rnd(4.2,6),yaw:0,ph:rnd(6),lane:rnd(-.16,.16),sp:rnd(2.2,2.9),st:'queue',pat:100,sat:0,skin:pickR([0xf0c9a4,0xe5b58c,0xc98f63,0xf5d6b8]),hair:pickR([0x17110f,0x2a1a12,0x4b2f1c,0x6d6a68,0x120d14]),top:pickR([0x2d5da8,0xe8e4dc,0x3f7d58,0xd0a02b,0x7b3f8c,0xb7433b,0x24262e,0x5fa3b8,0xe08aa0]),leg:pickR([0x22283a,0x3d3a38,0x14151a,0x5b5040]),vip,sz:rnd(.92,1.06),long:Math.random()<.4,id:i,q0:0};G.cust.push(c);G.queue.push(c);if(!vip)G.d.arrived++;return c}
+function qpos(i){const per=max(6,floor((G.W/2+5)/.72)),r=floor(i/per),k=i%per;return[doorX()+.5+(r%2?per-1-k:k)*.72,G.D+1.35+r*.8]}
+function choose(){const ms=onMenus().filter(canMake);if(!ms.length)return null;let w=ms.reduce((a,m)=>a+weight(m),0)*Math.random();for(const m of ms)if((w-=weight(m))<=0)return m;return ms[0]}
+function placeOrder(c){let m=c.fire!==undefined?(canMake('spicy')?'spicy':choose()):choose();if(!m){leave(c,'sold');return}for(const[k,q]of Object.entries(useOf(m)))G.d.cogs+=useIng(k,q);const o={id:++G.oid,m,f:S.day===1||Math.random()<.5?1:pickR([0,2]),c,st:'new',t:G.t,q:{n:.5,s:.5,p:.5},need:[...MENU[m].top],miss:0};c.o=o;c.st='wait';c.pat=min(100,c.pat+25);G.ord.push(o);c.cl=null}
+function repAdd(v,w=1){S.rep=clamp(S.rep+(v-S.rep)*w*1.1/max(12,G.exp||12),.5,5)}
+function rmOrder(o){const i=G.ord.indexOf(o);if(i>=0)G.ord.splice(i,1)}
+function leave(c,why){const s=c.seat;c.w0=c.st in G.d.why?c.st:'wait';if(c.o){const o=c.o;c.o=null;if(o.st==='new'){rmOrder(o)}else{const r=G.ord.find(n=>n.st==='new'&&n.m===o.m&&n!==o&&!n.dead);if(r){rmOrder(r);o.c=r.c;o.f=r.f;r.c.o=o}else{o.dead=1;o.c=null}}}
+ if(s){s.cust=null;c.seat=null;if(why!=='ok'&&!s.dirty)s.claim=null}const qi=G.queue.indexOf(c);if(qi>=0)G.queue.splice(qi,1);
+ c.inside=c.z<G.D;c.st='leave';c.why=why;c.out=[c.x<G.W/2?-9:G.W+9,G.D+rnd(4,6)];if(why==='angry'||why==='sold'){c.icon=3;c.it=3;if(!c.vip){G.d.lost++;if(why==='angry')G.d.why[c.w0]++;repAdd(why==='sold'?1.8:.3,why==='sold'?.3:.6)}if(!c.vip||Math.random()<.1)fx('angry')}}
+function finishEat(c){const o=c.o;c.q=.42*o.q.n+.3*o.q.s+.28*o.q.p;const tm=clamp(1.15-(c.tServed-(o.tR||c.tServed))/45,.4,1);c.q=c.q*.86+tm*.14;const pr=S.menu[o.m]?.p/MENU[o.m].price||1,ps=clamp(1.25-pr*.5,.1,1);
+ let s=c.q*.58+c.pat/100*.27+ps*.15+(S.rec.noodle-1)*.12+(S.rec.bowl-1)*.1-(S.pol.self?.03:0)-(o.m==='spicy'?abs(S.rec.spice-1.1)*.12:0)+(c.bonus||0);c.sat=clamp(s);G.clean+=0;
+ const s2=c.seat;s2.dirty=1;s2.claim=null;c.mine=o.mine;c.cb=o.cb||0;c.o=null;rmOrder(o);c.m=o.m;c.st='pay';c.pat=min(100,c.pat+30);c.cl=null;if(S.eq.ticket||S.pol.self)pay(c)}
+function pay(c){const p=S.menu[c.m]?.p||MENU[c.m].price,tip=round(p*((c.sat>.86?.1:0)+(c.mine?(S.level>1?.2:0)+min(c.cb,10)*.03:0))/10)*10,v=p+tip+(c.prize||0);G.d.tips+=tip;if(c.mine)G.d.mine++;UI.money(c,v,tip);S.cash+=v;G.d.sales+=v;G.d.served++;S.tot.served++;G.d.satS+=c.sat;repAdd(c.sat*5.3+(c.mine&&S.level>1?.5:0),c.vip?.15:c.mine&&S.level>1?2:1);c.mine=0;G.par.push({k:'txt',cell:c.sat>.8?5:c.sat>.55?4:9,x:c.x,y:1.9,z:c.z,vy:.7,t:1.3,s:.55});if(!S.eq.ticket||Math.random()<.2)fx('cash');
+ if(S.level>=3&&!c.re&&!c.vip&&c.sat>.72&&G.t<G.T*.9&&Math.random()<.12){c.re=1;const m=choose();if(m){c.seat.dirty=0;G.sink++;c.st='order';c.pat=90;if(S.eq.ticket)placeOrder(c);return}}
+ leave(c,'ok')}
+const potT=f=>6*(S.eq.fast?.7:1)*FIRM[f].k;
+function nq(t,f,by){const e=abs(t-potT(f)),w=S.prep===0?.6:.4;return by===0?clamp(1-max(0,e-w)*.3,.05,1):by}
+const takeBowl=()=>{if(G.clean<=0)return false;G.clean--;return true};
+function dirtyUp(s){s.dirty=0;s.claim=null}
+function serveTo(o,byP){const c=o.c;if(!c||c.o!==o)return false;o.st='done';c.st='eat';c.eat=(S.level>3?7:9)*(MENU[o.m].big?1.7:1)*S.rec.noodle*rnd(.85,1.15);c.eT=c.eat;c.tServed=G.t;if(byP)fx('serve');if(c.fire){c.fireT=0}return true}
+
+/* --- 従業員AI: 役割の仕事 → なければ他の仕事を手伝う --- */
+function findJob(a){const r=a.role;
+ const J={cook(){/* 一度に2杯(研修Lv3以上は3杯)を並行調理 *//* 新しい注文は数秒だけ店主に残す */const nw=G.ord.filter(o=>o.st==='new'&&!o.cl),os=nw.filter(o=>P.hand||nw.length>3||G.t-o.t>3.5),ps=G.pots.filter(p=>!p.o&&!p.rs),n=min(S.train>2?3:2,os.length,ps.length,G.clean);if(n<1)return;const f=nearest(a,ps);ps.sort((x,y)=>hypot(x.x-f.x,x.z-f.z)-hypot(y.x-f.x,y.z-f.z));const l=[];for(let i=0;i<n;i++){ps[i].rs=a;os[i].st='cook';os[i].cl=a;takeBowl();l.push({o:os[i],p:ps[i]})}return{k:'cook',l,i:0,s:0,t:0}},
+  serve(){if(S.pol.self)return;const l=G.pass.filter(p=>p.o&&!p.cl);if(!l.length)return;const f=nearest(a,l);const cap=a.bot?4:2,g=[f];f.cl=a;for(const q of l.sort((x,y)=>abs(x.x-f.x)-abs(y.x-f.x)))if(g.length<cap&&q!==f&&abs(q.x-f.x)<5){q.cl=a;g.push(q)}return{k:'serve',g,s:0}},
+  cash(){if(S.eq.ticket)return;const l=G.cust.filter(c=>(c.st==='order'||c.st==='pay')&&c.seat&&!c.cl);const c=nearest(a,l);if(!c)return;c.cl=a;return{k:'cash',c,s:0,t:0}},
+  clean(){const l=G.seats.filter(s=>s.dirty&&!s.cust&&!s.claim);if(l.length){const f=nearest(a,l),g=[f];f.claim=a;for(const q of l.sort((x,y)=>hypot(x.x-f.x,x.z-f.z)-hypot(y.x-f.x,y.z-f.z)))if(g.length<5&&q!==f&&hypot(q.x-f.x,q.z-f.z)<5){q.claim=a;g.push(q)}return{k:'clean',g,s:0,t:0,n:0}}if(G.sink>0&&!S.eq.dish&&!G.staff.some(b=>b!==a&&b.job?.k==='wash'))return{k:'wash',t:0}}};
+ const ord=r==='cook'?['cook','clean']:r==='serve'?['serve','clean','cash']:r==='cash'?['cash','serve','clean']:['clean','serve','cash'];if(a.bot)ord.length=1;for(const k of ord){if(r==='cook'&&k==='clean'&&(G.sink<3||S.eq.dish))continue;const j=J[k]();if(j)return j}}
+const freePass=a=>nearest(a,G.pass.filter(p=>!p.o&&!p.rs));
+function toPass(o,p,q){o.st='ready';o.tR=G.t;o.slot=p;p.o=o;p.rs=null;p.cl=null}
+const trash=o=>{rmOrder(o);G.sink++;G.d.drop++};
+function staffTick(a,dt){a.mv=0;let j=a.job;if(!j){j=a.job=findJob(a);if(!j){const hx=a.role==='cook'?clamp(1+(a.k*3)%G.W,0,G.W-1):clamp(1+(a.k*5)%G.W,0,G.W-1),hz=a.role==='cook'?2:4;if(!G.B[IDX(hx,hz)])go(a,hx,hz,0,a.sp*.7,dt);return}}
+ const bo=G.shout>0&&!a.bot,sp=a.sp*(bo?1.5:1);
+ if(j.k==='cook'){const e=j.l[j.i],o=e?.o,at=t=>itm(t).sort((x,y)=>(x.busy-y.busy)*3+hypot(x.cx-a.x,x.cz-a.z)-hypot(y.cx-a.x,y.cz-a.z))[0],next=t=>{j.i=0;j.t=0;j.s++;if(t){j.st=at(t);j.st.busy++}};
+  if(j.s===0){if(go(a,e.p.it.x,e.p.it.z,1,sp,dt)){a.yaw=PI;e.p.o=o;e.p.t=0;e.p.who=a;e.p.rs=null;e.tg=potT(o.f)*rnd(.95,1.08);if(++j.i>=j.l.length)next()}}
+  else if(j.s===1){if(go(a,e.p.it.x,e.p.it.z,1,sp,dt)){a.yaw=PI;if(e.p.t>=e.tg){e.p.o=null;e.p.who=null;o.q.n=clamp(.8+S.train*.04+rnd(-.1,.1));a.carry.push(o);o.sg='noodle';if(++j.i>=j.l.length)next('soup')}}}
+  else if(j.s===2){if(go(a,j.st.x,j.st.z,1,sp,dt)){a.yaw=PI;if((j.t+=dt)>.8*a.wk){j.t=0;o.sg='soup';o.q.s=clamp(.81+S.train*.04+(S.prep===1?.08:0)+rnd(-.08,.08));if(++j.i>=j.l.length){j.st.busy--;next('top')}}}}
+  else if(j.s===3){if(go(a,j.st.x,j.st.z,1,sp,dt)){a.yaw=PI;if((j.t+=dt)>1.1*a.wk*(S.prep===2?.6:1)){j.t=0;o.sg='done';o.q.p=clamp(.81+S.train*.04+rnd(-.08,.08));if(++j.i>=j.l.length){j.st.busy--;next()}}}}
+  else{const q=a.carry[0];if(!q){a.job=null;return}if(q.dead){a.carry.shift();trash(q);return}if(!j.ps||j.ps.o){j.ps=freePass(a);if(!j.ps)return;j.ps.rs=a}if(go(a,j.ps.cx,j.ps.cz,1,sp,dt)){a.carry.shift();toPass(q,j.ps);j.ps=null}}}
+ else if(j.k==='serve'){if(j.s===0){const p=j.g[0];if(!p){j.s=1;return}if(!p.o){j.g.shift();return}if(go(a,p.cx,p.cz,1,sp,dt)){a.carry.push(p.o);p.o.st='carry';p.o.slot=null;p.o=null;p.cl=null;j.g.shift()}}
+  else{const i=a.carry.findIndex(o=>!o.dead);if(i<0){a.carry.forEach(trash);a.carry=[];a.job=null;return}const o=a.carry.filter(o=>!o.dead).reduce((b,o)=>!b||hypot(o.c.x-a.x,o.c.z-a.z)<hypot(b.c.x-a.x,b.c.z-a.z)?o:b,null),s=o.c.seat;if(go(a,s.cx,s.cz,1,sp,dt)){j.t=(j.t||0)+dt;if(j.t>.25){j.t=0;a.carry.splice(a.carry.indexOf(o),1);serveTo(o)}}}}
+ else if(j.k==='cash'){const c=j.c;if(c.cl!==a||!(c.st==='order'||c.st==='pay')||!c.seat){a.job=null;return}if(go(a,c.seat.cx,c.seat.cz,1,sp,dt)&&(j.t+=dt)>.8*a.wk){c.cl=null;c.st==='order'?placeOrder(c):pay(c);a.job=null}}
+ else if(j.k==='clean'){if(j.s===0){const s=j.g[0];if(!s){j.s=1;return}if(!s.dirty){j.g.shift();return}if(go(a,s.cx,s.cz,1,sp,dt)&&(j.t+=dt)>.45*a.wk){j.t=0;dirtyUp(s);j.n++;a.dish=j.n;j.g.shift()}}else{const k=nearest(a,itm('sink'));if(go(a,k.x,k.z,1,sp,dt)){G.sink+=j.n;a.dish=0;a.job=null}}}
+ else if(j.k==='wash'){if(G.sink<=0||S.eq.dish){a.job=null;return}const k=nearest(a,itm('sink'));if(go(a,k.x,k.z,1,sp,dt)){a.yaw=PI;if((j.t+=dt)>.55*a.wk){j.t=0;G.sink--;G.clean++;if(G.sink<=0||Math.random()<.1)a.job=null}}}}
+
+/* --- お客さん --- */
+function custTick(c,dt){c.mv=0;if(c.it>0)c.it-=dt;const mild=S.day===1&&!S.tot.served?.12:[0,S.day<3?.45:.7,.62,.72,.8,.8][S.level],k=dt*mild*(G.tower?.1:1);
+ if(c.st==='queue'){const i=G.queue.indexOf(c),[x,z]=qpos(i);if(step(c,x,z,c.sp,dt)){c.yaw+=atan2(sin(PI-c.yaw),cos(PI-c.yaw))*min(1,dt*6)}c.pat-=k*(c.vip?.9:S.level>2?.75:1.1);if(c.pat<=0){if(c.vip)leave(c,'fan');else leave(c,'angry')}}
+ else if(c.st==='enter'){if(!c.in){if(step(c,doorX()+.5,G.D+.4,c.sp*1.25,dt))c.in=1}else if(!c.in2){if(step(c,doorX()+.5,G.D-.5,c.sp*1.25,dt))c.in2=1}
+  else if(c.tm&&!c.tmd){if(go(c,c.tm.x,c.tm.z,1,c.sp*1.25,dt)&&(c.w=(c.w||0)+dt)>.6)c.tmd=1}
+  else if(go(c,c.seat.cx,c.seat.cz,0,c.sp*1.25,dt)){c.x=c.seat.x;c.z=c.seat.z;c.yaw=c.seat.yaw;c.st='order';c.sit=1;c.pat=min(100,c.pat+20);if(S.eq.ticket)placeOrder(c);else fx('tap')}}
+ else if(c.st==='order'||c.st==='wait'){c.pat-=k*(c.st==='order'?1.7:1.35);if(c.pat<=0){leave(c,'angry')}
+  else if(c.st==='wait'&&S.pol.self&&c.o.st==='ready'&&(c.w2=(c.w2||0)+dt)>2.2){/* セルフ配膳 */const p=c.o.slot;if(p){p.o=null;p.cl=null;c.o.slot=null}c.w2=0;serveTo(c.o)}}
+ else if(c.st==='eat'){c.eat-=dt*(G.t>G.T?2:1);if(c.fire!==undefined){c.fire+=dt;if(Math.random()<dt*14)for(const s of[-1,1])G.par.push({k:'st',x:c.x+cos(c.yaw)*s*.22,y:1.35,z:c.z-sin(c.yaw)*s*.22,vx:cos(c.yaw)*s*1.6,vy:.8,vz:-sin(c.yaw)*s*1.6,t:.8,t0:.8,s:.4});if(Math.random()<dt)fx('steam')}else if(Math.random()<dt*.35&&hypot(c.x-P.x,c.z-P.z)<8)fx('slurp');
+  if(c.eat<=0){if(c.fire!==undefined){const ok=c.wat||Math.random()<.5;c.fire=undefined;if(ok){c.prize=3000*S.level;c.bonus=.15;UI.msg(L('激辛チャレンジ成功！','Spicy challenge cleared!','超辣挑战成功！'),L('特別報酬 ','Bonus ','特别奖励 ')+yen(c.prize));fx('perfect')}else{c.bonus=-.1;UI.msg(L('辛さに負けた…','Defeated by the heat…','败给了辣味…'),'')}}finishEat(c)}}
+ else if(c.st==='pay'){c.pat-=k*1.2;if(c.pat<=0){c.sat*=.7;c.pat=5;pay(c)}}
+ else if(c.st==='leave'){c.sit=0;if(c.inside){if(c.z<G.D-.5||floor(c.x)!==doorX()){if(!go(c,doorX(),G.D-1,0,c.sp*1.2,dt))return}if(!step(c,doorX()+.5,G.D+.6,c.sp*1.2,dt))return;c.inside=false}else if(step(c,c.out[0],c.out[1],c.sp*1.1,dt))c.gone=1}}
+
+/* --- 突発イベント --- */
+const evN={buzz:['突然の100人来店！','100 guests at once!','突然涌来100人！'],tower:['メガ盛りチャレンジ！','Mega topping challenge!','超级堆料挑战！'],help:['常連さんが厨房を手伝ってくれる！','A regular jumps in to help!','老顾客来厨房帮忙！'],spicy:['激辛チャレンジャー登場！','A spice challenger appears!','超辣挑战者登场！'],robot:['調理ロボット暴走！','Cooking robot gone wild!','烹饪机器人失控！']};
+function event(k){fx('event');S.seen[k]=1;const n=L(...evN[k]);
+ if(k==='buzz'){for(let i=0;i<100;i++)G.arr.push(-(i+1));G.buzz=100;G.bz=G.t;UI.msg(n,L('インフルエンサーが投稿。行けるところまでさばこう','An influencer posted. Serve as many as you can','网红发帖了，能接多少接多少'))}
+ if(k==='tower'){const n0=G.pass[floor(G.pass.length/2)]||{x:4.5,z:3.6};G.tower={t:9,h:.15,x:n0.x,z:n0.z,n:0};UI.msg(n,L('9秒間、連打で具をのせろ！','Tap fast for 9 seconds!','9秒内狂点堆料！'))}
+ if(k==='help'){const a={role:S.level===1?'clean':'serve',x:doorX()+.5,z:G.D-.5,yaw:PI,ph:0,lane:.1,sp:2.8,wk:.9,st:'idle',carry:[],k:99,guest:60};G.staff.push(a);UI.msg(n,L('60秒間、手伝ってくれます','Helping for 60 seconds','帮忙60秒'))}
+ if(k==='spicy'){const c=G.cust.find(c=>c.st==='wait'&&c.o.m==='spicy'&&c.fire===undefined)||G.queue[0];if(!c||!canMake('spicy')&&!c.o)return;c.fire=0;UI.msg(n,L('食べている間に水を渡すと必ず成功','Bring water while they eat to guarantee a win','吃的时候送水必定成功'))}
+ if(k==='robot'){const m=G.mach.find(m=>m.it.t==='cookbot');if(!m)return;G.run={m,t:14,n:0,w:0};fx('alarm');UI.msg(n,L('ロボットに近づいて緊急停止！','Reach the robot and hit stop!','靠近机器人紧急停止！'))}}
+const addReplay=(k,v)=>{S.replays.unshift({k,v,day:S.day,lv:S.level});S.replays.length=min(S.replays.length,12)};
+function burst(kind,x,y,z,n,o={}){for(let i=0;i<n&&G.bod.length<150;i++)G.bod.push({g:kind,x:x+rnd(-.12,.12),y:y+rnd(.1),z:z+rnd(-.12,.12),vx:rnd(-1,1)*(o.s||2),vy:rnd(.6,1.1)*(o.u||5),vz:rnd(-1,1)*(o.s||2),ry:rnd(6),rx:rnd(6),wx:rnd(-9,9),wy:rnd(-9,9),t:o.t||4,m:o.m,st:0})}
+function flyNoodles(x,z){fx('fly');burst('nood',x,1.4,z,26,{s:.5,u:9.5,t:5});G.focus={x,y:2.4,z,t:2.2,d:4.2};if(!reduced)G.slow=1.4}
+function towerEnd(T,rep){const h=T.h;for(let i=0;i<min(60,h*22);i++)G.bod.push({g:'top',c:pickR(['pork','egg','negi','nori']),x:T.x+rnd(-.1,.1),y:1.1+i/min(60,h*22)*h,z:T.z+rnd(-.1,.1),vx:rnd(-1.4,1.4),vy:rnd(1),vz:rnd(-.6,1.6),ry:rnd(6),rx:0,wx:rnd(-4,4),wy:rnd(-4,4),t:4.5,st:0});G.focus={x:T.x,y:1+h*.4,z:T.z,t:2.6,d:4+h};
+ if(rep)return;G.d.tower=max(G.d.tower,h);S.best.tower=max(S.best.tower||0,h);const p=round(h*6*S.level)*100;S.cash+=p;G.d.sales+=p;G.d.extra+=p;addReplay('tower',+h.toFixed(2));UI.msg(h.toFixed(2)+'m！',(h>=3?L('伝説の3m超え！ ','Over 3 m! ','突破3米！ '):L('倒れた… ','It toppled… ','倒了… '))+'+'+yen(p));fx(h>=3?'perfect':'done')}
+function runStop(){const r=G.run;G.run=null;const v=min(r.n,40);addReplay('robot',v);UI.msg(L('緊急停止！','Stopped!','紧急停止！'),L('余った','Handed out ','多出的')+v+L('杯は試食で配布。評判アップ',' extra bowls as samples. Reputation up','碗用于试吃，口碑提升'));repAdd(5,1.2);fx('done');S.best.robot=max(S.best.robot||0,v)}
+function bodies(dt){for(const b of G.bod){b.t-=dt;if(b.stick>0){b.stick-=dt;continue}b.vy-=11*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.rx+=b.wx*dt;b.ry+=b.wy*dt;if(b.y<.08){b.y=.08;b.vy*=-.38;b.vx*=.7;b.vz*=.7;b.wx*=.5;b.wy*=.5}if(b.g==='nood'&&b.y>3.2&&b.vy>0){b.y=3.2;b.vy=0;b.vx*=.1;b.vz*=.1;b.stick=rnd(.5,1.6)}
+  if(b.x<.1||b.x>G.W-.1){b.vx*=-.6;b.x=clamp(b.x,.1,G.W-.1)}if(b.z<.1){b.z=.1;b.vz*=-.6}
+  const cx=floor(b.x),cz=floor(b.z);if(b.y<.9&&b.vy<0&&cz<G.D&&cz>=0&&G.B[IDX(cx,cz)]===1){b.y=.95;b.vy*=-.35;b.vx*=.8;b.vz*=.8}}G.bod=G.bod.filter(b=>b.t>0)}
+function parts(dt){for(const p of G.par){p.t-=dt;p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.z+=(p.vz||0)*dt;if(p.g)p.vy-=p.g*dt}G.par=G.par.filter(p=>p.t>0)}
+const splash=(x,y,z,c,n=12)=>{const k=hexC(c);for(let i=0;i<n;i++)G.par.push({k:'dr',x,y,z,vx:rnd(-1,1),vy:rnd(1,2.6),vz:rnd(-1,1),g:9,t:.6,t0:.6,s:.07,c:k})};
+const sparkle=(x,y,z,n=22)=>{for(let i=0;i<n;i++)G.par.push({k:'sp',x,y,z,vx:rnd(-1.6,1.6),vy:rnd(1,3.2),vz:rnd(-1.6,1.6),g:4,t:rnd(.5,1.1),t0:1.1,s:rnd(.06,.16)})};
+
+/* --- 1ティック --- */
+function tick(dt){G.t+=dt;const d=G.d,open=G.t<G.T;
+ if(open&&G.emer<=0&&!onMenus().some(canMake)){if(!G.so){G.so=G.t;UI.msg(L('材料が売り切れ！','Sold out!','材料用完！'),L('緊急仕入れをしなければ、まもなく閉店します','Closing soon unless you order emergency stock','若不紧急进货，即将打烊'));fx('bad')}if(G.t-G.so>10||S.cash<800){G.T=G.t;G.arr=[];G.ev=[]}}else G.so=0;
+ if(G.tower){const T=G.tower;T.t-=dt;if(T.t<=0){G.tower=null;towerEnd(T)}}
+ while(G.arr.length&&(G.buzz?G.arr.some(a=>a<=G.t):G.arr[0]<=G.t)){let i=G.arr.findIndex(a=>a>=0&&a<=G.t),v=false;if(i<0){if(G.t-G.bz<(100-G.buzz)*.09)break;i=G.arr.findIndex(a=>a<=0);v=true;G.buzz--}G.arr.splice(i,1);if(open&&!G.so)spawn(v)}
+ while(G.ev.length&&G.ev[0].t<=G.t&&open)event(G.ev.shift().k);
+ if((!open||G.so)&&G.queue.length){for(const c of[...G.queue])leave(c,'closed')}
+ while(G.rush.length&&G.rush[0][0]<=G.t){const r=G.rush.shift()[1];if(open){fx('event');UI.msg(L(...[['注文が殺到！','Orders pour in!','订单蜂拥而至！'],['昼のラッシュ！','Lunch rush!','午间高峰！'],['夕食ラッシュ！','Dinner rush!','晚餐高峰！']][r]),r===0?L('ゆでている間に、次の注文を','Take orders while noodles boil','煮面时去接下一单'):'')}}
+ if(open&&G.arr.length&&!G.buzz&&!G.queue.length&&G.arr[0]-G.t>2.5&&!G.tower&&!G.run&&!P.hand&&G.cust.every(c=>c.st==='leave')&&!G.ord.length&&!(S.level===1&&(G.sink||G.seats.some(s=>s.dirty))))G.t=G.arr[0]-1; // 誰もいない時間は飛ばす
+ d.maxQ=max(d.maxQ,G.queue.length);
+ // 案内 (券売機の処理能力もここで効く)
+ G.tk-=dt;while(G.queue.length&&G.tk<=0){const free=G.seats.filter(s=>!s.cust&&!s.dirty);if(!free.length)break;const c=G.queue.shift(),s=pickR(free);c.seat=s;s.cust=c;c.st='enter';G.tk=S.eq.ticket?1.15/S.eq.ticket:.35;if(S.eq.ticket)c.tm=pickR(itm('ticket'))}
+ for(const c of G.cust)custTick(c,dt);G.cust=G.cust.filter(c=>!c.gone);
+ if(S.pol.self)for(const s of G.seats)if(s.dirty&&!s.cust&&!s.claim&&(s.sf=(s.sf||0)+dt)>2){s.sf=0;s.dirty=0;G.sink++}
+ for(const p of G.pots)if(p.o){p.t+=dt;if(p.o.dead&&p.who===P){G.d.drop++;rmOrder(p.o);G.clean++;p.o=null}}
+ for(const a of G.staff){if(G.shout>0&&!a.bot){a.wk0??=a.wk;a.wk=a.wk0*.6}else if(a.wk0){a.wk=a.wk0;a.wk0=undefined}staffTick(a,dt);if(a.guest&&(a.guest-=dt)<=0&&!a.job)a.bye=1}G.staff=G.staff.filter(a=>!a.bye);
+ // 機械
+ for(const m of G.mach){const ln=m.it.t==='line';m.t-=dt;if(G.run?.m===m)continue;if(m.t<=0&&G.clean>0&&m.jobs.length<(ln?8:1)){const nw=G.ord.filter(o=>o.st==='new'&&!o.cl),o=nw.find(o=>P.hand||nw.length>3||G.t-o.t>3.5);if(o){o.st='cook';o.cl=m;takeBowl();o.sg='done';m.jobs.push({o,t:ln?3:3.8});m.t=ln?.8:4}}
+  for(const j of m.jobs)j.t-=dt;const r=m.jobs[0];if(r&&r.t<=0){if(r.o.dead){m.jobs.shift();trash(r.o)}else{const p=freePass({x:m.it.cx,z:m.it.cz});if(p){m.jobs.shift();const k=ln?.8:.9;r.o.q={n:k,s:clamp(k+(S.prep===1?.06:0)),p:k};toPass(r.o,p)}}}}
+ for(const p of G.pass)if(p.o?.dead){trash(p.o);p.o=null;p.cl=null}
+ if(S.eq.dish){G.washT+=dt*S.eq.dish*1.1;while(G.washT>1){G.washT--;if(G.sink>0){G.sink--;G.clean++}else{G.washT=0;break}}}
+ if(G.run){const r=G.run;r.t-=dt;r.w-=dt;if(r.w<=0&&r.t>0){r.w=.16;r.n++;burst('bowl',r.m.it.cx,1.3,r.m.it.cz+.5,1,{s:2.4,u:4.5,t:6,m:pickR(onMenus())});fx('plate')}if(r.t<=0)runStop()}
+ if(G.emer>0&&(G.emer-=dt)<=0){const o=wantStock();let c=0;const k=.35;for(const i in o)c+=ceil(o[i]*k)*unit(i)*1.5;const r=min(1,S.cash/c);for(const i in o){const q=floor(ceil(o[i]*k)*r);if(q>0)stock(i,q,1.5)}UI.msg(L('緊急仕入れ 到着','Emergency stock arrived','紧急进货到了'),'');fx('buy')}
+ G.tea-=dt;G.shout-=dt;G.shoutCd-=dt;G.st1=(G.st1||0)+dt;
+ // ボトルネック計測
+ const b=d.bt;for(const o of G.ord){if(o.st==='new')b.cook+=dt;else if(o.st==='ready')b.serve+=dt}for(const c of G.cust)if(c.st==='order'||c.st==='pay')b.order+=dt;for(const s of G.seats)if(s.dirty&&!s.cust)b.clean+=dt;if(G.clean<=0&&G.ord.some(o=>o.st==='new'))b.wash+=dt*6;if(G.queue.length&&!G.seats.some(s=>!s.cust&&!s.dirty))b.seat+=dt*min(6,G.queue.length)*.5;
+ Au.busy=lerp(Au.busy,clamp((G.ord.filter(o=>o.st!=='done').length+G.queue.length*.5)/G.seats.length*1.3),dt*.5);
+ if(!G.run&&!G.tower&&(!open||!G.arr.length)&&(G.cust.every(c=>c.st==='leave')||G.t>G.T+40))closeDay()}
+function closeDay(){if(G.ph!=='open')return;for(const c of[...G.cust])if(c.st==='pay')pay(c);G.ph='result';Au.busy=0;const d=G.d;d.sat=d.served?d.satS/d.served:0;d.waste=0;for(const k in S.inv){const i=S.inv[k];if(i.q>0){const q=ING[k].rot*i.q;d.waste+=useIng(k,q)}}
+ d.wages=wages();d.fixed=fixedOf();d.ad=S.led.ad;S.cash-=d.wages+d.fixed;d.profit=d.sales-d.cogs-d.waste-d.wages-d.fixed-d.ad;
+ const lr=d.arrived?d.lost/d.arrived:0,sc=d.sat*100-lr*60;d.rank=d.served<3?'D':sc>=(S.level===1?90:84)?'S':sc>=72?'A':sc>=58?'B':sc>=42?'C':'D';d.capex=S.led.capex;d.aid=0;
+ S.tot.sales+=d.sales;S.tot.profit+=d.profit;const bt=Object.entries(d.bt).sort((a,b)=>b[1]-a[1])[0];d.neck=bt[1]>G.T*.25?bt[0]:'';
+ const need=workCap();if(S.cash+invVal()<need){d.aid=ceil((need*1.15-S.cash-invVal())/100)*100;S.cash+=d.aid}
+ const B=S.best;B.served=max(B.served||0,d.served);B.sales=max(B.sales||0,d.sales);B.profit=max(B.profit||0,d.profit);B.maxQ=max(B.maxQ||0,d.maxQ);B.fly=max(B.fly||0,d.fly);
+ const {bt:_,...dd}=d;S.last={...dd,day:S.day,lv:S.level};S.days.push({s:d.sales,p:d.profit});if(S.days.length>30)S.days.shift();S.rank.push({s:d.sales,n:d.served,r:d.rank,d:S.day,l:S.level});S.rank.sort((a,b)=>b.s-a.s);S.rank.length=min(10,S.rank.length);
+ d.pv=S.days.at(-2)||null;d.rec=S.days.length>1&&d.sales>max(...S.days.slice(0,-1).map(x=>x.s));d.ex=-1;if(S.level===5&&S.exam<3&&passed(EXAM[S.exam],d)){d.ex=S.exam++;d.win=S.exam===3&&!S.cleared;if(d.win)S.cleared=S.day}if(S.day===1)S.first={served:d.served,sales:d.sales};
+ S.moved=0;S.day++;planEv();S.led={ad:0,capex:0,aid:0};if(S.ad&&S.cash<AD[S.ad].p*2)S.ad=0;save();UI.end(d)}
+
+/* ===== 8. プレイヤーの作業 ===== */
+const dist=(x,z)=>hypot(P.x-x,P.z-z),itemD=i=>{const x=clamp(P.x,i.x,i.x+i.w),z=clamp(P.z,i.z,i.z+i.d);return hypot(P.x-x,P.z-z)};
+/* 近くでできる作業を1つ選ぶ。hold=長押し(湯切り) */
+function context(){if(G.ph!=='open'||G.tower)return null;const h=P.hand,o=[];const add=(p,k,label,x,z,f,e)=>o.push({p:p-dist(x,z),k,label,x,z,f,...e});
+ if(G.run&&itemD(G.run.m.it)<1.6)add(100,'stop',L('緊急停止','Stop!','紧急停止'),P.x,P.z,runStop);
+ for(const c of G.cust)if(c.fire!==undefined&&c.st==='eat'&&!c.wat&&dist(c.x,c.z)<2.2)add(60,'water',L('水を渡す','Give water','递水'),c.x,c.z,()=>{c.wat=1;fx('serve');G.par.push({k:'txt',cell:7,x:c.x,y:1.9,z:c.z,vy:.6,t:1.2,s:.6})});
+ if(h?.o){const q=h.o;if(q.dead||!q.c){const s=nearest(P,itm('sink'));if(itemD(s)<1)add(45,'toss',L('捨てる','Discard','倒掉'),s.cx,s.cz,()=>{trash(q);P.hand=null;fx('wash')})}
+  else if(q.sg==='done'){const s=q.c.seat;if(s&&hypot(P.x-s.tx,P.z-s.tz)<1.95)add(50,'serve',L('配膳','Serve','上菜'),s.tx,s.tz,()=>{serveTo(q,1);P.hand=null});const p=G.pass.filter(p=>!p.o&&!p.rs&&dist(p.x,p.z)<1.4);if(p.length&&!(s&&hypot(P.x-s.tx,P.z-s.tz)<1.95)){const b=nearest(P,p);add(30,'pass',L('台に置く','Set on counter','放到台上'),b.x,b.z,()=>{toPass(q,b);P.hand=null;fx('plate')})}}}
+ for(const i of itm('pot'))if(itemD(i)<1.05){const mine=G.pots.filter(p=>p.it===i&&p.o&&p.who===P).sort((a,b)=>b.t/potT(b.o.f)-a.t/potT(a.o.f))[0],free=G.pots.find(p=>p.it===i&&!p.o&&!p.rs),nw=G.ord.find(o=>o.st==='new'&&!o.cl);
+   const T=mine&&potT(mine.o.f);if(mine&&(mine.t>T-1.6||!free||!nw))h?add(28,'full',L('手がふさがっている','Hands full','手上有东西'),i.cx,i.cz,null,{dis:1,pot:mine}):mine.t<T*.5?add(40,'boil',L('ゆで中…','Boiling…','煮面中…'),i.cx,i.cz,null,{dis:1,pot:mine}):add(40,'drain',L('湯切り<br>長押し','Hold to<br>drain','长按<br>沥水'),i.cx,i.cz,null,{hold:1,pot:mine});
+   else if(free&&nw)G.clean<=0?add(26,'nob',L('丼が足りない','No clean bowls','没有干净的碗'),i.cx,i.cz,null,{dis:1}):add(38,'noodle',L('麺を入れる','Add noodles','下面'),i.cx,i.cz,()=>{takeBowl();nw.st='cook';nw.cl=P;free.o=nw;free.t=0;free.who=P;splash(free.x,1.05,free.z,0xffffff);fx('drop')},{pot:mine})}
+ for(const c of G.cust)if((c.st==='order'||c.st==='pay')&&c.seat&&hypot(P.x-c.seat.tx,P.z-c.seat.tz)<1.95)c.st==='order'?add(32,'order',L('注文をとる','Take order','点单'),c.seat.tx,c.seat.tz,()=>{c.cl=null;placeOrder(c);fx('order')}):add(32,'pay',L('会計','Take payment','结账'),c.seat.tx,c.seat.tz,()=>{c.cl=null;pay(c);fx('cash')});
+ if(!h||h.dish&&h.dish<4)for(const s of G.seats)if(s.dirty&&!s.cust&&hypot(P.x-s.tx,P.z-s.tz)<1.75)add(27,'clear',L('丼を下げる','Clear bowl','收碗'),s.tx,s.tz,()=>{dirtyUp(s);P.hand={dish:(P.hand?.dish||0)+1};fx('plate')});
+ if(!h)for(const p of G.pass)if(p.o&&!p.o.dead&&dist(p.x,p.z)<1.4&&!S.pol.self)add(22,'take',L('持つ','Pick up','拿起'),p.x,p.z,()=>{const q=p.o;q.st='carry';q.slot=null;p.o=null;p.cl=null;P.hand={o:q};fx('plate')});
+ for(const s of itm('sink'))if(itemD(s)<1){if(h?.dish)add(42,'wash',L('流しで洗う','Wash bowls','洗碗'),s.cx,s.cz,()=>{G.sink+=h.dish;P.hand=null;doWash()});else if(!h&&G.sink>0&&!S.eq.dish)add(24,'wash',L('丼を洗う','Wash bowls','洗碗')+' '+G.sink,s.cx,s.cz,doWash)}
+ if(!h&&G.queue.length>2&&G.tea<=0&&P.z>G.D-1.6)add(12,'tea',L('お茶を配る','Offer tea','送茶'),P.x,P.z,()=>{for(const c of G.queue)c.pat=min(100,c.pat+30);G.tea=25;fx('serve');UI.msg('',L('行列のお客さんがひと息ついた','The line relaxes','排队的客人舒了口气'))});
+ return o.sort((a,b)=>b.p-a.p)[0]||null}
+function doWash(){const n=min(G.sink,4);G.sink-=n;G.clean+=n;P.lock=.3+n*.12;P.act=.5;fx('wash');const s=nearest(P,itm('sink'));splash(s.cx,1.05,s.cz,0xbfe6ff,20)}
+/* スープ・具のパネル: 該当の丼を持って設備の前に立つと開く */
+function panelOf(){const o=P.hand?.o;if(!o||o.dead||G.ph!=='open')return null;if(o.sg==='noodle'){const s=itm('soup').find(i=>itemD(i)<1.05);return s?{k:'soup',s}:null}if(o.sg==='soup'){const s=itm('top').find(i=>itemD(i)<1.05);return s?{k:'top',s}:null}return null}
+function pickSoup(k){const o=P.hand?.o,p=panelOf();if(p?.k!=='soup')return;const ok=MENU[o.m].soup===k;o.q.s=ok?(S.prep===1?1:.93):.15;o.sg='soup';o.sc=k;P.act=.4;fx('soup');splash(P.x,1.2,P.z-.5,SOUP[k].c,18);if(!ok){fx('bad');UI.msg(L('スープが違う！','Wrong soup!','汤底错了！'),'')}}
+function pickTop(k){const o=P.hand?.o,p=panelOf();if(p?.k!=='top')return;P.act=.2;if(S.prep===2){o.need=[];fx('top')}else{const i=o.need.indexOf(k);if(i<0){o.miss++;fx('bad')}else{o.need.splice(i,1);fx('top')}}
+ if(!o.need.length){o.q.p=clamp(1-o.miss*.18);o.sg='done';o.tR=G.t;const a=(o.q.n+o.q.s+o.q.p)/3;o.mine=1;if(a>.93){G.d.perfect++;G.combo++;o.cb=G.combo;G.d.combo=max(G.d.combo,G.combo);S.best.combo=max(S.best.combo||0,G.combo);fx('perfect');sparkle(P.x+sin(P.yaw)*.5,1.3,P.z+cos(P.yaw)*.5,12);UI.msg(L('完璧な一杯！','Perfect bowl!','完美的一碗！')+(G.combo>1?' ×'+G.combo:''),G.combo>1?L(`チップ +${min(G.combo,10)*3}%`,`Tips +${min(G.combo,10)*3}%`,`小费 +${min(G.combo,10)*3}%`):'');if(!reduced&&cfg.close&&(G.d.perfect===1||G.combo%5===0))G.hero=1.1}else{if(G.combo>2)UI.msg('',L(`連続完璧 ${G.combo}杯でストップ`,`Perfect streak ended at ${G.combo}`,`连续完美止于${G.combo}碗`));G.combo=0;fx('done')}}}
+/* 湯切り: 押した瞬間=ゆで加減 / 離すまでの長さ=力加減 */
+function drainStart(c){P.dr={p:c.pot,t:c.pot.t,f:0};fx('drain')}
+function drainEnd(){const r=P.dr;P.dr=null;if(!r||!r.p.o||r.p.who!==P||P.hand)return;const o=r.p.o,f=r.f;let q=nq(r.t,o.f,0);r.p.o=null;r.p.who=null;P.act=.4;o.sg='noodle';P.hand={o};
+ if(f>1){G.d.fly++;flyNoodles(P.x,P.z-.2);G.d.cogs+=useIng('noodle',1);o.q.n=.3;addReplay('fly',26);UI.msg(L('麺が天井へ！','Noodles hit the ceiling!','面飞上天花板！'),L('力の入れすぎ。残りの麺で続行','Too much force. Carry on with the rest','用力过猛，用剩下的面继续'));invent();return}
+ const w=f<.35?.75+f*.5:1;o.q.n=q*min(1,w);splash(P.x,1.2,P.z-.4,0xffffff,26);fx('drop');const n=round(o.q.n*100);
+ UI.msg(n>=95?L('完璧な麺！','Perfect noodles!','完美的面！'):n>=75?L('いい麺！','Good noodles!','不错的面！'):r.t<potT(o.f)?L('まだ硬い…','Undercooked…','没煮熟…'):L('のびてしまった…','Overcooked…','煮过头了…'),L('麺の品質 ','Noodle quality ','面条品质 ')+n+' / 100');if(n>=95)sparkle(P.x,1.4,P.z-.4,16);if(n<35)invent()}
+function invent(){if(S.menu.flop||Math.random()>.45)return;S.menu.flop={on:1,p:MENU.flop.price};setTimeout(()=>{UI.msg(L('失敗から新メニュー誕生！','A flop becomes a new dish!','失败催生新菜单！'),L(...MENU.flop.n));fx('perfect')},1700)}
+/* 次にやるべきこと(ガイド矢印) */
+function nextTask(){if(G.ph!=='open')return null;if(G.run)return{x:G.run.m.it.cx,z:G.run.m.it.cz+1,l:L('ロボットを止めて！','Stop the robot!','快停下机器人！')};const h=P.hand,at=(t,l)=>{const i=nearest(P,itm(t));return i&&{x:i.cx,z:i.cz,l,it:i}};
+ if(h?.dish)return at('sink',L('流しで丼を洗う','Wash the bowls at the sink','到水槽洗碗'));
+ if(h?.o){const o=h.o;if(o.dead||!o.c)return at('sink',L('お客さんが帰った。流しで捨てる','Guest left. Discard at the sink','客人走了，去水槽倒掉'));if(o.sg==='noodle')return at('soup',L('スープを注ぐ: ','Pour soup: ','倒汤：')+L(...SOUP[MENU[o.m].soup].n));if(o.sg==='soup')return at('top',L('具をのせる','Add toppings','放配料'));const ps=S.level>1&&(S.staff.serve||S.eq.servebot||S.pol.self)&&nearest(P,G.pass.filter(p=>!p.o));if(ps)return{x:ps.x,z:ps.z,l:L('カウンターに置く','Set it on the counter','放到出餐台')};const s=o.c.seat;return s&&{x:s.tx,z:s.tz,l:L('お客さんに配膳','Serve the guest','给客人上菜')}}
+ const m=G.pots.filter(p=>p.o&&p.who===P).sort((a,b)=>(potT(a.o.f)-a.t)-(potT(b.o.f)-b.t))[0];if(m&&potT(m.o.f)-m.t<2.4)return{x:m.x,z:m.z,l:L('緑の帯で押し始め、黄色が緑のうちに離す','Press in the green band, release while still green','绿色区按下，仍为绿色时松开')};
+ const cookFirst=G.staff.length>1;
+ const nw=G.ord.find(o=>o.st==='new'&&!o.cl),fp=G.pots.filter(p=>!p.o&&!p.rs);if(cookFirst&&nw&&fp.length&&G.clean>0){const p=nearest(P,fp);return{x:p.x,z:p.z,l:L('麺をゆでる','Boil the noodles','煮面')}}
+ const c=nearest(P,G.cust.filter(c=>(c.st==='order'||c.st==='pay')&&c.seat&&!c.cl));if(c&&(G.staff.length<2||c.pat<50))return{x:c.seat.tx,z:c.seat.tz,l:c.st==='order'?L('注文をとる','Take the order','去点单'):L('会計する','Take payment','去结账')};
+ if(nw&&fp.length&&G.clean>0){const p=nearest(P,fp);return{x:p.x,z:p.z,l:L('麺をゆでる','Boil the noodles','煮面')}}
+ if(G.sink>0&&!S.eq.dish&&(G.clean<3))return at('sink',L('丼が足りない。洗おう','Low on bowls. Wash up','碗不够了，去洗碗'));
+ const s=nearest(P,G.seats.filter(s=>s.dirty&&!s.cust&&!s.claim));if(s)return{x:s.tx,z:s.tz,l:L('空いた丼を下げる','Clear the empty bowl','收拾空碗')};
+ if(G.sink>0&&!S.eq.dish&&!m)return at('sink',L('丼を洗う','Wash bowls','洗碗'));if(m)return{x:m.x,z:m.z,l:L('ゆで上がりを待つ','Wait for the noodles','等面煮好')};return null}
+/* ===== 9. 3D表示 ===== */
+const C={steel:0xb9bec4,dark:0x2b2523,wood:0x9a5f33,wood2:0x6b3d20,red:0xc2141c,white:0xf4efe8,cream:0xe9dcc4,tile:0xc9c4bb,noodle:0xf2cf74,black:0x141214};
+function drawTop(k,x,y,z,s,i,seed=0){const a=seed*2.4+i*2.1,rx=x+cos(a)*.2*s,rz=z+sin(a)*.2*s;
+ if(k==='pork'){E('cyl',rx,y+.02*s+i*.012*s,rz,a,.18,.1,.42*s,.05*s,.4*s,0xb5705a,0,.35,0,11,.2*s)}
+ else if(k==='egg'){for(const q of[-.09,.09]){const X=rx+cos(a+1.57)*q*s,Z=rz+sin(a+1.57)*q*s;E('sph',X,y,Z,a,0,0,.2*s,.17*s,.24*s,0xf6efe2,0,.3);E('cyl',X,y+.075*s,Z,a,.05,0,.17*s,.02*s,.2*s,0xffffff,0,.3,0,12,.085*s)}}
+ else if(k==='nori')for(const q of[0,1])E('box',x+cos(a+q*.35)*.4*s,y+.16*s,z+sin(a+q*.35)*.4*s,-a+PI/2-q*.35,-.35,0,.26*s,.34*s,.012*s,0x0d2217,0,.5);
+ else if(k==='negi')for(let q=0;q<13;q++){const b=a+q*1.9,r=(.03+q%5*.026)*s;E('tor',x+cos(a)*.1*s+cos(b)*r,y+.055*s+(q%3)*.012*s,z+sin(a)*.1*s+sin(b)*r,b,q*.7,q,.052*s,.06*s,.052*s,q%3?0x7fc241:0xd9efb0,0,.4)}
+ else if(k==='chili')for(let q=0;q<7;q++){const b=a+q*2.4,r=(.05+q*.03)*s;E('cap',x+cos(b)*r,y+.05*s,z+sin(b)*r,b,1.5,q,.035*s,.15*s,.035*s,0xd80f0a,.12,.2)}
+ else if(k==='gold')for(let q=0;q<12;q++){const b=a+q*2.4,r=(.03+q*.026)*s;E('box',x+cos(b)*r,y+.07*s+q%3*.02*s,z+sin(b)*r,b,q*.5,q*.3,.09*s,.006*s,.08*s,0xffc21a,.25,.12,1)}}
+/* 丼: stage 0=空 1=麺 2=スープ 3=完成。hi=近景 */
+function drawBowl(x,y,z,m,stage,s=.42,hi=true,left=1,need){const M=MENU[m]||MENU.shoyu;s*=(M.big||1)*(G.ph==='title'?1:S.rec.bowl**.5);const bc=m==='gold'?0xe0a51c:m==='spicy'?0x1c1412:m==='giant'?0x20407a:0xb3131b;E(hi?'bowl':'bwl',x,y,z,0,0,0,s,s*.95,s,bc,0,.16,m==='gold'?1:0);if(hi){E('rim',x,y+s*.445,z,0,0,0,s*.99,s*.18,s*.99,0xf6e9d2,0,.2);E('rim',x,y+s*.03,z,0,0,0,s*.44,s*.5,s*.44,0x1c1412,0,.3)}if(!stage)return;
+ const sy=y+s*(.24+.13*left);if(stage>1)E('cyl',x,sy-.005,z,0,0,0,s*(.82+.06*left),.01,s*(.82+.06*left),M.col,0,.1,0,6);
+ if(left>.15){if(hi)E('ndl',x,sy-s*(stage>1?.035:.02),z,x*3+z,0,0,s,s*.9,s,C.noodle,.04,.35);else E('slo',x,sy,z,0,0,0,s*.72,s*.12,s*.72,C.noodle,0,.5,0,5)}
+ if(stage>1&&left>.3){let l=M.top;if(need){l=[...M.top];for(const k of need){const i=l.indexOf(k);if(i>=0)l.splice(i,1)}}if(hi)l.forEach((k,i)=>drawTop(k,x,sy+s*.05,z,s,i,m.length));else l.slice(0,3).forEach((k,i)=>{const a=i*2.1;E('slo',x+cos(a)*.18*s,sy+.05*s,z+sin(a)*.18*s,0,0,0,.26*s,.08*s,.26*s,{pork:0xa85f4a,egg:0xffb52e,nori:0x10261a,negi:0x7fc241,chili:0xd80f0a,gold:0xffc21a}[k],0,.4)})}}
+/* 人物 */
+function limb(x,y,z,yaw,lx,ly,lz,th,len,w,col,ro=.8){const dy=-cos(th),dz=-sin(th),cx=lx,cy=ly+dy*len/2,cz=lz+dz*len/2,c=cos(yaw),s=sin(yaw);E('cap',x+cx*c+cz*s,y+cy,z-cx*s+cz*c,yaw,th,0,w,len*1.12,w,col,0,ro);return[lx,ly+dy*len,lz+dz*len]}
+function person(a,o){const{x,z,yaw,ph}=a,y=o.y||0,k=o.sz||1,c=cos(yaw),s=sin(yaw),far=o.far,sit=o.sit,sw=a.mv?sin(ph)*.65:0,bob=a.mv?abs(cos(ph))*.035:0;const at=(lx,ly,lz)=>[x+(lx*c+lz*s)*k,y+ly*k,z+(-lx*s+lz*c)*k];
+ const hy=sit?.5:.7+bob,L_=(lx,ly,lz,th,len,w,col)=>{const r=limb(x,y,z,yaw,lx*k,ly*k,lz*k,th,len*k,w*k,col);return[r[0]/k,r[1]/k,r[2]/k]};
+ if(far){E('cap',...at(0,sit?.45:.36,sit?.12:0),yaw,sit?1.1:0,0,.3*k,.72*k,.24*k,o.leg)}
+ else if(sit)for(const q of[-.11,.11]){const e=L_(q,hy,0,-1.5,.36,.17,o.leg);L_(e[0],e[1],e[2],.05,.42,.14,o.leg)}
+ else for(const q of[-1,1]){const th=sw*q,e=L_(q*.1,hy,0,th,.36,.17,o.leg),f=L_(e[0],e[1],e[2],th+(a.mv?max(0,sin(ph*1+q*1.2))*.5:0),.33,.14,o.leg);E('rb',...at(f[0],max(.045,f[1]),f[2]+.04),yaw,0,0,.13*k,.09*k,.25*k,o.shoe||0x1a1614,0,.5)}
+ const ty=hy+.33;E('cap',...at(0,ty,0),yaw,sit&&o.lean?-.12:0,0,.42*k,.72*k,.29*k,o.top,0,.85);
+ if(o.apron&&!far){E('rb',...at(0,ty-.12,.125),yaw,0,0,.34*k,.5*k,.07*k,o.apron,0,.8);if(o.king)D(...at(0,ty-.02,.167),yaw,.2*k,.2*k,SG.crown)}
+ const hd=hy+.86;E('sph',...at(0,hd,0),yaw,0,0,.4*k,.42*k,.39*k,o.skin,o.hot?.0:0,.6);E('hair',...at(0,hd+.045,-.035),yaw,-.42,0,.45*k,.45*k,.45*k,o.hair,0,.5);
+ if(far)return;if(o.long)E('cap',...at(0,hd-.12,-.13),yaw,0,0,.38*k,.42*k,.2*k,o.hair,0,.5);
+ for(const q of[-.075,.075])E('slo',...at(q,hd-.005,.178),yaw,0,0,.045*k,(o.ang?.03:.058)*k,.03*k,0x120c0a,0,.15);E('slo',...at(0,hd-.05,.195),yaw,0,0,.045*k,.04*k,.05*k,o.skin,0,.6);
+ E('slo',...at(0,hd-.115,.165),yaw,0,0,(o.open?.07:.09)*k,(o.open?.07:.018)*k,.03*k,0x8a2f28,0,.4);if(o.hot)for(const q of[-.13,.13])E('sph',...at(q,hd-.07,.14),yaw,0,0,.09*k,.06*k,.05*k,0xe03020,.2,.6);
+ if(o.band)E('cyl',...at(0,hd+.085,-.005),yaw,-.1,0,.462*k,.075*k,.452*k,o.band,0,.8);if(o.band)for(const q of[-1,1])E('rb',...at(q*.05,hd+.05,-.26),yaw,.3,q*.5,.05*k,.14*k,.02*k,o.band,0,.8);
+ for(const q of[-1,1]){const th=o.carry?-1.25:o.work?-1.05+sin(G.vt*14+q)*.25:o.eat&&q>0?-1.5+sin(G.vt*5+(a.id||0))*.35:sit?-.75:-sw*q*.8,e=L_(q*.235,hy+.55,0,th,.27,.13,o.top),f=L_(e[0],e[1],e[2],o.carry||o.work||o.eat||sit?th-.35:th-.15,.24,.105,o.skin);E('slo',...at(...f),yaw,0,0,.11*k,.11*k,.11*k,o.skin,0,.6)}}
+const front=(a,d,lx=0)=>[a.x+sin(a.yaw)*d+cos(a.yaw)*lx,a.z+cos(a.yaw)*d-sin(a.yaw)*lx];
+function robot(a,carry){const s=sin(a.yaw),c=cos(a.yaw);E('cyl',a.x,.12,a.z,0,0,0,.52,.18,.52,0x33302f,0,.4);E('rb',a.x,.55,a.z,a.yaw,0,0,.44,.75,.4,C.white,0,.25);for(let i=0;i<2;i++)E('cyl',a.x+s*.2,.62+i*.34,a.z+c*.2,0,0,0,.56,.03,.56,C.steel,0,.25,.8);E('rb',a.x-s*.12,1.15,a.z-c*.12,a.yaw,0,0,.36,.3,.14,C.black,0,.2);for(const q of[-.08,.08])E('sph',a.x-s*.05+c*q,1.18,a.z-c*.05-s*q,a.yaw,0,0,.06,.09,.04,0x59e0ff,1.4,.4);carry.forEach((o,i)=>{const l=(i%2-.5)*.27;drawBowl(a.x+s*.22+c*l,.64+(i>>1)*.34,a.z+c*.22-s*l,o.m,3,.3,false)})}
+
+/* --- 設備(静的) --- */
+function station(i){const x=i.cx,z=i.cz,ft=(w=.98)=>{E('rb',x,.45,z,0,0,0,w,.9,.94,C.steel,0,.32,.85,3);E('box',x,.93,z,0,0,0,w,.05,.98,0xd8dce0,0,.2,.9,3);E('box',x,.1,z+.02,0,0,0,w-.05,.2,.95,C.dark,0,.8)};
+ if(i.t==='pot'){ft();const n=S.eq.pot?3:1;if(n>1){E('rb',x,1.06,z,0,0,0,.94,.24,.6,0xd5d9dd,0,.18,.95,3);for(let s=0;s<3;s++){E('cyl',x+(s-1)*.27,1.185,z,0,0,0,.25,.01,.25,0xe9e2c4,0,.08);E('tor',x+(s-1)*.27,1.19,z,0,0,0,.27,.2,.27,C.steel,0,.2,1)}}else{E('pot',x,.95,z,0,0,0,.66,.42,.66,0xd5d9dd,0,.18,.95,3);E('cyl',x,1.33,z,0,0,0,.6,.01,.6,0xe9e2c4,0,.08)}if(S.eq.fast)E('rb',x,.5,z+.47,0,0,0,.6,.16,.05,0xff5a1f,.9,.5);else for(const q of[-.2,.2])E('cyl',x+q,.72,z+.48,0,1.57,0,.1,.04,.1,C.dark,0,.4)}
+ if(i.t==='soup'){ft();const l=['shoyu','miso','tonk','spicy'];l.forEach((k,n)=>{const X=x+(n%2-.5)*.46,Z=z+(n<2?-.21:.21);E('pot',X,.95,Z,0,0,0,.4,.34,.4,0xd5d9dd,0,.2,.95,3);E('cyl',X,1.25,Z,0,0,0,.35,.01,.35,SOUP[k].c,.03,.08,0,6)});E('cap',x+.2,1.42,z-.2,.4,.5,.3,.025,.5,.025,C.steel,0,.2,1)}
+ if(i.t==='top'){ft();E('rb',x-.2,.985,z+.12,0,0,0,.5,.05,.42,0xd9a566,0,.7,0,1);for(let q=0;q<3;q++)E('cyl',x-.3+q*.1,1.02+q*.008,z+.12,0,.15,0,.17,.03,.17,0xb5705a,0,.4,0,11,.085);[['egg',.18,-.24],['negi',.38,-.24],['nori',.18,.02],['chili',.38,.02]].forEach(([k,a,b])=>{E('rb',x+a,.99,z+b,0,0,0,.18,.08,.22,C.steel,0,.3,.9);E('sph',x+a,1.03,z+b,0,0,0,.15,.07,.18,{egg:0xf2dfc4,negi:0x7fc241,nori:0x10261a,chili:0xd80f0a}[k],0,.5)});E('box',x-.05,1.03,z+.3,.5,0,0,.32,.012,.06,0xe8ecef,0,.1,1);E('box',x-.2,1.05,z+.38,.5,0,0,.13,.035,.035,C.dark)}
+ if(i.t==='sink'){ft();E('rb',x,.95,z,0,0,0,.8,.06,.66,0x8f969c,0,.25,.9);E('box',x,.985,z,0,0,0,.66,.01,.52,0x9fd3e8,0,.05);E('cap',x,1.2,z-.38,0,0,0,.05,.5,.05,C.steel,0,.15,1);E('cap',x,1.42,z-.24,0,1.57,0,.05,.34,.05,C.steel,0,.15,1)}
+ if(i.t==='dish'){E('rb',x,.8,z,0,0,0,.94,1.6,.9,C.steel,0,.25,.9,3);E('rb',x,.85,z+.45,0,0,0,.76,.7,.05,0x27313a,0,.1,.3);E('cap',x,1.28,z+.5,0,0,1.57,.045,.6,.045,C.white,0,.2,1);E('box',x+.3,1.48,z+.46,0,0,0,.14,.06,.02,0x45e08a,1.2)}
+ if(i.t==='noodle'){E('rb',x,.6,z,0,0,0,.94,1.2,.86,0xe9e4da,0,.35);E('cyl',x,1.35,z-.1,0,0,1.57,.34,.7,.34,C.steel,0,.2,1);E('rb',x,.8,z+.42,0,0,0,.7,.3,.1,C.dark);for(let q=0;q<9;q++)E('cap',x-.28+q*.07,.66,z+.49,0,0,0,.03,.42,.03,C.noodle,0,.5);D(x,1.05,z+.44,0,.3,.3,SG.crown)}
+ if(i.t==='cookbot'){ft();E('cyl',x,1.02,z-.15,0,0,0,.42,.16,.42,0xff7a1a,0,.35);E('pot',x+.26,.95,z+.22,0,0,0,.34,.24,.34,C.steel,0,.2,1)}
+ if(i.t==='line'){E('rb',x,.42,z,0,0,0,3.94,.84,.92,0x2f3338,0,.35,.5);E('box',x,.86,z+.1,0,0,0,3.8,.05,.5,0x14161a,0,.6);for(const q of[-1.3,0,1.3]){E('rb',x+q,1.5,z-.12,0,0,0,.72,.7,.6,C.white,0,.2);E('box',x+q,1.62,z+.185,0,0,0,.5,.16,.02,q?0x4bd6ff:0xffc31f,1.3)}E('box',x,1.95,z-.12,0,0,0,3.5,.12,.3,C.red,0,.3)}
+ if(i.t==='pass'){E('rb',x,.42,z,0,0,0,1.02,.84,.7,C.wood,0,.6,0,1);E('box',x,.89,z,0,0,0,1.02,.07,.84,0xc08a52,0,.32,0,1)}
+ if(i.t==='ctr'){E('box',x,.42,z-.05,0,0,0,1,.84,.62,C.wood2,0,.6,0,1);E('box',x,.965,z+.02,0,0,0,1,.09,.86,0xc08a52,0,.28,0,1);stool(x,z+.88,.6)}
+ if(i.t==='table'){E('rb',x,.74,z,0,0,0,.94,.08,1.9,0xb67b45,0,.3,0,1);E('box',x,.35,z,0,0,0,.14,.7,1.3,C.dark,0,.6);E('cyl',x,.86,z,0,0,0,.08,.17,.08,0x7a1a10,0,.2);E('cyl',x,.84,z+.13,0,0,0,.1,.12,.1,0xe7dcc6,0,.4);for(let q=0;q<4;q++)E('cap',x+(q-1.5)*.02,.94,z+.13,0,.12,(q-1.5)*.15,.012,.2,.012,0xd9a566);for(let s=0;s<i.seat;s++)stool(x+(s%2?1:-1)*.86,i.z+(s>>1)+.5,.46)}
+ if(i.t==='ticket'){E('rb',x,.85,z,0,0,0,.8,1.7,.55,C.red,0,.3);E('box',x,1.15,z-.285,0,0,0,.62,.8,.02,C.white,0,.4);for(let q=0;q<12;q++)E('rb',x-.2+(q%3)*.2,1.42-floor(q/3)*.17,z-.3,0,0,0,.15,.11,.03,[0xffc31f,0x5fa3b8,0xe08aa0][q%3],.35,.4);D(x,1.86,z-.02,PI,.7,.24,SG.kan);D(x,1.86,z+.02,0,.7,.24,SG.kan)}}
+function stool(x,z,h){E('cyl',x,h-.04,z,0,0,0,.36,.09,.36,C.red,0,.5);E('cyl',x,h/2-.03,z,0,0,0,.07,h-.06,.07,C.steel,0,.25,1);E('cyl',x,.02,z,0,0,0,.3,.04,.3,C.dark)}
+function lantern(x,y,z,s=1){E('sph',x,y,z,0,0,0,.42*s,.52*s,.42*s,0xe8261a,.75,.7);for(const q of[-1,1])E('cyl',x,y+q*.25*s,z,0,0,0,.2*s,.05*s,.2*s,C.black);for(const q of[-.12,0,.12])E('tor',x,y+q*s,z,0,0,0,(.41-abs(q)*.3)*s,.12*s,(.41-abs(q)*.3)*s,0x9c120c,.2,.7)}
+let lamps=[];
+function scene(){LAY='st';clearLayer('st');lamps=[];const W=G.W,Z=G.D,lv=S.level;let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ E('box',W/2,-.09,Z/2,0,0,0,170,.1,170,0x3a3b40,0,.75,0,4);E('box',W/2,-.03,Z+2,0,0,0,W+26,.05,4.4,0x9a9690,0,.8,0,2);for(let i=-9;i<W+9;i+=2.4)E('box',i,-.035,Z+7.4,0,0,0,1.3,.02,.14,0xe8e4da);
+ E('box',W/2,-.01,(lv===1?Z/2:2),0,0,0,W,.04,lv===1?Z:4,lv===1?0xa9a59d:0xd4d2cc,0,.35,0,2);if(lv>1)E('box',W/2,-.01,(Z+4)/2,0,0,0,W,.04,Z-4,lv>3?0x7d4a2a:0x9a6238,0,.35,0,1);
+ for(const i of G.items)station(i);
+ // 街並み
+ const cols=[0x5b5048,0x6f6a66,0x4a4d58,0x7a5f4c,0x54606a];for(let i=0;i<26;i++){const w=4+R()*4,h=6+R()*15;E('box',W/2-62+i*5,h/2-.1,-7-R()*7-(i%3)*5,0,0,0,w,h,5,cols[i%5],0,.8,0,8)}for(const q of[-1,1])for(let i=0;i<5;i++){const h=5+R()*9;E('box',W/2+q*(W/2+8+R()*3),h/2-.1,Z-3-i*6.2,0,0,0,6,h,5.4,cols[(i+q+5)%5],0,.8,0,8)}for(let i=0;i<20;i++){const h=5+R()*11;E('box',W/2-56+i*6,h/2-.1,Z+17+R()*4,0,0,0,5.4,h,6,cols[(i*3)%5],0,.8,0,8)}
+ for(const q of[-1,1]){const x=W/2+q*(W/2+3.2);E('cyl',x,2,Z+3.9,0,0,0,.12,4,.12,C.dark,0,.5,.6);E('sph',x,4.05,Z+3.9,0,0,0,.4,.4,.4,0xffe2b0,1.3);lamps.push([x,3.7,Z+3.9,10,2.2,1.6,.9]);for(let i=0;i<3;i++){const X=x+q*2+(i*1.6)*q;E('cyl',X,.5,Z+.7,0,0,0,.18,1.1,.18,C.wood2);for(let k=0;k<4;k++)E('sph',X+cos(k*1.6)*.4,1.5+k%2*.45,Z+.7+sin(k*1.6)*.35,0,0,0,1.1,.9,1.1,k%2?0xe9a9b8:0xd98ba0,0,.95)}}
+ const H=3.1;
+ if(lv===1){for(const x of[.1,W-.1])for(const z of[.1,Z*.56])E('box',x,H/2,z,0,0,0,.14,H,.14,C.wood2,0,.6,0,1);E('box',W/2,1.4,-.08,0,0,0,W,2.9,.12,C.wood,0,.7,0,1);for(let i=0;i<5;i++){const x=.5+i*(W-1)/4;if(i%2===0)lamps.push([x,2.3,Z*.56+.5,7,3.2,1.5,.6])}for(let i=0;i<6;i++)D(2+i,2.05,.0,0,.42,.56,SG.strip(i),.18);lamps.push([3,2.6,1.6,6.5,2.3,1.8,1.1],[6.5,2.6,1.6,6.5,2.3,1.8,1.1])}
+ else{const n=ceil(W/4.2);for(let i=0;i<n;i++)for(let k=0;k<ceil(Z/5);k++){const x=(i+.5)*W/n,z=2+k*5;lamps.push([x,2.75,z,8,k?2.9:2.4,k?1.75:2.2,k?.85:1.7])}for(let i=0;i<n;i++){lantern(W/2+(i-(n-1)/2)*2.2+(i-(n-1)/2>0?1:i-(n-1)/2<0?-1:0),2.55,Z+.45,.9)}
+  for(let i=0;i<W-1;i+=1)D(i+1,2.35,.07,0,.44,.6,SG.strip(i%8),.18);
+  if(lv>=4)for(const q of[-1,1]){const x=W/2+q*(W/2-.6);E('rb',x,.3,4.5,0,0,0,.6,.6,.6,0x7a1a10,0,.3);for(let k=0;k<4;k++)E('sph',x,.8+k*.28,4.5,0,0,0,.6-k*.1,.4,.6-k*.1,0x2c6b45,0,.9)}}
+ LAY='dy';G.dirtyScene=false}
+/* 壁: カメラが外側にある面は描かない */
+function walls(){const W=G.W,Z=G.D,e=view.eye,lv=S.level;if(lv===1){if(G.ph!=='open'&&!G.edit||e[1]<3){const H=3.1;E('box',W/2,H,Z*.56,0,0,0,W+.4,.16,.16,C.wood2,0,.6,0,1);D(W/2,H-.46,Z*.56+.02,0,W*.8,.8,SG.noren,.12);D(W/2,H-.46,Z*.56-.02,PI,W*.8,.8,SG.noren,.12);for(let i=0;i<5;i++)lantern(.5+i*(W-1)/4,H-.42,Z*.56+.28,.95)}else for(const x of[.1,W-.1])lantern(x,2.7,Z*.56+.2,.95);if(e[1]<3){E('box',W/2,3.35,Z*.28,0,0,0,W+.8,.1,Z*.62,C.red,0,.8)}return}/* 天井の飾りは見下ろし視点では隠す */if(e[1]<3.4||G.ph!=='open'&&!G.edit){const n=ceil(W/4.2);for(let i=0;i<n;i++)for(let k=0;k<ceil(Z/5);k++)k?lantern((i+.5)*W/n,3.2,2+k*5,1.15):E('box',(i+.5)*W/n,3.3,1.6,0,0,0,1.6,.06,.2,0xfff4dc,1.6);if(lv===5)for(let i=0;i<3;i++){const x=W/2+(i-1)*9;E('tor',x,3.6,8.5,0,0,0,2.6,3,2.6,0xffc21a,.2,.2,1);E('bowl',x,3.05,8.5,0,0,0,1.5,1.4,1.5,0xffc21a,.1,.15,1)}}
+ const h=3.5,wc=lv>3?0x2f4d42:0xe4d8c2;
+ if(e[2]>0){E('box',W/2,h/2,-.08,0,0,0,W+.3,h,.14,wc,0,.8,0,7);E('box',W/2,.75,-.0,0,0,0,W,1.5,.04,0xf0eeea,0,.25,0,2);const s=min(9,W*.5);D(W/2,3.05,.1,0,s,s*.185,SG.kan,.5)}
+ if(e[0]>0)E('box',-.08,h/2,Z/2,0,0,0,.14,h,Z,wc,0,.8,0,7);if(e[0]<W)E('box',W+.08,h/2,Z/2,0,0,0,.14,h,Z,wc,0,.8,0,7);
+ const dx=doorX()+.5;for(const q of[0,1]){const a=q?dx+1.5:0,b=q?W:dx-1.5;E('box',(a+b)/2,.4,Z,0,0,0,b-a,.8,.14,C.wood2,0,.6,0,1);if(e[2]<Z)E('box',(a+b)/2,2.2,Z,0,0,0,b-a,2.6,.1,wc,0,.8,0,7)}
+ for(const q of[-1.5,1.5])E('box',dx+q,1.45,Z,0,0,0,.14,2.9,.14,C.wood2,0,.6,0,1);E('box',dx,2.9,Z,0,0,0,3.2,.16,.18,C.wood2,0,.6,0,1);D(dx,2.5,Z+.03,0,3,.62,SG.noren,.12);D(dx,2.5,Z-.03,PI,3,.62,SG.noren,.12);if(e[1]<3.2)E('box',W/2,3.56,Z/2,0,0,0,W,.08,Z,0x5a3b24,0,.8,0,1)}
+
+/* --- 毎フレーム --- */
+const STEAM=[];function steam(x,y,z,n=1,s=.5){STEAM.push([x,y,z,n,s])}
+function frame(t,dt){G.vt=t;if(G.dirtyScene)scene();clearLayer('dy');pN=0;STEAM.length=0;walls();const e=view.eye,near=(x,z,d)=>(x-e[0])**2+(z-e[2])**2<d*d,small=cv.clientWidth<700;
+ if(G.ph==='title')titleScene(t);
+ const showP=G.ph!=='title';
+ // 鍋・スープ
+ for(const i of G.items)if(near(i.cx,i.cz,16)){if(i.t==='pot')steam(i.cx,1.35,i.cz,2,.55);if(i.t==='soup')steam(i.cx,1.35,i.cz,1,.5)}
+ for(const p of G.pots)if(p.o&&near(p.x,p.z,20)){const n=S.eq.pot?.21:.5,y=S.eq.pot?1.2:1.35;for(let k=0;k<(near(p.x,p.z,8)?5:2);k++){const a=k*1.3+t*2,r=n*.25;E('tor',p.x+cos(a)*r,y+sin(t*7+k)*.018,p.z+sin(a)*r,a,sin(t*5+k)*.4,0,n*.6,n*.45,n*.6,C.noodle,.06,.4)}for(let k=0;k<4;k++)E('sph',p.x+cos(k*1.7+floor(t*5+k)*2)*n*.38,y+.01,p.z+sin(k*1.7+floor(t*5+k)*2)*n*.38,0,0,0,.05,.05,.05,0xffffff,.1,.1);
+  if(p.who===P&&G.ph==='open'){const T=potT(p.o.f);B(p.x,1.95+abs(sin(t*5))*.06,p.z,.5,1,1,1,1,abs(p.t-T)<.45?ICO.star:p.t>T+1.5?ICO.angry:ICO.wait)}}
+ // 機械
+ for(const m of G.mach||[]){const i=m.it,run=G.run?.m===m,w=run?t*14:t*2+i.cx;if(i.t==='cookbot'){const a=sin(w)*(run?3:1.1),b=.6+sin(w*1.3)*.35;E('cap',i.cx+sin(a)*.12,1.35,i.cz-.15+cos(a)*.12,a,.35,0,.16,.6,.16,0xff7a1a,run?.4:0,.3);const X=i.cx+sin(a)*.24,Z_=i.cz-.15+cos(a)*.24;E('cap',X+sin(a)*b*.25,1.55-b*.12,Z_+cos(a)*b*.25,a,1.2+b*.4,0,.12,.55,.12,0xff7a1a,0,.3);E('sph',X,1.62,Z_,0,0,0,.2,.2,.2,C.dark,0,.3);E('sph',i.cx,1.12,i.cz+.05,0,0,0,.1,.1,.1,run?0xff2010:0x45e08a,1.8)}
+  else for(let k=0;k<6;k++){const u=((t*.35+k/6)%1);drawBowl(i.cx-1.75+u*3.5,.89,i.cz+.12,pickM(k),u<.33?1:u<.66?2:3,.34,false)}}
+ // 客席
+ for(const s of G.seats){if(!seen(s.tx,s.tz,1))continue;const c=s.cust;if(c&&(c.st==='eat')&&c.o){const hi=near(s.tx,s.tz,small?5:7);drawBowl(s.tx,s.ty,s.tz,c.o.m,3,.4,hi,clamp(c.eat/c.eT,.02,1));if(near(s.tx,s.tz,15))steam(s.tx,s.ty+.25,s.tz,1,.35)}else if(s.dirty&&!(c&&c.o&&c.st==='eat'))drawBowl(s.tx,s.ty,s.tz,'shoyu',0,.4,false)}
+ for(const p of G.pass)if(p.o&&seen(p.x,p.z,1)){drawBowl(p.x,.93,p.z,p.o.m,3,.38,near(p.x,p.z,7));if(near(p.x,p.z,12))steam(p.x,1.2,p.z,1,.3)}
+ for(const s of itm('sink'))for(let k=0;k<min(8,G.sink||0);k++)E('bowl',s.cx-.2+(k%2)*.36,1+(k>>1)*.09,s.cz+.05,0,.1,.1,.34,.3,.34,0xb3131b,0,.2);
+ // 人
+ for(const c of G.cust){if(!seen(c.x,c.z))continue;const far=!near(c.x,c.z,small?13:18);person(c,{...c,far,sit:c.sit,y:c.sit&&S.level===1?.13:0,eat:c.st==='eat',lean:c.st==='eat',hot:c.fire!==undefined&&c.st==='eat',ang:c.pat<30&&c.st!=='eat',open:c.st==='eat'});
+  if(G.ph==='open'){let ic=-1;if(c.it>0)ic=c.icon;else if(c.st==='order')ic=ICO.order;else if(c.st==='pay')ic=ICO.pay;else if(c.st==='wait'&&c.pat<35)ic=ICO.angry;else if(c.fire!==undefined)ic=ICO.sweat;if(ic>=0&&near(c.x,c.z,30))B(c.x,(c.sit?1.88:2.05)+sin(t*4+c.id)*.04,c.z,.52,1,1,1,1,ic);if(c.st==='wait'&&near(c.x,c.z,14)){B(c.x-.0,1.75,c.z,.09,.1,.1,.1,0);}
+   if(c.st==='eat'&&!far&&c.o){const[fx_,fz]=front(c,.24);for(let k=0;k<3;k++)E('cap',fx_+cos(c.yaw)*(k-1)*.02,1.05+(S.level===1?.13:0)+sin(t*5+c.id)*.04,fz-sin(c.yaw)*(k-1)*.02,c.yaw,.25,0,.016,.34,.016,C.noodle,.05)}}}
+ for(const a of G.staff){if(!seen(a.x,a.z))continue;if(a.bot){robot(a,a.carry);continue}const far=!near(a.x,a.z,24),work=a.job&&!a.mv;person(a,{far,skin:0xe5b58c,hair:a.guest?0x6d6a68:0x1c1412,top:a.guest?0x5fa3b8:{cook:0xf4f1ec,serve:0x23262d,cash:0x1d5a3f,clean:0x2d5da8}[a.role],leg:0x22242b,apron:a.guest?0xffc31f:C.red,band:0xf6f3ee,carry:a.carry.length||a.dish,work});
+  if(a.guest)B(a.x,2.1,a.z,.5,1,1,1,1,ICO.help);if(!far){a.carry.slice(0,2).forEach((o,i,l)=>{const[x,z]=front(a,.45,l.length>1?(i-.5)*.36:0);drawBowl(x,.98,z,o.m,o.sg==='noodle'?1:o.sg==='soup'?2:3,.34,false)});for(let k=0;k<(a.dish||0);k++){const[x,z]=front(a,.42);E('bowl',x,.98+k*.08,z,0,0,0,.36,.34,.36,0xb3131b,0,.2)}}}
+ if(showP&&!view.fp){person(P,{skin:0xf0c9a4,hair:0x17110f,top:0x1c1a1e,leg:0x23252e,apron:C.red,king:1,band:0xffffff,carry:P.hand,work:P.act>0||P.dr})}
+ if(P.hand&&showP){const fp=view.fp,[x,z]=fp?front(P,.52):front(P,.47),y=fp?1.05:1.0;if(P.hand.dish)for(let k=0;k<P.hand.dish;k++)E('bowl',x,y+k*.08,z,0,0,0,.38,.36,.38,0xb3131b,0,.2);else{const o=P.hand.o;drawBowl(x,y,z,o.m,o.sg==='noodle'?1:o.sg==='soup'?2:3,.42,true,1,o.sg==='soup'?o.need:null);if(o.sg!=='noodle')steam(x,y+.3,z,2,.35)}}
+ if(P.dr){const[x,z]=front(P,.5),j=sin(t*34)*.09*P.dr.f;E('pot',x,1.22+j,z,0,0,0,.26,.2,.26,C.steel,0,.25,1);E('ndl',x,1.38+j,z,0,0,0,.36,.6,.36,C.noodle,.05);E('cap',x,1.4+j,z+.2,0,1.2,0,.03,.4,.03,C.wood);if(Math.random()<.7&&!G.pause)G.par.push({k:'dr',x:x+rnd(-.1,.1),y:1.2,z:z+rnd(-.1,.1),vx:rnd(-.6,.6),vy:rnd(.2),vz:rnd(-.6,.6),g:9,t:.4,t0:.4,s:.05,c:[.8,.9,1]})}
+ // メガ盛り
+ if(G.tower){const T=G.tower,h=T.h;drawBowl(T.x,1,T.z,'giant',3,.5,true);const n=min(80,floor(h*22));for(let i=0;i<n;i++){const y=1.3+i*h/n,w=sin(t*3+i*.25)*.0035*i;drawTop(['pork','egg','negi','pork','nori'][i%5],T.x+w,y,T.z,.5,i,i*.7)}steam(T.x,1.3+h,T.z,2,.6)}
+ // 物理
+ for(const b of G.bod){if(b.g==='nood'){E('tor',b.x,b.y,b.z,b.ry,b.rx,0,.3,.3,.2,C.noodle,.08,.4);E('cap',b.x,b.y-.1,b.z,b.ry,b.stick>0?0:b.rx,.2,.022,.42,.022,C.noodle,.08)}else if(b.g==='bowl'){E('bowl',b.x,b.y,b.z,b.ry,b.vy===0?0:b.rx*.3,0,.4,.38,.4,0xb3131b,0,.2);E('cyl',b.x,b.y+.14,b.z,b.ry,b.rx*.3,0,.34,.02,.34,MENU[b.m]?.col||0x7a3a14,0,.1,0,6)}else{const k=b.c;k==='egg'?E('sph',b.x,b.y,b.z,b.ry,b.rx,0,.13,.11,.15,0xf6efe2,0,.3):k==='pork'?E('cyl',b.x,b.y,b.z,b.ry,b.rx,0,.22,.03,.22,0xb5705a,0,.4,0,11,.11):k==='nori'?E('box',b.x,b.y,b.z,b.ry,b.rx,0,.14,.2,.008,0x0d2217):E('tor',b.x,b.y,b.z,b.ry,b.rx,0,.07,.08,.07,0x7fc241)}}
+ // 光と粒子
+ view.lights=lamps.map(l=>[l[0],l[1],l[2],l[3],l[4]*view.lk,l[5]*view.lk,l[6]*view.lk]);for(const l of lamps)if(near(l[0],l[2],34))B(l[0],l[1]+.2,l[2],1.7,1,.42,.16,.2*view.lk,-1,0,1);
+ for(const[x,y,z,n,s]of STEAM)for(let k=0;k<n*3;k++){const u=(t*.45+k/(n*3)+x*.37+z*.11)%1;B(x+sin(u*5+k*2+x)*.09*(1+u),y+u*.85*(s+.4),z+cos(u*4+k)*.05,s*(.4+u*1.1),.95,.95,.97,.2*sin(u*PI))}
+ for(const p of G.par){if(p.k==='txt')B(p.x,p.y,p.z,p.s,1,1,1,clamp(p.t*2),p.cell);else if(p.k==='st')B(p.x,p.y,p.z,p.s*(1.6-p.t/p.t0),1,1,1,.5*p.t/p.t0);else if(p.k==='sp')B(p.x,p.y,p.z,p.s*1.8,1,.75,.2,.55*p.t/p.t0,-1,0,1);else B(p.x,p.y,p.z,p.s*1.7,...p.c,.9)}
+ if(G.guide&&G.ph==='open'&&cfg.guide&&!P.dr&&!G.tower)B(G.guide.x,(S.level===1&&G.guide.z>3?2.45:2.15)+abs(sin(t*4))*.18,G.guide.z,.7,1,1,1,1,ICO.arrow);
+ if(!view.shadow){for(const c of[...G.cust,...G.staff,...(showP?[P]:[])])B(c.x,.03,c.z,.8,0,0,0,.3)}}
+const pickM=k=>{const l=onMenus();return l[k%l.length]||'shoyu'};
+/* タイトル: 湯気の立つ一杯と行列 */
+let TC=null;function titleScene(t){if(!TC){TC=[];for(let i=0;i<16;i++){const[x,z]=[4.5+(i<5?(i-2)*1:(i-10)*.95),i<5?4.38:6.4+(i%2)*.8];TC.push({x,z,yaw:PI+rnd(-.2,.2),ph:0,id:i,sit:i<5,sz:rnd(.93,1.06),skin:pickR([0xf0c9a4,0xe5b58c,0xc98f63]),hair:pickR([0x17110f,0x4b2f1c,0x6d6a68]),top:pickR([0x2d5da8,0xe8e4dc,0x3f7d58,0xd0a02b,0x7b3f8c,0xb7433b]),leg:0x22283a,long:i%3===0})}}for(const c of TC)person(c,{...c,y:c.sit?.13:0,eat:c.sit&&c.id%2,open:c.sit});{const T=MENU.chashu.top;MENU.chashu.top=['pork','egg','negi','pork','nori'];drawBowl(4.5,1.01,3.35,'chashu',3,.66,true);MENU.chashu.top=T}steam(4.5,1.3,3.35,4,.55);for(const i of[0,1,3,4])drawBowl(2.5+i,1.01,3.75,i%2?'miso':'shoyu',3,.36,true)}
+
+/* --- カメラ・時間帯 --- */
+const cam={yaw:0,pitch:.72,d:8,x:4.5,y:1,z:3,ex:4.5,ey:2,ez:2,ax:4.5,ay:1,az:5,fp:false,snap:true};
+function camera(dt){const W=cv.clientWidth,H=cv.clientHeight,por=H>W;let e,a,f=por?.98:.78,k=6;view.fp=false;
+ if(G.ph==='title'){const s=sin(G.vt*.25)*.35;e=[4.5+s,por?1.95:1.75,por?1.75:1.95];a=[4.5,por?1.33:1.22,3.9];f=por?.95:.7;k=20}
+ else if(G.focus&&G.focus.t>0){const F=G.focus;e=[F.x+F.d*.35,F.y+F.d*.22,F.z+F.d];a=[F.x,F.y-.2,F.z];k=7}
+ else if(G.ph!=='open'){const c=.35+G.vt*.06,r=max(G.W*.75,G.D)*(por?.95:.62)+3.5,sh=por?0:G.W*.18;e=[G.W/2+sin(c*.5)*r*.4+sh,5.5+r*.42,G.D*.55+r];a=[G.W/2+sh,por?-r*.28:.2,G.D*.42];if(G.edit){e=[G.W/2,max(G.W*(por?1.5:.62),G.D*1.05)+4,G.D*.5+6];a=[G.W/2,0,G.D*.5+(por?1.2:.8)]}k=3}
+ else if(G.tower){e=[G.tower.x+1.2,2+G.tower.h*.5,G.tower.z+3.6+G.tower.h*.9];a=[G.tower.x,1.2+G.tower.h*.5,G.tower.z]}
+ else{const pn=cfg.close&&!P.mv&&(panelOf()||P.dr||G.hero>0);if(cam.fp||pn){const s=sin(P.yaw),c=cos(P.yaw);if(cam.fp&&!pn){e=[P.x+s*.1,1.62,P.z+c*.1];a=[P.x+s*2,1.62-cam.fpP,P.z+c*2];view.fp=true;f=1.15;k=18}else{const q=G.hero>0;e=q?[P.x+c*.2-s*.05,1.66,P.z-s*.2-c*.05]:[P.x-s*.18,1.95,P.z-c*.18];a=q?[P.x+s*.52,1.2,P.z+c*.52]:[P.x+s*.62,.92,P.z+c*.62];view.fp=true;f=q?.78:1.12;k=9}}
+  else{const d=cam.d*(por?max(1.12,S.level===1?min(1.5,.7*H/W):0):1),cp=cos(cam.pitch);X=por&&S.level===1?lerp(G.W/2,P.x,.25):P.x;e=[X+sin(cam.yaw)*cp*d,1+sin(cam.pitch)*d,P.z+cos(cam.yaw)*cp*d];a=[X,por?.6:.9,P.z-(por?-.1:.3)];k=8}}
+ const u=cam.snap?1:1-Math.exp(-dt*k);cam.snap=false;cam.ex=lerp(cam.ex,e[0],u);cam.ey=lerp(cam.ey,e[1],u);cam.ez=lerp(cam.ez,e[2],u);cam.ax=lerp(cam.ax,a[0],u);cam.ay=lerp(cam.ay,a[1],u);cam.az=lerp(cam.az,a[2],u);view.fov=lerp(view.fov,f,u);let j=0;if(!reduced&&(G.run||P.dr?.f>.75))j=.02;view.eye=[cam.ex+rnd(-j,j),cam.ey+rnd(-j,j),cam.ez];view.at=[cam.ax,cam.ay,cam.az];
+ view.shC=G.ph==='open'?[P.x,0,P.z-1]:[G.W/2,0,G.D/2];view.shR=G.ph==='open'?14:max(12,G.W*.75)}
+function sky(){let u=G.ph==='open'?clamp(G.t/G.T):G.ph==='title'?1:G.ph==='result'?1:.12;if(G.ph==='open'&&S.pol.night)u=clamp(G.t/G.T*1.4)>1?1:G.t/G.T*1.4;const K=[[0,[.55,.62,.75],[.34,.28,.22],[2.5,2.3,1.9],[.62,.72,.82],[.16,.4,.8],0,.25,[.35,.85,.55]],[.45,[.5,.5,.6],[.34,.26,.2],[2.6,2.0,1.4],[.75,.7,.66],[.2,.4,.75],.05,.4,[-.2,.8,.5]],[.68,[.42,.33,.42],[.3,.2,.16],[2.4,1.1,.5],[.75,.36,.2],[.18,.14,.36],.55,.85,[-.75,.42,.45]],[.84,[.15,.17,.32],[.16,.11,.1],[.35,.42,.75],[.075,.065,.12],[.02,.03,.09],1,1.15,[-.4,.8,.5]],[1.01,[.13,.15,.3],[.15,.1,.09],[.32,.4,.75],[.055,.05,.1],[.012,.02,.07],1,1.2,[-.4,.8,.5]]];let i=0;while(i<3&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],q=clamp((u-a[0])/(b[0]-a[0])),m=n=>a[n].map((v,j)=>lerp(v,b[n][j],q));view.sky=m(1);view.gnd=m(2);view.sunC=m(3);view.fog=m(4);view.skyA=m(5);view.night=lerp(a[6],b[6],q);view.lk=lerp(a[7],b[7],q);view.sun=m(8);if(G.ph==='title')view.lk=1.5}
+/* ===== 10. 操作 ===== */
+const keys=new Set(),joy={id:null,x:0,y:0,ox:0,oy:0};cam.fpP=.15;const txt=(id,s)=>{const e=$(id);if(e.textContent!==s)e.textContent=s},htm=(e,s)=>{if(e._h!==s){e.innerHTML=s;e._h=s}},vis=(id,v)=>{$(id).hidden=!v};
+const ptr=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{Au.init();cv.setPointerCapture?.(e.pointerId);const r=cv.clientWidth,H=cv.clientHeight,left=e.clientX<r*.45&&e.clientY>H*.5&&e.pointerType!=='mouse';ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),j:left&&G.ph==='open'&&joy.id===null});if(ptr.get(e.pointerId).j){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(hypot(p.x-p.sx,p.y-p.sy)>10)p.mv=1;if(p.j){if(p.mv)setJoy(p.x-joy.ox,p.y-joy.oy);return}if(G.ph!=='open'||!p.mv)return;const l=[...ptr.values()].filter(q=>!q.j);if(l.length>1){const d=hypot(l[0].x-l[1].x,l[0].y-l[1].y);if(pinch)cam.d=clamp(cam.d*pinch/d,4,22);pinch=d;return}
+ if(cam.fp){P.yaw-=dx*.006;cam.fpP=clamp(cam.fpP+dy*.006,-.8,1.4)}else{cam.yaw-=dx*.006;cam.pitch=clamp(cam.pitch+dy*.005,.18,1.35)}});
+const up=e=>{const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);pinch=0;if(p.j){joy.id=null;setJoy(0,0)}if(!p.mv&&performance.now()-p.t<400)tapAt(p.x,p.y)};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.d=clamp(cam.d*(1+e.deltaY*.001),4,22)},{passive:false});document.addEventListener('contextmenu',e=>{if(!/TEXTAREA|INPUT/.test(e.target.tagName))e.preventDefault()});
+function setJoy(x,y){const m=46,l=hypot(x,y)||1,k=min(1,l/m);joy.x=x/l*k;joy.y=y/l*k;$('joy').firstElementChild.style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
+{const j=$('joy');j.style.pointerEvents='auto';j.style.touchAction='none';const mv=e=>{const r=j.getBoundingClientRect();setJoy(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)};let tp=null;j.addEventListener('pointerdown',e=>{Au.init();j.setPointerCapture(e.pointerId);joy.on=1;tp=[e.clientX,e.clientY,performance.now()];mv(e)});j.addEventListener('pointerup',e=>{if(tp&&hypot(e.clientX-tp[0],e.clientY-tp[1])<8&&performance.now()-tp[2]<180)tapAt(e.clientX,e.clientY)});j.addEventListener('pointermove',e=>joy.on&&mv(e));for(const k of['pointerup','pointercancel'])j.addEventListener(k,()=>{joy.on=0;setJoy(0,0)})}
+/* タップ: 設備・客は歩いて行って自動で作業、床はそこへ移動 */
+function tapAt(px,py){if(G.ph==='prep'&&G.edit)return editTap(px,py);if(G.ph!=='open'||G.pause)return;const a=rayTo(px,py,1),b=rayTo(px,py,0);if(!a||!b)return;let best=null;const c=(x,z,cx,cz,r=.8)=>{const d=min(hypot(a[0]-x,a[1]-z),hypot(b[0]-x,b[1]-z)+.2);if(d<r&&(!best||d<best.d))best={d,cx,cz}};
+ for(const i of G.items)if(!/table|ctr/.test(i.t))c(i.cx,i.cz,floor(i.cx),i.z);for(const s of G.seats)if(s.cust||s.dirty){c(s.x,s.z,s.cx,s.cz);c(s.tx,s.tz,s.cx,s.cz)}
+ if(best){let{cx,cz}=best;/* カウンター席は厨房側から届く */const s=G.seats.find(s=>s.cx===cx&&s.cz===cz);if(s&&S.level===1){cx=s.cx;cz=P.z<3?3:cz}P.path={x:cx,z:cz,stop:1,auto:1}}else{const x=floor(b[0]),z=floor(b[1]);if(x>=0&&z>=0&&x<G.W&&z<G.D&&!G.B[IDX(x,z)])P.path={x,z,stop:0}}G.par.push({k:'sp',x:b[0],y:.1,z:b[1],t:.35,t0:.35,s:.5})}
+const act={dn:0};function actDown(){if(G.ph!=='open'||G.pause||act.dn)return;Au.init();act.dn=1;if(G.tower){mash();return}if(P.lock>0)return;const c=G.ctx;if(!c||c.dis)return;P.path=null;if(abs(c.x-P.x)+abs(c.z-P.z)>.1&&c.k!=='tea')P.yaw=atan2(c.x-P.x,c.z-P.z);if(c.hold)drainStart(c);else{P.lock=.18;P.act=max(P.act,.22);c.f()}}
+function actUp(){act.dn=0;if(P.dr)drainEnd()}
+function mash(){const T=G.tower;if(!T)return;T.n++;T.h+=.075+Math.random()*.03;fx('mash');sparkle(T.x,1.3+T.h,T.z,2)}
+{const b=$('act');b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);actDown()});for(const k of['pointerup','pointercancel'])b.addEventListener(k,actUp);$('mash').addEventListener('pointerdown',e=>{e.preventDefault();mash()})}
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(G.ph==='open'){if(k==='e'||k===' '){e.preventDefault();if(!e.repeat)actDown()}else if(k==='v')$('bview').click();else if(k==='q')shout();else if(k==='p'||k==='escape')G.pause?unpause():pauseMenu();else if(k>='1'&&k<='6')$('pick').querySelectorAll('button')[k-1]?.click();else if(k.startsWith('arrow'))e.preventDefault()}keys.add(k)});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='e'||k===' ')actUp()});addEventListener('blur',()=>{keys.clear();actUp();setJoy(0,0)});
+function playerTick(dt){P.lock-=dt;P.act-=dt;let x=joy.x,y=-joy.y;const K=(...a)=>a.some(k=>keys.has(k))?1:0;x+=K('d','arrowright')-K('a','arrowleft');y+=K('w','arrowup')-K('s','arrowdown');const l=hypot(x,y),sp=4.3;P.mv=0;
+ if(P.dr){P.dr.f+=dt/1.15;if(S.tot.served<1&&S.day===1)P.dr.f=min(P.dr.f,.85);if(P.dr.f>1.06)drainEnd();return}if(P.lock>0||G.tower)return;
+ if(l>.12){P.path=null;const m=min(1,l);x/=l;y/=l;let dx,dz;if(cam.fp){const s=sin(P.yaw),c=cos(P.yaw);dx=s*y-c*x;dz=c*y+s*x}else{const s=sin(cam.yaw),c=cos(cam.yaw);dx=c*x-s*y;dz=-s*x-c*y}const ox=P.x,oz=P.z;tryMove(P.x+dx*sp*m*dt,P.z+dz*sp*m*dt);if(!cam.fp){const w=atan2(dx,dz)-P.yaw;P.yaw+=atan2(sin(w),cos(w))*min(1,dt*14)}P.ph+=hypot(P.x-ox,P.z-oz)*4.2;P.mv=1}
+ else if(P.path){const p=P.path;if(P.z>G.D){if(step(P,doorX()+.5,G.D+.5,sp,dt)||abs(P.x-doorX()-.5)<.5)step(P,doorX()+.5,G.D-.4,sp,dt);return}if(go(P,p.x,p.z,p.stop,sp,dt)){P.path=null;P.mv=0;if(p.auto){P.yaw=atan2(p.x+.5-P.x,p.z+.5-P.z);const c=context();if(c?.f&&!c.dis&&!c.hold){P.lock=.18;P.act=.22;P.yaw=atan2(c.x-P.x,c.z-P.z);c.f()}}}}
+ else{const c=panelOf();if(c)P.yaw+=atan2(sin(PI-P.yaw),cos(PI-P.yaw))*min(1,dt*10)}}
+
+/* ===== 11. 営業中HUD ===== */
+const SVG={egg:'<ellipse cx="9" cy="9" rx="7" ry="8" fill="#fff" stroke="#c9b9a4"/><circle cx="9" cy="10" r="4" fill="#ff9d1e"/>',pork:'<circle cx="9" cy="9" r="8" fill="#a8513a"/><path d="M9 3a6 6 0 1 1-5 8 4 4 0 0 1 7-3" fill="none" stroke="#f1c7b5" stroke-width="2"/>',nori:'<rect x="3" y="1" width="12" height="16" rx="1" fill="#14392a"/>',negi:'<g fill="none" stroke="#5aa02c" stroke-width="2.4"><circle cx="6" cy="6" r="3"/><circle cx="12" cy="8" r="3"/><circle cx="7" cy="13" r="3"/></g>',chili:'<path d="M3 4c5 0 12 3 12 12C7 16 3 11 3 4z" fill="#d8130a"/><path d="M3 5l-1-4" stroke="#3a7a2a" stroke-width="2"/>',gold:'<path d="M9 1l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L1 6.8l5.6-.6z" fill="#e8a800"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 18 18" aria-hidden="true">${SVG[k]||`<circle cx="9" cy="9" r="8" fill="#${(SOUP[k]?.c||0).toString(16).padStart(6,'0')}" stroke="#1c1412"/>`}</svg>`;
+let msgT=0;UI.msg=(a,b)=>{const m=$('msg');m.innerHTML='';m.append(a||'');if(b){const s=document.createElement('small');s.textContent=b;m.append(s)}m.classList.remove('on');void m.offsetWidth;m.classList.add('on');if(reduced){m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,1700)}};UI.sfx=k=>Au.fx(k);
+const arc=(a,b)=>{a=clamp(a,0,.9999);b=clamp(b,0,.9999);if(b<=a)return'';const p=t=>`${50+46*cos(t*2*PI)} ${50+46*sin(t*2*PI)}`;return`M${p(a)}A46 46 0 ${b-a>.5?1:0} 1 ${p(b)}`};
+let hudT=0;function hud(dt){const c=G.ctx=context(),pn=panelOf(),b=$('act');
+ const lab=pn?'':c?c.label:G.ord.length||G.cust.length?L('移動','Move','移动'):'…';htm(b,lab);b.disabled=!c||!!c.dis;const pt=P.dr?.p||c?.pot;
+ if(P.dr){$('rz').setAttribute('d',arc(.35/1.06,.97/1.06));$('rv').setAttribute('d',arc(0,P.dr.f/1.06))}else if(pt?.o){const T=potT(pt.o.f),m=T*1.55,w=S.prep===0?.6:.4;$('rz').setAttribute('d',arc((T-w)/m,(T+w)/m));$('rv').setAttribute('d',arc(0,pt.t/m))}else{$('rz').setAttribute('d','');$('rv').setAttribute('d','')}
+ vis('pick',!!pn&&!G.tower);vis('act',!pn&&!G.tower);vis('mash',!!G.tower);$('ring').style.display=pn||G.tower?'none':'';if(G.tower)htm($('mash'),`${G.tower.h.toFixed(2)}m<br>${L('のせる！','Stack!','堆！')}<br>${ceil(G.tower.t)}`);
+ if(pn){const o=P.hand.o;let h;if(pn.k==='soup'){const l=[...new Set(Object.keys(S.menu).map(k=>MENU[k].soup))];h=`<h2>${L('スープを選ぶ','Choose soup','选汤底')}: ${L(...MENU[o.m].n)}</h2>`+l.map(k=>`<button data-s="${k}" class="${cfg.guide&&MENU[o.m].soup===k?'need':''}">${ic(k)}${L(...SOUP[k].n)}</button>`).join('')}
+  else h=`<h2>${L('のせる','Add','放')}: ${o.need.map(ic).join('')}</h2>`+Object.keys(TOP).map(k=>`<button data-p="${k}" class="${cfg.guide&&o.need.includes(k)?'need':''}">${ic(k)}${L(...TOP[k].n)}</button>`).join('');htm($('pick'),h)}
+ if((hudT-=dt)>0)return;hudT=.12;const lang=L;txt('hcash',yenS(S.cash));const u=clamp(G.t/G.T),m=660+floor(u*600);txt('hclk',`${floor(m/60)}:${String(m%60).padStart(2,'0')}`);const left=G.arr.filter(a=>a>0).length+G.queue.length;txt('hord',`${G.d.served}/${G.d.arrived}`);txt('hrep',S.rep.toFixed(1)+'★');vis('bsh',S.level>1&&G.staff.length>0);if(S.level>1){txt('bsh',G.shout>0?L('全力中','Boosted','全力中'):G.shoutCd>0?L('号令 ','Rally ','号令 ')+ceil(G.shoutCd):L('号令！','Rally!','号令！'));$('bsh').disabled=G.shoutCd>0}vis('bem',!!G.lowT&&G.emer<=0&&G.t<G.T*.85);vis('cmb',G.combo>1);txt('cmb',L('連続完璧 ×','Perfect ×','连续完美 ×')+G.combo);$('tbar').firstElementChild.style.width=u*100+'%';
+ const me=P.hand?.o,l=G.ord.filter(o=>o.c&&o.st!=='done').sort((a,b)=>(b===me)-(a===me)||(b.cl===P)-(a.cl===P)||a.id-b.id);const n=min(l.length,max(2,floor(cv.clientWidth/118)));
+ htm($('tick'),l.slice(0,n).map(o=>`<div class="tk${o===me||o.cl===P?' me':''}${o.c.pat<35?' bad':''}" style="--c:#${MENU[o.m].col.toString(16).padStart(6,'0')}"><b>${L(...MENU[o.m].n)}</b>${L(...FIRM[o.f].n)} <span class="ig">${MENU[o.m].top.map(ic).join('')}</span><i style="width:${round(o.c.pat/4)*4}%"></i></div>`).join(''));
+ const g=G.guide=nextTask();const st=G.queue.length?L(`行列 ${G.queue.length}人`,`Line: ${G.queue.length}`,`排队 ${G.queue.length}人`):'';const h=[cfg.guide&&g?.l,st,S.level>1&&G.clean<4?L(`丼の残り ${G.clean}`,`Bowls left ${G.clean}`,`剩余碗 ${G.clean}`):'',G.t>=G.T?L('ラストオーダー終了','Last orders are in','已停止接单'):''].filter(Boolean).join(' / ');txt('hint',h||L('お客さんを待っています','Waiting for guests','等待客人'));
+ const low=['noodle','soup','egg','pork','veg'].find(k=>invQ(k)<3&&wantStock()[k]);if(low&&!G.lowT&&G.t<G.T*.9){G.lowT=1;UI.msg(L(ING[low].n[0]+'が残りわずか','Running low: '+ING[low].n[1],ING[low].n[2]+'快用完了'),L('右のボタンで緊急仕入れ（1.5倍の価格）','Tap the button on the right for emergency stock (1.5× price)','点右侧按钮紧急进货（1.5倍价格）'))}}
+$('pick').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();b.dataset.s?pickSoup(b.dataset.s):pickTop(b.dataset.p)});$('pick').addEventListener('click',e=>{if(e.detail)return;const b=e.target.closest('button');if(b)b.dataset.s?pickSoup(b.dataset.s):pickTop(b.dataset.p)});
+$('bsh').onclick=shout;$('bem').onclick=()=>acts.emer();
+/* 会計の金額が客の頭上に浮かぶ */
+UI.money=(c,v,tip)=>{const near=hypot(c.x-P.x,c.z-P.z)<8;if(S.level>2&&!near&&!c.prize)return;const m=view.vp,w=m[3]*c.x+m[7]*1.9+m[11]*c.z+m[15];if(w<.5)return;const e=document.createElement('div');e.className='mny'+(tip?' tip':'');e.textContent='+'+yen(v);e.style.left=clamp(((m[0]*c.x+m[4]*1.9+m[8]*c.z+m[12])/w*.5+.5)*cv.clientWidth,50,cv.clientWidth-50)+'px';e.style.top=clamp((.5-(m[1]*c.x+m[5]*1.9+m[9]*c.z+m[13])/w*.5)*cv.clientHeight,190,cv.clientHeight-60)+'px';$('hud').append(e);setTimeout(()=>e.remove(),1100)};
+$('bspd').onclick=()=>{G.spd=G.spd>=3?1:G.spd+1;txt('bspd','×'+G.spd)};$('bpau').onclick=()=>pauseMenu();$('bview').onclick=()=>{cam.fp=!cam.fp;labels()};
+function labels(){document.documentElement.lang=['ja','en','zh'][LG];txt('bem',L('緊急仕入れ','Restock','紧急进货'));txt('h1l',L('現金','Cash','现金'));txt('h2l',L('時刻','Time','时间'));txt('h3l',L('提供/来客','Served','出餐/来客'));txt('h4l',L('評判','Rating','口碑'));txt('bview',cam.fp?L('三人称','3rd person','第三人称'):L('一人称','1st person','第一人称'));$('bpau').ariaLabel=L('一時停止','Pause','暂停')}
+
+/* ===== 12. ダイアログ ===== */
+const modal=(h)=>{const m=$('modal');m.innerHTML=`<div class="m">${h}</div>`;m.hidden=false;m.scrollTop=0};const acts={};document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;Au.init();const[k,...a]=b.dataset.a.split(':');acts[k]?.(...a)});
+const yenS=n=>n<1e6?yen(n):LG===1?'¥'+(n/1e6).toFixed(2)+'M':'¥'+(n/1e4).toFixed(1)+(LG?'万':'万');
+const setHtml=()=>`<div class="r"><span>BGM</span><div class="w"><input type="range" id="sb" min="0" max="1" step=".05" value="${cfg.bgm}" data-c="bgm" aria-label="BGM"></div></div><div class="r"><span>${L('効果音','Sound effects','音效')}</span><div class="w"><input type="range" id="ss" min="0" max="1" step=".05" value="${cfg.se}" data-c="se" aria-label="SE"></div></div>
+ <div class="r"><span>${L('画質','Graphics','画质')}</span><div class="seg">${[L('軽い','Low','低'),L('標準','High','标准')].map((n,i)=>`<button data-a="q:${i}" aria-pressed="${cfg.q===i}">${n}</button>`).join('')}</div></div>
+ <div class="r"><span>${L('調理時の一人称カメラ','First-person cooking camera','烹饪时第一人称')}</span><button data-a="tog:close">${cfg.close?'ON':'OFF'}</button></div><div class="r"><span>${L('作業ガイド','Task guide','操作引导')}</span><button data-a="tog:guide">${cfg.guide?'ON':'OFF'}</button></div>
+ <div class="seg" style="margin-top:10px">${['日本語','English','中文'].map((n,i)=>`<button data-a="lang:${i}" aria-pressed="${LG===i}">${n}</button>`).join('')}</div>`;
+let setRe=null;document.addEventListener('input',e=>{const t=e.target,c=t.dataset.c;if(c){cfg[c]=+t.value;Au[c]=cfg[c];Au.vol();saveCfg()}const p=t.dataset.price;if(p){S.menu[p].p=+t.value;t.nextElementSibling.textContent=yen(t.value);head()}const r=t.dataset.rec;if(r){S.rec[r]=+t.value;t.nextElementSibling.textContent=round(t.value*100)+'%';head()}});document.addEventListener('change',e=>{if(e.target.dataset.price||e.target.dataset.rec){save();sheet()}if(e.target.dataset.c==='se')fx('order')});
+acts.q=i=>{cfg.q=+i;applyQ();saveCfg();setRe?.()};acts.tog=k=>{cfg[k]=cfg[k]?0:1;saveCfg();setRe?.()};acts.lang=i=>{LG=cfg.lang=+i;saveCfg();labels();setRe?.();if(G.ph==='title')title()};
+function pauseMenu(){if(G.ph!=='open')return;G.pause=1;actUp();setRe=pauseMenu;const o=wantStock();let c=0;for(const i in o)c+=ceil(o[i]*.35)*unit(i)*1.5;
+ modal(`<div class="hd"><h2>${L('一時停止','Paused','暂停')}</h2></div><div class="in"><div class="r" style="padding-top:0"><span>${L('緊急仕入れ','Emergency stock','紧急进货')}<small>${L('通常の1.5倍の価格。15秒で到着','1.5× price, arrives in 15 s','1.5倍价格，15秒送达')}</small></span><button data-a="emer" ${G.emer>0||S.cash<500?'disabled':''}>${yen(min(c,S.cash))}</button></div>
+ <div class="note">${Object.keys(ING).filter(k=>k!=='gold'||S.menu.gold).map(k=>L(...ING[k].n)+' '+floor(invQ(k))).join(' / ')}</div>${setHtml()}<div class="bt"><button data-a="early">${L('早じまい','Close early','提前打烊')}</button><button class="go" data-a="resume">${L('営業に戻る','Resume','继续营业')}</button></div><div class="note">${L('PC: WASD移動、E作業（湯切りは長押し）、1〜6選択、V視点、P一時停止、ドラッグで視点回転','PC: WASD move, E act (hold to drain), 1–6 choose, V view, P pause, drag to look','PC：WASD移动，E操作（沥水长按），1–6选择，V视角，P暂停，拖动转视角')}</div></div>`)}
+const unpause=()=>{G.pause=0;$('modal').hidden=true;setRe=null};acts.resume=unpause;acts.emer=()=>{G.emer=15;unpause();UI.msg(L('緊急仕入れを手配','Emergency stock ordered','已安排紧急进货'),'')};acts.early=()=>{unpause();G.T=min(G.T,G.t);G.arr=[];G.ev=[]};
+
+/* ===== 13. 準備画面 ===== */
+let tab='home';const TABS=[['home',['今日の一手','Today','今日']],['stock',['仕入れ','Stock','进货']],['menu',['メニュー','Menu','菜单']],['eq',['設備','Equipment','设备']],['staff',['人員','Staff','人员']],['ad',['集客','Promote','揽客']],['shop',['店舗','Shop','店铺']],['log',['記録','Records','记录']]];
+function head(){const fc=forecast();htm($('sh'),`<h2>${L(`${S.day}日目の準備`,`Day ${S.day} prep`,`第${S.day}天准备`)}</h2><div>${L('予想来客','Forecast','预计来客')}<b>${fc}${L('人','','人')}</b></div><div>${L('評判','Rating','口碑')}<b>${S.rep.toFixed(1)}★</b></div><div>${L('現金','Cash','现金')}<b>${yenS(S.cash)}</b></div>`)}
+const btn=(a,l,d,c='')=>`<button class="${c}" data-a="${a}" ${d?'disabled':''}>${l}</button>`,row=(t,s,r,x='')=>`<div class="r"><span>${t}${s?`<small>${s}</small>`:''}</span><div class="c">${r}</div>${x}</div>`;
+const neckT={order:['注文・会計の待ちが最長。会計係か券売機を増やす','Orders and payment are the slowest step. Add cashiers or ticket machines','点单结账最慢，增加收银员或售票机'],cook:['調理待ちが最長。鍋・調理係・ロボットを増やす','Cooking is the slowest step. Add boilers, cooks or robots','烹饪最慢，增加锅、厨师或机器人'],serve:['配膳待ちが最長。配膳係・配膳ロボット・セルフ化を検討','Serving is the slowest step. Add servers, robots or self-service','送餐最慢，增加服务员、机器人或自助'],clean:['空き丼の片付けが最長。清掃係かセルフ化を検討','Clearing tables is the slowest step. Add cleaners or self-service','收桌最慢，增加清洁员或自助'],seat:['席数が足りず行列が伸びた。回転を上げるか店舗を拡張','Seats were full. Speed up turnover or expand','座位不足，加快翻台或扩张'],wash:['丼が足りず調理が止まった。食洗機か清掃係を増やす','Ran out of clean bowls. Add a dishwasher or cleaners','干净碗不够，增加洗碗机或清洁员']};
+const neckOf=k=>S.last?.lv===1?L('ゆで待ちの間に注文・会計・片付けを進めると、待ち時間が減ります。大型ゆで鍋も有効です','While noodles boil, take orders, payments and bowls. A large boiler also helps','煮面时顺便点单、结账、收碗，可减少等待。大型煮面锅也有用'):L(...neckT[k]);
+const evH={buzz:['店の前で誰かがスマホを構えている…','Someone out front is filming your shop…','有人在店前举着手机…'],tower:['八百屋さんが具材を山ほど持ってくるらしい','The grocer is bringing a mountain of toppings','菜店老板要送来堆成山的配料'],help:['常連さんが腕まくりをしている','A regular is rolling up their sleeves','老顾客卷起了袖子'],spicy:['唐辛子を握りしめた客の目撃情報','A guest clutching chili peppers was spotted','有人看到紧握辣椒的客人'],robot:['ロボットから変な音がする','The robot is making odd noises','机器人发出怪声']};
+/* おまかせ配置: 設備と昨日の詰まりから、役割の人数を決める */
+function bestTeam(){const lv=S.level,R=min(LV[lv].hire,max(2,floor(forecast()*.17)*(lv<3?.5:1)|0)),o={cook:0,serve:0,cash:0,clean:0};if(!LV[lv].hire)return o;const nk=S.last?.lv===lv?S.last.neck:'',e=k=>S.eq[k]||0;
+ o.cook=clamp(round(R*.52-e('cookbot')*1.4-e('line')*4)+(nk==='cook'?1:0),1,max(1,min(R-1,ceil(slotsMax()/2))));let r=max(0,R-o.cook);if(!e('ticket')&&!S.pol.self){o.cash=min(r,max(1,round(r*.35)+(nk==='order'?1:0)));r-=o.cash}if(!S.pol.self){o.serve=clamp(round(r*.55-e('servebot')*1.6)+(nk==='serve'?1:0),r>1?1:0,r);r-=o.serve}o.clean=r;return o}
+/* いちばん効く手を1つだけ勧める: 配置 → 買える設備・商品 → 貯める目標 */
+function advice(){const lv=S.level,c=[],nk=S.last?.lv===lv?S.last.neck:'',nx=LV[lv+1],q=(k,why)=>{const e=EQ[k];if((S.eq[k]||0)<e.m[lv-1]&&!c.some(x=>x.a==='eq:'+k))c.push({a:'eq:'+k,n:L(...e.n),p:e.p,w:why||L(...e.d)})},m=mx=>{for(const k in MENU)if(!S.menu[k]&&MENU[k].lv<=lv&&MENU[k].cost<=mx)c.push({a:'learn:'+k,n:L(...MENU[k].n),p:MENU[k].cost,w:L('一杯の粗利益 ','Margin per bowl ','每碗毛利 ')+yen(MENU[k].price-costOf(k))})};
+ if(canUp())return{a:'up',n:L('店舗を拡張: ','Expand: ','扩张：')+L(...nx.n),p:nx.cost,w:L('条件をすべて達成！','All conditions met!','条件全部达成！')};
+ const t=bestTeam(),dn=Object.values(t).reduce((a,b)=>a+b,0)-staffN();if(lv>1&&(dn>0||nk&&!S.moved&&Object.keys(t).some(k=>t[k]!==S.staff[k])))return{a:'team',n:dn>0?L(`従業員を${dn}人増やす`,`Hire ${dn} more staff`,`增加${dn}名员工`):L('昨日の詰まりに合わせて配置換え','Reassign staff to the jam','按昨日瓶颈调整人员'),p:0,w:Object.keys(t).filter(k=>t[k]).map(k=>L(...ROLE[k])+t[k]).join(' / ')};
+ const jam=L('昨日いちばん詰まった工程を強化','Fixes yesterday’s jam','强化昨日瓶颈');if(slotsMax()<S.staff.cook*2+2||nk==='cook')q('pot',jam);if(nk==='order')q('ticket',jam);if(nk==='clean'||nk==='wash')q('dish',jam);if(nk==='serve')q('servebot',jam);if(lv>1)q('ticket');m(12000);q('pot');if(nk==='cook'){q('fast',jam);if(lv>4)q('line',jam);q('cookbot',jam);if(lv>3)q('line',jam)}if(lv>1)q('dish');m(40000);q('fast');
+ const tp=8000*(S.train+1)**2;if(lv>1&&S.train<5)c.push({a:'train',n:L('研修','Training','培训')+' Lv.'+(S.train+1),p:tp,w:L('全員の速さと品質が上がる','Everyone gets faster and better','全员速度与品质提升')});q('noodle');m(1e9);if(lv>3)q('servebot'),q('cookbot'),q('line');
+ const keep=LV[lv].g[0]*(lv>3?330:200),near=nx&&S.tot.served>=nx.need*.6&&S.rep>=nx.rep,ok=c.find(x=>(S.cash-x.p>=keep||x.p<=keep*.25&&S.cash>=x.p*2)&&!(near&&x.p>nx.cost*.3));if(ok)return{...ok,go:1};const sv=c.find(x=>!nx||x.p<nx.cost*.6);return sv&&nx&&S.cash>nx.cost*.5&&S.tot.served>nx.need*.5?null:sv||null}
+function goalHtml(){const n=LV[S.level+1],bar=(t,v,m)=>`<div>${t}<div class="bar"><i style="width:${clamp(v/m)*100}%${v>=m?';background:var(--nori)':''}"></i></div></div>`;if(!n)return S.exam<3?`<div class="big"><h2>${L(...EXAM[S.exam].n)} ${S.exam+1}/3</h2>${L('1日で ','In one day: ','一天内：')}${examT(EXAM[S.exam])}</div>`:'';
+ return `<div class="big"><h2>${L('次の店: ','Next shop: ','下一店：')}${L(...n.n)}</h2>${bar(`${L('累計','Bowls','累计')} ${min(S.tot.served,n.need)} / ${n.need}${L('杯','','碗')}`,S.tot.served,n.need)}${bar(`${L('資金','Cash','资金')} ${yen(min(S.cash,n.cost))} / ${yen(n.cost)}`,max(0,S.cash),n.cost)}${bar(`${L('評判','Rating','口碑')} ${S.rep.toFixed(1)} / ${n.rep}★`,S.rep,n.rep)}</div>`}
+const pages={
+ home(){const a=advice(),af=a&&S.cash>=a.p;return(a?`<div class="big" style="background:var(--yolk)"><div class="note" style="color:var(--ink)">${L('今日の一手','Best move today','今日最佳一步')}</div><h2 style="font-size:22px">${a.n}</h2><div>${a.w}</div>${af&&a.p&&!a.go&&a.a!=='up'?`<div class="note" style="color:var(--ink)">${L('買うと仕入れの資金が少なくなります','Buying this leaves little for ingredients','购买后进货资金会减少')}</div>`:''}<button class="go" style="width:100%;margin-top:10px;min-height:52px;font-weight:900" data-a="${a.a}" ${af?'':'disabled'}>${af?(a.p?yen(a.p)+L(' で実行',' buy',' 购买'):L('おまかせ配置にする','Apply this team','采用推荐配置')):L('あと ','Need ','还差 ')+yen(a.p-S.cash)}</button></div>`:'')
+  +goalHtml()+(S.nextEv?`<div class="warn">${L('明日の噂: ','Rumor: ','传闻：').replace('明日','今日')}${L(...evH[S.nextEv])}</div>`:'')
+  +`<h2 style="font-size:18px;margin:14px 0 8px">${L('開店前の仕込み','Morning prep','开店前备料')}</h2><div class="seg">${PREP.map((p,i)=>`<button data-a="prep:${i}" aria-pressed="${S.prep===i}">${L(...p.n)}</button>`).join('')}</div><div class="note" style="margin-top:6px">${L(...PREP[S.prep].d)}</div>`
+  +(S.auto?`<p class="note">${L('材料は開店時に、予想来客に合わせて自動で仕入れます（仕入れタブで変更できます）','Ingredients are bought automatically at opening to match the forecast (change it in Stock)','食材会在开店时按预计来客自动进货（可在进货页更改）')}</p>`:'')},
+ stock(){const w=wantStock();let need=0;for(const k in w)need+=max(0,ceil(w[k]-invQ(k)))*unit(k);const nk=S.last?.neck;return(nk?`<div class="warn">${L('昨日の課題: ','Yesterday: ','昨天的瓶颈：')}${neckOf(nk)}</div>`:'')
+  +`<button class="yo" style="width:100%;font-weight:900;min-height:52px" data-a="rec" ${need<=0?'disabled':''}>${need<=0?L('おすすめ量を確保済み','Fully stocked','已备足推荐量'):L('おすすめ量を仕入れる','Buy suggested stock','按推荐量进货')+' '+yen(min(need,S.cash))}</button>`
+  +row(L('毎朝おまかせ仕入れ','Auto-stock every morning','每天自动进货'),'',`<button data-a="auto">${S.auto?'ON':'OFF'}</button>`)
+  +Object.keys(ING).filter(k=>k!=='gold'||S.menu.gold).map(k=>row(`${L(...ING[k].n)} <b>${floor(invQ(k))}</b>`,`${yen(unit(k))} / ${L('おすすめ','suggested','推荐')} ${w[k]||0} / ${L('翌日廃棄','spoils','隔夜损耗')} ${ING[k].rot*100}%`,[k==='gold'?1:10,k==='gold'?5:50].map(n=>btn(`buy:${k}:${n}`,'+'+n,unit(k)*n>S.cash)).join(''))).join('')},
+ menu(){return Object.keys(MENU).filter(k=>S.menu[k]||MENU[k].lv<=5).map(k=>{const M=MENU[k],m=S.menu[k];if(!m)return row(L(...M.n),`${L('基準価格','Base price','基准价')} ${yen(M.price)} / ${L('原価','cost','成本')} ${yen(costOf(k))}${M.lv>S.level?` / ${L(`レベル${M.lv}で解禁`,`Unlocks at level ${M.lv}`,`${M.lv}级解锁`)}`:''}`,btn('learn:'+k,yen(M.cost),M.lv>S.level||S.cash<M.cost,'go'));
+   const cs=costOf(k);return row(`${L(...M.n)}`,`${L('原価','Cost','成本')} ${yen(cs)} / ${L('粗利益','margin','毛利')} <b class="${m.p-cs>0?'pos':'neg'}">${yen(m.p-cs)}</b>`,`<button data-a="on:${k}">${m.on?L('提供中','On menu','供应中'):L('休止','Off','停售')}</button>`,`<div class="w"><input type="range" id="p-${k}" min="${round(M.price*.05)*10}" max="${M.price*2}" step="10" value="${m.p}" data-price="${k}" aria-label="${L(...M.n)}"><output>${yen(m.p)}</output></div>`)}).join('')
+  +`<h2 style="font-size:18px;margin:18px 0 0">${L('一杯の調整','Recipe tuning','配方调整')}</h2>`+[['noodle',['麺量','Noodle amount','面量'],['多いほど満足度と原価が上がる','More satisfaction, more cost','越多越满意，成本也越高']],['spice',['辛さ','Spice','辣度'],['激辛の人気が上がるが、やりすぎると満足度が下がる','Hellfire sells more, but too much hurts satisfaction','超辣更受欢迎，过头会降低满意度']],['bowl',['丼サイズ','Bowl size','碗的大小'],['スープの量と満足度が変わる','Changes soup used and satisfaction','影响汤量与满意度']]].map(([k,n,d])=>row(L(...n),L(...d),'',`<div class="w"><input type="range" id="r-${k}" min=".7" max="1.5" step=".1" value="${S.rec[k]}" data-rec="${k}" aria-label="${L(...n)}"><output>${round(S.rec[k]*100)}%</output></div>`)).join('')},
+ eq(){return `<p class="note" style="margin:0">${L('一か所だけ速くしても杯数は伸びません。昨日いちばん詰まった工程から強化しましょう。','Speeding up one step alone will not raise output. Upgrade the step that jammed yesterday.','只加快一个环节不会增产，先强化昨天最堵的环节。')}</p>`+Object.keys(EQ).map(k=>{const e=EQ[k],n=S.eq[k]||0,mx=e.m[S.level-1],nl=e.m.findIndex(x=>x>n)+1;return row(`${L(...e.n)} <b>${n}/${max(mx,n)}</b>`,L(...e.d)+(n>=mx&&nl?` / ${L(`レベル${nl}で購入可`,`Available at level ${nl}`,`${nl}级可买`)}`:''),n>=mx&&!nl?L('最大','Max','已满'):btn('eq:'+k,yen(e.p),n>=mx||S.cash<e.p,'go'))}).join('')},
+ staff(){const h=LV[S.level].hire,n=staffN();return(h?`<div class="big"><h2>${n} / ${h}${L('人','','人')}</h2><div class="note">${L('人件費','Wages','人工')} ${yen(wages())} / ${L('日（1人','day (each','天（每人')} ${yen(WAGE)}）</div></div>`:`<div class="warn">${L('屋台は一人で切り盛り。レベル2で従業員を雇えます','You run the stall alone. Hire staff from level 2','小摊由你一人经营，2级可雇人')}</div>`)
+  +Object.keys(ROLE).map(k=>row(L(...ROLE[k]),{cook:L('麺ゆで・スープ・具','Boil, soup, toppings','煮面、汤、配料'),serve:L('一度に2杯まで','Up to 2 bowls at a time','一次最多2碗'),cash:L('券売機があれば不要','Not needed with a ticket machine','有售票机则不需要'),clean:L('片付けと皿洗い','Clearing and washing','收桌和洗碗')}[k],btn('st:'+k+':-1','−',!S.staff[k])+`<b>${S.staff[k]}</b>`+btn('st:'+k+':1','+',n>=h))).join('')
+  +`<button class="yo" style="width:100%;margin-top:12px;font-weight:900" data-a="team" ${h?'':'disabled'}>${L('おまかせ配置','Auto-assign','自动分配')}</button>`+row(`${L('研修','Training','培训')} Lv.${S.train}`,L('全員の速さと品質が上がる','Everyone gets faster and better','全员速度与品质提升'),S.train>=5?L('最大','Max','已满'):btn('train',yen(8000*(S.train+1)**2),S.cash<8000*(S.train+1)**2||!h,'go'))+`<p class="note">${L('手が空いた従業員は、他の持ち場を自動で手伝います。','Idle staff automatically help at other posts.','空闲员工会自动帮忙其他岗位。')}</p>`},
+ ad(){return AD.map((a,i)=>row(L(...a.n),i?L(`明日の来客 +${round((a.k-1)*100)}%`,`Guests +${round((a.k-1)*100)}%`,`来客 +${round((a.k-1)*100)}%`):L('口コミ（評判）だけで集客','Word of mouth only','只靠口碑'),`<button data-a="ad:${i}" aria-pressed="${S.ad===i}" class="${S.ad===i?'go':''}" ${S.cash<a.p?'disabled':''}>${S.ad===i?L('選択中','Selected','已选'):i?yen(a.p):L('選ぶ','Select','选择')}</button>`)).join('')
+  +`<h2 style="font-size:18px;margin:18px 0 4px">${L('期間限定の看板','Featured dish','限时主推')}</h2><p class="note" style="margin:0 0 8px">${L('選んだ商品の注文が増え、来客も8%増えます。','The featured dish sells more and guests rise 8%.','主推菜品点单增多，来客+8%。')}</p><div class="seg" style="flex-wrap:wrap">${['',...onMenus()].map(k=>`<button style="flex:1 1 130px" data-a="lim:${k}" aria-pressed="${S.lim===k}">${k?L(...MENU[k].n):L('なし','None','无')}</button>`).join('')}</div>`
+  +(S.level>=2?row(L('セルフサービス','Self-service','自助服务'),L('お客さんが自分で配膳・会計・片付け。満足度は少し下がる','Guests serve, pay and clear themselves. Slightly lower satisfaction','客人自助上菜结账收碗，满意度略降'),`<button data-a="pol:self">${S.pol.self?'ON':'OFF'}</button>`):'')+(S.level>=3?row(L('24時間営業','24-hour opening','24小时营业'),L('営業1.5倍・来客1.4倍・人件費と固定費も増加','1.5× hours, 1.4× guests, higher wages and fixed costs','营业1.5倍，来客1.4倍，成本也增加'),`<button data-a="pol:night">${S.pol.night?'ON':'OFF'}</button>`):'')},
+ shop(){const n=LV[S.level+1];const ok=(b,t)=>`<div class="${b?'pos':'neg'}">${b?'✓':'・'} ${t}</div>`;return `<div class="big"><h2>Lv.${S.level} ${L(...LV[S.level].n)}</h2><div class="note">${L('座席','Seats','座位')} ${LV[S.level].seats} / ${L('丼','Bowls','碗')} ${LV[S.level].bowls} / ${L('固定費','Fixed cost','固定费')} ${yen(fixedOf())}</div></div>`
+  +(n?`<h2 style="font-size:19px">${L('次の店舗: ','Next: ','下一店铺：')}${L(...n.n)}</h2><p class="note">${L('座席','Seats','座位')} ${n.seats} / ${L('従業員','staff','员工')} ${n.hire} / ${L('来客','guests','来客')} ${n.g[0]}–${n.g[1]}</p>${ok(S.tot.served>=n.need,L(`累計 ${n.need}杯 （現在 ${S.tot.served}）`,`${n.need} bowls served (now ${S.tot.served})`,`累计${n.need}碗（现${S.tot.served}）`))}${ok(S.rep>=n.rep,L(`評判 ${n.rep}★ （現在 ${S.rep.toFixed(1)}）`,`Rating ${n.rep}★ (now ${S.rep.toFixed(1)})`,`口碑${n.rep}★（现${S.rep.toFixed(1)}）`))}${ok(S.cash>=n.cost,L('資金 ','Cash ','资金 ')+yen(n.cost))}<button class="go" style="width:100%;margin-top:12px;min-height:54px;font-size:18px" data-a="up" ${canUp()?'':'disabled'}>${L('店舗を拡張する','Expand the shop','扩张店铺')}</button>`
+   :S.exam<3?goalHtml():`<h2 style="font-size:19px">${L('ラーメン帝国 完成','Empire complete','拉面帝国已建成')}</h2>`)
+  +row(L('店内レイアウト','Shop layout','店内布局'),L('設備・客席を自由に移動','Move equipment and tables freely','自由移动设备和座位'),btn('edit',L('編集する','Edit','编辑')))},
+ log(){const b=S.best,mx=max(1,...S.days.map(d=>d.s));return `<div class="pl"><span>${L('累計提供','Bowls served','累计碗数')}</span><b>${S.tot.served}</b><span>${L('累計売上','Total sales','累计销售')}</span><b>${yen(S.tot.sales)}</b><span>${L('累計利益','Total profit','累计利润')}</span><b>${yen(S.tot.profit)}</b><span>${L('最大行列','Longest line','最长排队')}</span><b>${b.maxQ||0}</b><span>${L('最大ラーメン','Tallest ramen','最高拉面')}</span><b>${(b.tower||0).toFixed(2)}m</b></div>`
+  +(S.days.length?`<h2 style="font-size:18px;margin-top:18px">${L('日ごとの売上','Daily sales','每日销售')}</h2><div class="bars">${S.days.map(d=>`<i style="height:${d.s/mx*100}%"></i>`).join('')}</div><div class="note">${L('最高','Best','最高')} ${yen(mx)}</div>`:'')
+  +(S.rank.length?`<h2 style="font-size:18px;margin-top:18px">${L('自己ランキング','Personal ranking','个人排行')}</h2>${S.rank.map((r,i)=>row(`${i+1}. ${yen(r.s)}`,`Day ${r.d} / Lv.${r.l} / ${r.n}${L('杯',' bowls','碗')}`,`<b class="d" style="font-size:22px">${r.r}</b>`)).join('')}`:'')
+  +`<h2 style="font-size:18px;margin-top:18px">${L('ハプニングのリプレイ','Mishap replays','搞笑回放')}</h2>${S.replays.length?S.replays.map((r,i)=>row({fly:L('麺が天井へ','Noodles hit the ceiling','面飞上天花板'),tower:L('メガ盛り ','Mega tower ','超级堆料 ')+r.v+'m',robot:L('ロボット暴走 ','Robot rampage ','机器人失控 ')+r.v+L('杯',' bowls','碗')}[r.k],'Day '+r.day,btn('play:'+i,L('再生','Play','播放')))).join(''):`<p class="note">${L('派手に失敗すると、ここに残ります。','Spectacular failures are saved here.','精彩的失败会保存在这里。')}</p>`}
+  <h2 style="font-size:18px;margin:18px 0 6px">${L('設定','Settings','设置')}</h2>${setHtml()}<h2 style="font-size:18px;margin:18px 0 6px">${L('セーブの引き継ぎ','Transfer save','转移存档')}</h2><p class="note" style="margin:0 0 6px">${L('進行はこのブラウザに保存されます。別の端末へは下のコードをコピーして貼り付けてください。','Progress is saved in this browser. Copy the code to move it to another device.','进度保存在本浏览器。复制代码可转移到其他设备。')}</p><textarea id="code" aria-label="save code"></textarea><div class="seg" style="margin-top:6px"><button data-a="exp">${L('コードを作ってコピー','Create and copy','生成并复制')}</button><button data-a="imp">${L('貼り付けたコードを読込','Load pasted code','读取粘贴的代码')}</button></div><p class="note" id="codem"></p>`}};
+const canUp=()=>{const n=LV[S.level+1];return n&&S.tot.served>=n.need&&S.rep>=n.rep&&S.cash>=n.cost};
+function sheet(){if(G.ph!=='prep')return;setRe=sheet;head();htm($('tabs'),TABS.filter(([k])=>!(k==='staff'&&S.level<2)&&!(k==='ad'&&S.day<3)).map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" data-a="tab:${k}">${L(...n)}${k==='shop'&&canUp()?' !':''}</button>`).join(''));htm($('body'),pages[tab]());const mk=onMenus().some(canMake)||S.auto&&S.cash>2000;htm($('foot'),`<button class="go" data-a="open" ${mk?'':'disabled'}>${mk?L('開店する','Open shop','开店'):L('材料を仕入れてください','Buy ingredients first','请先进货')}</button>`)}
+const pay_=(p,k='capex')=>{if(S.cash<p)return false;S.cash-=p;S.led[k]+=p;fx('buy');return true},re=()=>{save();sheet()};
+Object.assign(acts,{tab(k){tab=k;$('body').scrollTop=0;sheet()},rec(){buyWanted();fx('buy');re()},auto(){S.auto=S.auto?0:1;re()},buy(k,n){if(unit(k)*n<=S.cash){stock(k,+n);fx('buy');re()}},prep(i){S.prep=+i;re()},learn(k){if(MENU[k].lv<=S.level&&pay_(MENU[k].cost)){S.menu[k]={on:1,p:MENU[k].price};re()}},on(k){if(S.menu[k].on&&onMenus().length<2)return;S.menu[k].on=S.menu[k].on?0:1;if(!S.menu[k].on&&S.lim===k)S.lim='';re()},
+ eq(k){const n=S.eq[k]||0;if(n<EQ[k].m[S.level-1]&&pay_(EQ[k].p)){S.eq[k]=n+1;build();G.staff=mkStaff();re()}},st(k,d){d=+d;if(d>0&&staffN()>=LV[S.level].hire||d<0&&!S.staff[k])return;S.staff[k]+=d;G.staff=mkStaff();re()},team(){S.staff=bestTeam();S.moved=1;G.staff=mkStaff();fx('buy');re()},train(){if(S.train<5&&pay_(8000*(S.train+1)**2)){S.train++;re()}},ad(i){S.ad=+i;re()},lim(k){S.lim=k||'';re()},pol(k){S.pol[k]=S.pol[k]?0:1;re()},
+ up(){if(!canUp())return;const c=LV[S.level+1].cost;pay_(c);S.level++;const gift=LV[S.level].g[0]*(S.level>4?420:320);S.cash+=gift;S.led.capex-=gift;S.moved=0;build();G.staff=mkStaff();cam.snap=true;save();fx('open');modal(`<div class="hd"><h2>${L('店舗拡張！','Expansion!','店铺扩张！')}</h2><span class="d" style="font-size:34px;color:var(--yolk)">Lv.${S.level}</span></div><div class="in"><h2>${L(...LV[S.level].n)}</h2><div>${[,,L('従業員を雇えるようになりました。まず調理と配膳を1人ずつ。新メニューも仕入れましょう。','You can hire staff now. Start with one cook and one server, and add dishes.','可以雇人了。先雇一名厨师和一名服务员，再加新菜。'),L('行列の時代です。券売機と食洗機で詰まりをなくしましょう。','Lines are coming. Ticket machines and dishwashers remove the jams.','要排长队了，用售票机和洗碗机消除拥堵。'),L('手作業だけでは追いつきません。工程ごとに人とロボットを割り当てましょう。','Hands alone will not keep up. Assign people and robots to each step.','光靠人手不够了，给每个环节分配人和机器人。'),L('最終章。3つの試験を、1日に1つずつ突破しましょう。','The final chapter. Pass three trials, one per day.','最终章。通过三个考验，每天一个。')][S.level]}</div><div class="warn" style="margin:0">${L('開店祝い金','Opening gift','开业贺金')} +${yen(gift)}</div><div class="bt"><button class="go" data-a="ok">OK</button></div></div>`);sheet()},ok(){$('modal').hidden=true;sheet()},
+ edit(){G.edit={sel:null};vis('sheet',0);editUI()},editEnd(){G.edit=null;vis('edit',0);vis('hud',0);vis('sheet',1);G.staff=mkStaff();save();sheet()},editReset(){delete S.lay[S.level];build();G.edit.sel=null;editUI()},
+ play(i){const r=S.replays[i];G.bod=[];vis('sheet',0);vis('hud',1);hudParts(0);const x=G.W/2,z=S.level===1?2.4:7;if(r.k==='fly'){flyNoodles(x,z);G.focus.t=4}else if(r.k==='tower'){towerEnd({h:r.v,x,z:S.level===1?3.6:3.5},1);G.focus.t=4}else{for(let k=0;k<r.v;k++)burst('bowl',x,1.2+k*.12,z,1,{s:2,u:2,t:5,m:pickM(k)});G.focus={x,y:1.4,z,t:4,d:5}}G.slow=2.5;UI.msg('REPLAY','Day '+r.day);G.rp=4.2},
+ async exp(){const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('code').value=c;copy(c,$('codem'))},imp(){let o=null;try{o=loadSave(decodeURIComponent(escape(atob($('code').value.trim()))))}catch(e){}if(!o){txt('codem',L('コードを読み取れません。全体を貼り付けたか確認してください','The code could not be read. Check that you pasted all of it','无法读取代码，请确认已完整粘贴'));return}S=o;save();build();G.staff=mkStaff();tab='home';sheet()},
+ open(){if(S.auto)buyWanted();if(!onMenus().some(canMake))return;if(S.ad&&!S.led.ad)pay_(AD[S.ad].p,'ad');save();vis('sheet',0);vis('hud',1);hudParts(1);G.spd=G.spd||1;txt('bspd','×'+G.spd);G.lowT=0;G.pause=0;cam.fp=false;cam.yaw=0;cam.pitch=cv.clientHeight>cv.clientWidth?.86:.72;cam.d=[0,8.2,9.8,10.8,12,13][S.level];openDay();labels();setRe=null;UI.msg(L('開店！','Open!','开店！'),S.day===1?L('黄色い矢印のお客さんをタップ','Tap the guest under the yellow arrow','点击黄色箭头下的客人'):S.level===5&&S.exam<3?L(...EXAM[S.exam].n)+': '+examT(EXAM[S.exam]):L(...LV[S.level].n))}});
+async function copy(t,el){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}if(el)el.textContent=ok?L('コピーしました','Copied','已复制'):L('自動コピーできません。上の文字を選択してコピーしてください','Could not copy. Select the text above and copy it','无法自动复制，请选中上面的文字复制')}
+function hudParts(v){if(!v)$('msg').classList.remove('on');for(const i of['top','tick','hint','joy','act','side'])$(i).style.display=v?'':'none';$('ring').style.display=v?'':'none';if(!v){vis('pick',0);vis('mash',0)}}
+/* レイアウト編集 */
+function editUI(m){vis('hud',1);hudParts(0);vis('edit',1);htm($('edit'),`<span>${m||(G.edit.sel?L('移動先のマスをタップ','Tap the destination','点击目标位置'):L('動かす設備・テーブルをタップ','Tap equipment or a table to move','点击要移动的设备或桌子'))}</span><button data-a="editReset">${L('初期配置','Reset','恢复默认')}</button><button class="yo" data-a="editEnd">${L('完了','Done','完成')}</button>`)}
+function editTap(px,py){const b=rayTo(px,py,.4);if(!b)return;const x=floor(b[0]),z=floor(b[1]),E_=G.edit;if(!E_.sel){const i=G.items.find(i=>x>=i.x&&x<i.x+i.w&&z>=i.z&&z<i.z+i.d);if(i){E_.sel=i.id;fx('tap')}editUI();return}
+ const l=S.lay[S.level]||(S.lay[S.level]={}),i=G.items.find(i=>i.id===E_.sel);const t=G.items.map(k=>k.id===i.id?{...k,x,z}:k);if(validLayout(t)){l[i.id]=[x,z];build();fx('plate');E_.sel=null;editUI()}else{fx('bad');E_.sel=null;editUI(L('そこには置けません（重なり、または通路がふさがる）','Cannot place there (overlap or blocked path)','无法放置（重叠或堵住通道）'))}}
+
+/* ===== 14. リザルト ===== */
+const TT={S:['ラーメンの神様','Ramen deity','拉面之神'],A:['行列の仕掛け人','Line maker','排队名厨'],B:['街の人気店主','Local favorite','人气店主'],C:['修行中の店主','Apprentice','修行中'],D:['明日はきっと晴れる','Tomorrow will be better','明天会更好']};
+UI.end=d=>{actUp();P.hand=null;P.dr=null;vis('hud',0);G.d=d;fx(d.rank==='S'||d.win?'perfect':'done');result()};
+function shareText(){const d=G.d;return`RAMEN KING 3D — DAY ${String(S.last.day).padStart(2,'0')} [${d.rank} RANK]\n${L(...TT[d.rank])}\n${L('販売','Bowls','销量')} ${d.served}${L('杯','','碗')} / ${L('売上','Sales','销售额')} ${yen(d.sales)} / ${L('利益','Profit','利润')} ${yen(d.profit)}\n${L('満足度','Satisfaction','满意度')} ${round(d.sat*100)}% / ${L('最大行列','Longest line','最长排队')} ${d.maxQ}${L('人','','人')}\n${L('麺を飛ばした回数','Noodles launched','飞面次数')} ${d.fly}${d.tower?` / ${L('最大ラーメン','Tallest ramen','最高拉面')} ${d.tower.toFixed(2)}m`:''} / ${L('廃棄','Waste','损耗')} ${yen(d.waste)}\n#RAMENKING3D`}
+function result(){setRe=result;const d=G.d,ln=(n,v,c='')=>`<span>${n}</span><b class="${c}">${v}</b>`,st=(n,v)=>`<div>${n}<b>${v}</b></div>`,df=d.pv?d.sales-d.pv.s:0,w=d.why,wt=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];modal(`<div class="hd"><div><div>DAY ${String(S.last.day).padStart(2,'0')}${d.rec?` <b style="background:var(--yolk);color:var(--ink);padding:1px 8px">${L('自己最高','NEW RECORD','新纪录')}</b>`:''}</div><h2>${L(...TT[d.rank])}</h2></div><span class="d rk">${d.rank}</span></div><div class="in">
+ ${d.win?ending():d.ex>=0?`<div class="big" style="background:var(--yolk);margin:0"><h2>${L(...EXAM[d.ex].n)} ${L('合格！','passed!','通过！')}</h2>${L('次は ','Next: ','下一个：')}${L(...EXAM[d.ex+1].n)}（${examT(EXAM[d.ex+1])}）</div>`:''}
+ <div style="text-align:center"><div class="note">${L('売上','Sales','销售额')}</div><div class="d" id="cnt" style="font-size:40px;color:var(--red)">${yen(d.sales)}</div>${d.pv?`<b class="${df<0?'neg':'pos'}">${L('昨日より ','vs yesterday ','比昨天 ')}${df<0?'':'+'}${yen(df)}</b>`:''}</div>
+ <div class="st">${st(L('販売杯数','Bowls','销量'),d.served+L('杯','','碗'))}${st(L('顧客満足度','Satisfaction','满意度'),round(d.sat*100)+'%')}${st(L('最大行列','Longest line','最长排队'),d.maxQ+L('人','','人'))}${st(L('連続完璧','Best streak','连续完美'),d.combo+L('杯','','碗'))}${st(L('チップ','Tips','小费'),yen(d.tips))}${d.tower?st(L('最大ラーメン','Tallest','最高拉面'),d.tower.toFixed(2)+'m'):st(L('麺を飛ばした','Launched','飞面次数'),d.fly+L('回','','次'))}</div>
+ <div class="bt"><button data-a="share">${L('共有文をコピー','Copy share text','复制分享文字')}</button><button class="go" data-a="next">${L('翌日の準備へ','Next day','准备明天')}</button></div><textarea id="stx" readonly hidden></textarea><p class="note" id="stm" style="margin:0"></p>
+ ${d.aid?`<div class="warn" style="margin:0">${L(`資金が底をつきました。商店街が${yen(d.aid)}を支援してくれました`,`You ran out of cash. The shopping street chipped in ${yen(d.aid)}`,`资金见底，商店街资助了${yen(d.aid)}`)}</div>`:''}${d.lost&&wt[1]?`<div class="warn" style="margin:0">${L(`${d.lost}人が帰ってしまいました。主な理由: `,`${d.lost} walked out, mostly from `,`${d.lost}人离开，主要原因：`)}${{queue:L('行列が長い','the long line','排队太久'),order:L('注文を取りに来ない','waiting to order','没人点单'),wait:L('料理が来ない','waiting for food','上菜太慢')}[wt[0]]}</div>`:d.neck?`<div class="warn" style="margin:0">${neckOf(d.neck)}</div>`:''}
+ <div class="pl">${ln(L('売上高','Sales','销售额'),yen(d.sales))}${ln(L('食材原価','Ingredients','食材成本'),yen(-d.cogs),'neg')}${ln(L('廃棄','Waste','损耗'),yen(-d.waste),'neg')}${d.wages?ln(L('人件費','Wages','人工'),yen(-d.wages),'neg'):''}${ln(L('固定費','Fixed costs','固定费'),yen(-d.fixed),'neg')}${d.ad?ln(L('広告費','Advertising','广告费'),yen(-d.ad),'neg'):''}<span class="t">${L('営業利益','Operating profit','营业利润')}</span><b class="t ${d.profit<0?'neg':'pos'}">${yen(d.profit)}</b></div>${goalHtml()}</div>`);
+ if(!reduced&&!d.cnt){d.cnt=1;const t0=performance.now(),f=()=>{const e=$('cnt');if(!e)return;const u=clamp((performance.now()-t0)/900);e.textContent=yen(d.sales*(1-(1-u)**3));if(u<1)requestAnimationFrame(f)};f()}}
+/* オチ: 屋台と帝国を並べて見せる */
+function ending(){const a=S.first||{served:11,sales:9000},r=(n,x,y)=>`<div>${n}<b style="font-size:16px;color:var(--sub)">${x}</b><b>${y}</b></div>`;return `<div class="big" style="background:var(--yolk);margin:0"><h2 style="font-size:26px">${L('ラーメン帝国、完成！','Your ramen empire is complete!','拉面帝国建成！')}</h2><p style="margin:6px 0 10px">${L('最初は自分がラーメンを作った。次は人を育てた。最後は、仕組みが帝国を動かしている。','First you made the ramen. Then you raised a team. Now the system runs an empire.','最初亲手做拉面，然后培养人，最后由体系运转帝国。')}</p><div class="st">${r(L('席数','Seats','座位'),5,100)}${r(L('1日の杯数','Bowls a day','每日碗数'),a.served,G.d.served)}${r(L('1日の売上','Daily sales','每日销售'),yenS(a.sales),yenS(G.d.sales))}</div><p style="margin:10px 0 0">${L(`上が初日の屋台、下が${S.cleared}日目の帝国。営業はこのまま続けられます。`,`Top: your stall on day 1. Bottom: your empire on day ${S.cleared}. You can keep playing.`,`上为首日小摊，下为第${S.cleared}天的帝国。可以继续经营。`)}</p></div>`}
+acts.share=()=>{const t=$('stx');t.hidden=false;t.value=shareText();copy(t.value,$('stm'))};acts.next=()=>{$('modal').hidden=true;prep()};
+function prep(){G.ph='prep';G.cust=[];G.bod=[];G.par=[];G.focus=null;G.pause=0;G.sink=0;P.hand=null;build();G.staff=mkStaff();tab='home';vis('title',0);vis('hud',0);vis('sheet',1);$('body').scrollTop=0;sheet();save()}
+
+/* ===== 15. タイトル ===== */
+let sure=0;function title(){G.ph='title';setRe=null;const sv=loadSave();if(!S){S=fresh()}const lv=S.level;S.level=1;const eq=S.eq;S.eq={};build();S.eq=eq;S.level=lv;vis('title',1);txt('catch',L('たった一人の屋台から、世界最強のラーメン帝国へ。','From a one-person stall to the mightiest ramen empire.','从一人小摊，到世界最强拉面帝国。'));
+ htm($('tbtn'),(sv?`<button class="go" data-a="cont">${L('つづきから','Continue','继续')}（Day ${sv.day} / Lv.${sv.level}）</button>`:'')+`<button class="${sv&&!sure?'':'go'}" data-a="new">${sv?(sure?L('本当に最初から？ 記録は消えます','Really restart? Progress is erased','确定重来？进度会清除'):L('はじめから','New game','新游戏')):L('屋台をひらく','Open your stall','开张小摊')}</button><div id="lang">${['日本語','English','中文'].map((n,i)=>`<button data-a="lang:${i}" aria-pressed="${LG===i}">${n}</button>`).join('')}</div>`)}
+acts.cont=()=>{S=loadSave()||fresh();prep()};/* 初回は準備画面を飛ばし、材料を持った状態でいきなり開店 */
+acts.new=()=>{if(loadSave()&&!sure){sure=1;title();return}sure=0;S=fresh();prep();buyWanted();acts.open()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.ph==='open'&&!G.pause)pauseMenu()});
+
+/* ===== 16. メインループ ===== */
+function applyQ(){view.scale=cfg.q?1:.62;view.shadow=!!cfg.q}applyQ();let last=0,slowF=0,frames=0,fT=0;
+function update(dt){if(G.ph==='open'&&!G.pause){let s=dt*G.spd;if(G.slow>0){G.slow-=dt;s=dt*.3}else if(S.day===1&&!S.tot.served&&G.ctx?.hold)s=dt*.5;if(G.focus){G.focus.t-=dt;if(G.focus.t<=0)G.focus=null}if(G.hero>0)G.hero-=dt;const n=ceil(s/.034);for(let i=0;i<n&&G.ph==='open';i++){const h=s/n;playerTick(h);tick(h);bodies(h);parts(h)}if(G.ph==='open')hud(dt)}
+ else if(G.ph==='prep'){let s=dt;if(G.slow>0){G.slow-=dt;s*=.45}if(G.focus){G.focus.t-=dt;if(G.focus.t<=0)G.focus=null}bodies(s);parts(s);if(G.rp>0&&(G.rp-=dt)<=0){vis('hud',0);hudParts(1);vis('sheet',1);G.bod=[]}}
+ if(Au.c)Au.bg.gain.value=G.ph==='open'&&!G.pause?clamp(G.pots.filter(p=>p.o).length*.05,0,.22):0}
+function draw(now){sky();camera(min(.05,G.rdt||.016));frame(now/1000,.016);if(G.edit?.sel){const i=G.items.find(i=>i.id===G.edit.sel);if(i)B(i.cx,2.2,i.cz,1.1,1,1,1,1,ICO.arrow)}render(now/1000%1000)}
+function loop(now){requestAnimationFrame(loop);const dt=min(.1,(now-last)/1000||.016);last=now;G.rdt=dt;if(document.hidden||G.hold)return;update(dt);draw(now);
+ // 30FPSを下回り続けたら自動で軽くする
+ frames++;fT+=dt;if(fT>2){const f=frames/fT;frames=fT=0;if(f<34&&++slowF>=2){slowF=0;if(view.scale>.6)view.scale=max(.55,view.scale*.8);else view.shadow=false}else if(f>=34)slowF=0}}
+labels();title();window.RK={get S(){return S},set S(v){S=v},G,P,cam,view,update,draw,tick,playerTick,context,nextTask,panelOf,pickSoup,pickTop,drainStart,drainEnd,forecast,invVal,potT,MENU,EQ,LV,acts,build,validLayout,event,mash,solid,runStop,prep,shout,advice};requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

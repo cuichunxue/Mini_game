@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "169";
+window.GAMES_VERSION = "170";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -888,6 +888,16 @@ window.GAMES = [
     emoji: "☂️",
     color: "#10141b",
     accent: "#ffd21a"
+  },
+  {
+    id: "ramen-king-3d",
+    title: "RAMEN KING 3D 拉麺王",
+    description: "5席の屋台から100席のラーメン帝国へ！ 麺をゆで、湯切りし、スープと具をのせて配膳。人を雇い、設備やロボットをそろえて店を大きくする3Dラーメン店経営ゲーム",
+    path: "games/ramen-king-3d/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🍜",
+    color: "#8d0c14",
+    accent: "#ffc31f"
   },
   {
     id: "sky-pedal",
