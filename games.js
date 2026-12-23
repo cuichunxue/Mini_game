@@ -13,7 +13,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "176";
+window.GAMES_VERSION = "177";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -989,5 +989,15 @@ window.GAMES = [
     emoji: "🏭",
     color: "#14474f",
     accent: "#f5c93c"
+  },
+  {
+    id: "pacific-storm-king",
+    title: "PACIFIC STORM KING 3D",
+    description: "30mの波。300mの貨物船。生き残れるか？舵で船首を波へ向け、傾いたらバラスト、沈みそうなら積荷を投棄。暴風雨と雷の太平洋を、日本からアメリカまで横断せよ。",
+    path: "games/pacific-storm-king/index.html",
+    noAudioHelper: true,
+    emoji: "🚢",
+    color: "#06201f",
+    accent: "#ff5a2b"
   }
 ];
