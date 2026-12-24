@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "214";
+window.GAMES_VERSION = "215";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1174,5 +1174,14 @@ window.GAMES = [
     emoji: "🐲",
     color: "#0f7fb0",
     accent: "#ffd02e"
+  },
+  {
+    id: "kanji-magic-king",
+    title: "KANJI MAGIC KING 3D 漢字魔法",
+    description: "小学3年生の漢字200字が、ぜんぶ魔法になる3D大冒険！「氷」と書けば川がこおり、「橋」と書けば橋がかかる。書き順は200字すべて一画ずつチェック。100ステージの冒険、合体研究所、モンスターバトル、ランニング、漢字探偵、ペット育成、世界建設の7モード。わすれたころに出る復習と、おうちの人が見られる習得状況つき。",
+    path: "games/kanji-magic-king/index.html",
+    emoji: "🪄",
+    color: "#1c4a8a",
+    accent: "#f3b52f"
   }
 ];
