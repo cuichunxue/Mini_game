@@ -95,7 +95,7 @@ window.CATALOG = {
 "kanpai-king":["food","l","酔うほどふらつく乾杯","ビール 乾杯 居酒屋 飲み会 酒"],
 "snowball-pitch-king":["sport","s","雪玉を10km先へ","雪 雪玉 雪合戦 投手 野球 雪だるま 冬"],
 "propose-king":["skill","lq","80cm手前で止まれ","プロポーズ 結婚 指輪 恋愛"],
-"sneeze-king":["chaos","sl","くしゃみで街を吹き飛ばせ","くしゃみ 花粉 王様 破壊"],
+"sneeze-king":["chaos","sle","くしゃみでビルがドミノ倒し","くしゃみ 花粉 王様 破壊 ドミノ ビル 新聞"],
 "shuriken-king":["battle","s","千刃嵐で影忍を討て","手裏剣 忍者 にんじゃ 城"],
 "crocodile-king":["skill","q","ワニの口から宝石を","ワニ 鰐 宝石 度胸 沼"],
 "neon-jump-king":["sport","qe","光る縄のリズム縄跳び","縄跳び なわとび リズム ネオン"],
@@ -126,7 +126,7 @@ window.CATALOG = {
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "scooter-luge-king": 3.2};

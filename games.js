@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "195";
+window.GAMES_VERSION = "196";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -797,7 +797,7 @@ window.GAMES = [
   {
     id: "sneeze-king",
     title: "SNEEZE KING くしゃみ王",
-    description: "くしゃみを我慢して溜めて、反動で王様が街へ突っ込む！ 看板も車もビルもなぎ倒して被害総額を競う3D物理破壊ゲーム。商店街から高層ビル街、郊外の山まで飛んでいけ",
+    description: "くしゃみの反動で王様が街へ突っ込む！長押しでためて発射、あとはタップで次の建物へ。高層ビルをたおせば隣のビルを巻き込んでドミノ倒し。最後は連打の特大くしゃみで街を更地に。結果は写真入りの号外新聞でお届け。",
     path: "games/sneeze-king/index.html",
     noAudioHelper: true, // canvas pointer input: game unlocks its own audio
     emoji: "🤧",
