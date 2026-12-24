@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "193";
+window.GAMES_VERSION = "194";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -683,6 +683,16 @@ window.GAMES = [
     emoji: "🌊",
     color: "#06222f",
     accent: "#3fd8ff"
+  },
+  {
+    id: "air-slash-king",
+    title: "空斬王 AIR SLASH KING",
+    description: "空気を斬れ、その反動で飛べ！光の輪が重なる瞬間にスワイプ。育った斬撃に乗って、海から宇宙まで80kmを駆けぬける。黒い壁は横によけ、道をふさぐ大物は引きつけて一刀両断。6段階の進化と15種類の結末。",
+    path: "games/air-slash-king/index.html",
+    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
+    emoji: "🗡️",
+    color: "#0f3352",
+    accent: "#e2402a"
   },
   {
     id: "spring-run-king",

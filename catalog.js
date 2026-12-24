@@ -84,6 +84,7 @@ window.CATALOG = {
 "mochi-dash-king":["food","le","のびる餅と120秒疾走","餅 もち 日本橋 走る 正月"],
 "thumb-wrestling-king":["battle","ls","親指たちの大一番","指相撲 親指 ゆびずもう 相撲 すもう 土俵 横綱 対戦 きせかえ"],
 "tsunami-shot-king":["battle","s","魔球で津波を撃退","津波 波 サッカー シュート 魔球 必殺"],
+"air-slash-king":["action","ve","斬撃に乗って80km","空斬王 くうざんおう 刀 剣 侍 飛ぶ 空 宇宙 スワイプ 斬る"],
 "spring-run-king":["race","ve","バネ足で とびこえろ","バネ ばね 走る ジャンプ 障害物 コース レース ライバル"],
 "sky-ring-king":["sky","e","上空1,000mの吊り輪","吊り輪 つり輪 空 飛ぶ"],
 "water-ski-king":["race","vs","滝を飛び出す水上スキー","水上スキー 海 滝 ボート"],
@@ -125,7 +126,7 @@ window.CATALOG = {
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "scooter-luge-king": 3.2};
