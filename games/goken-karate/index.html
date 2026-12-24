@@ -318,6 +318,22 @@ Object.assign(POSE,{
   win:{bodyY:-.06,'spine.x':-.12,'neck.x':-.12,'rSh.x':-3.0,'rSh.z':.12,'rEl.x':-.12,'lSh.x':.5,'lEl.x':-2.1,'lHp.z':.14,'rHp.z':-.14}
 });
 const R0=[0,0,0,0];
+/* 蹴りの四連：右の前蹴り → 左の回し蹴り → 右の後ろ蹴り → 旋風脚。三発目までは相手を離さず、最後にまとめて飛ばす */
+const mirror=p=>{const o={};for(const k in p){const c=k[0],q=/^[lr][A-Z]/.test(k)?(c==='l'?'r':'l')+k.slice(1):k;o[q]=/\.[yz]$/.test(k)?-p[k]:p[k];}return o;};
+Object.assign(POSE,{
+  maChamber:{...GUARD_L,...FIST_R,bodyY:-.08,'body.y':.1,'spine.x':.1,'neck.y':-.05,'rHp.x':-1.75,'rKn.x':2.2,'rHp.z':-.04,'lHp.x':-.12,'lKn.x':.35,'lHp.z':.06},
+  maHit:{...GUARD_L,...FIST_R,bodyY:-.04,'body.x':-.2,'body.y':.3,'spine.x':.06,'neck.y':-.2,'neck.x':.15,'rHp.x':-1.5,'rKn.x':.04,'rHp.z':-.03,'lHp.x':.3,'lKn.x':.14,'lHp.z':.06},
+  mlChamber:mirror(POSE.mwChamber),mlHit:mirror(POSE.mwHit)});
+MOVES.mae={jp:'前蹴り',ro:'',d:.38,cancel:.62,kick:true,tj:'rFt',pw:.45,trail:[.24,.56],
+  keys:[[0,'kamae'],[.24,'maChamber','io'],[.42,'maHit','out'],[.58,'maHit','lin'],[.76,'maChamber','io'],[1,'kamae','io']],
+  root:[[0,0,0,0],[.24,.35,0,0],[.44,.8,0,0,'out'],[1,.9,0,0]],hits:[{u:.42,range:2.6,cone:1.9,dmg:1,kb:4,up:1}]};
+MOVES.mawashi={jp:'上段回し蹴り',ro:'',d:.42,cancel:.66,kick:true,tj:'lFt',pw:.55,trail:[.26,.6],
+  keys:[[0,'kamae'],[.24,'mlChamber','io'],[.42,'mlHit','out'],[.6,'mlHit','lin'],[.78,'mlChamber','io'],[1,'kamae','io']],
+  root:[[0,0,0,0],[.24,.45,-.8,0],[.42,.95,-1.35,0,'out'],[.78,1.0,-1.0,0],[1,1.05,0,0]],hits:[{u:.42,range:2.7,cone:2.4,dmg:1,kb:4.5,up:1.2}]};
+MOVES.ushiro={jp:'後ろ蹴り',ro:'',d:.48,cancel:.82,kick:true,tj:'rFt',pw:.7,trail:[.3,.6],
+  keys:[[0,'kamae'],[.26,'usChamber','io'],[.42,'usHit','out'],[.56,'usHit','lin'],[.7,'usChamber','io'],[.9,'kamae','io'],[1,'kamae']],
+  root:[[0,0,0,0],[.26,.4,-2.6,0],[.42,1.15,-3.14,0,'out'],[.56,1.2,-3.3,0],[.82,1.25,-TAU2,0,'io'],[1,1.25,-TAU2,0]],hits:[{u:.42,range:2.8,cone:1.9,dmg:2,kb:5,up:1.4}]};
+Object.assign(MOVES.senpu,{d:.7,pw:.8,hits:[{u:.42,range:3.1,cone:7,dmg:1,kb:2.5,up:1.5},{u:.66,range:3.3,cone:7,dmg:2,kb:12,up:4.6,pw:.95}]});
 MOVES.karatake.hits[0].dmg=5;MOVES.karatake.hits[1].dmg=2;
 Object.assign(EMOVES,{
   eKen:{jp:'連突き',d:1.25,hits:[.42,.64],reach:[2.3,2.5],dmg:[7,8],cone:1.4,keys:[[0,'kamae'],[.33,'gyLoad','io'],[.43,'kzHit','out'],[.53,'gyLoad','io'],[.65,'gyHit','out'],[.78,'gyHit','lin'],[1,'kamae','io']],root:[R0,[.33,-.1,0,0],[.44,.8,0,0,'out'],[.55,.8,0,0],[.66,1.6,0,0,'out'],[1,1.6,0,0]]},
@@ -1162,7 +1178,7 @@ const trailMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:
   fragmentShader:'uniform vec3 col;varying float va;void main(){vec3 c=mix(col,vec3(1.0,0.95,0.8),smoothstep(0.6,1.0,va));gl_FragColor=vec4(c*va,va);}'});
 const trail=new THREE.Mesh(trailGeo,trailMat);trail.frustumCulled=false;trail.renderOrder=6;scene.add(trail);
 const trailPts=[],TLIFE=.2;
-const TIPS={lF:['lWr',new V(0,-.07,.01)],rF:['rWr',new V(0,-.07,.01)],lE:['lEl',new V(0,0,0)],rFt:['rKn',new V(0,-.47,.12)]};
+const TIPS={lF:['lWr',new V(0,-.07,.01)],rF:['rWr',new V(0,-.07,.01)],lE:['lEl',new V(0,0,0)],rFt:['rKn',new V(0,-.47,.12)],lFt:['lKn',new V(0,-.47,.12)]};
 const COL_PUNCH=new THREE.Color(0xff6a1f),COL_KICK=new THREE.Color(0xffa830),COL_FIN=new THREE.Color(0xff2a14);
 const _tp=new V(),_vd=new V(),_sd=new V();let lastTip=null;
 function updateTrail(dt){
@@ -1285,7 +1301,7 @@ function startDodge(dir){
   pl.lean=pl.dodgeDir.dot(new V(-Math.cos(pl.yaw),0,Math.sin(pl.yaw)));SFX.dodge();
   mark('dodge');
 }
-const JCHAIN=['kesa','gyaku','empi','karatake'],KCHAIN=['mawashi','ushiro','senpu'];
+const JCHAIN=['kesa','gyaku','empi','karatake'],KCHAIN=['mae','mawashi','ushiro','senpu'];
 function act(a,mv){
   const pl=player,chain=pl.state==='atk'||pl.chainT>0;
   if(a==='U')return ougi();
@@ -1293,8 +1309,8 @@ function act(a,mv){
   if(a==='S'){if(pl.slideCd<=0){pl.jStep=-1;pl.kStep=-1;startMove('slide');return true;}return false;}
   if(a==='J'&&pl.counterT>0){pl.counterT=0;pl.jStep=-1;startMove('nukido');return true;}
   if(a==='J'&&!chain&&pl.slideCd<=0&&mv&&mv.length()>.6){const t=nearest(8.5);if(t){const v=flatTo(pl.root.position,t.root.position),d=v.length();if(d>3.3&&v.dot(mv)/d/mv.length()>.6){pl.jStep=-1;startMove('slide');return true;}}}
-  if(a==='J'){pl.jStep=chain?(pl.jStep+1)%JCHAIN.length:0;startMove(JCHAIN[pl.jStep]);return true;}
-  if(a==='K'){pl.kStep=chain?(pl.kStep+1)%KCHAIN.length:0;startMove(KCHAIN[pl.kStep]);return true;}
+  if(a==='J'){pl.kStep=-1;pl.jStep=chain?(pl.jStep+1)%JCHAIN.length:0;startMove(JCHAIN[pl.jStep]);return true;}
+  if(a==='K'){pl.jStep=-1;pl.kStep=chain?(pl.kStep+1)%KCHAIN.length:0;startMove(KCHAIN[pl.kStep]);return true;}
   return false;
 }
 
@@ -1505,7 +1521,7 @@ function updatePlayer(dt){
       if(!m.slide&&!m.pass&&step>0){const t=nearest(1.05);if(t){const v=flatTo(pos,t.root.position).normalize();if(v.dot(f)>.5)step*=.15;}}
       pos.addScaledVector(f,step);
       pl.vis=pl.yaw+S.yaw;pl.lift=S.lift;
-      if(pl.t<dt*1.5&&pl.jStep>=0)pl.kStep=-1;m.hits.forEach((h,i)=>{
+      m.hits.forEach((h,i)=>{
         if(!pl.sw[i]&&u>=h.u-.1){pl.sw[i]=1;SFX.swing(m.kick?'kick':m.fin?'heavy':'punch');
           if(i===0&&(m.fin||(m.pw>=.6&&Math.random()<.45)))SFX.kiai(m.fin?1:m.pw);}
         if(!pl.done[i]&&u>=h.u){pl.done[i]=1;doHit(h,h.pw||m.pw);
@@ -1521,7 +1537,7 @@ function updatePlayer(dt){
       target=S.pose;rate=40;gripT=S.grip;
       if(u>=m.cancel&&pl.queue){const q=pl.queue;pl.queue=null;act(q,inp.mv);}
       if(pl.state==='atk'&&MOVES[pl.move]===m&&pl.t>=m.d){
-        pl.state='move';pl.chainT=.5;
+        pl.state='move';pl.chainT=.65;
         if(m.fin)pl.jStep=-1;
         techTimer=Math.min(techTimer,.3);mark(null);
         if(inp.guard){pl.state='guard';pl.guardStart=gt;}
@@ -1763,7 +1779,7 @@ function coachStep(dtR){
     if(teach&&teach.t>(teach.k==='read'?2:14)){coach('');teach=null;}return;}
   if(!sv.tut.atk){teach={k:'atk',t:0};coach(`近づいて ${K2('突','J')} を連打。4発目は必殺`);}
   else if(enemies.some(e=>alive(e)&&drill(e))){coach(`武器が白く光ったら ${K2('受','L')} ！`);}
-  else if(!sv.tut.kick&&sv.tut.guard&&kills>=1&&nearest(4)){teach={k:'kick',t:0};coach(`${K2('蹴','K')} は遠くまで届き、まとめて飛ばす`);}
+  else if(!sv.tut.kick&&sv.tut.guard&&kills>=1&&nearest(4)){teach={k:'kick',t:0};coach(`${K2('蹴','K')} も連打で4段。最後の旋風脚でまとめて飛ばす`);}
   else if(!sv.tut.ougi&&player.ki>=100){teach={k:'ougi',t:0};coach(`気が満ちた。${K2('奥義','I')} を放て！`);}
   else if(!sv.tut.slide&&stg>0&&kills>=2&&nearest(8)&&!nearest(4.2)){teach={k:'slide',t:0};coach(`走りながら ${K2('突','J')} で、足もとへ滑り込む`);}
   return;}
@@ -1881,7 +1897,7 @@ function drawTitle(){const S=ST[sel],c=(n,i)=>'#'+BELTS[Math.min(10,i+1)][1].toS
 $('bGo').onclick=()=>{if(phase==='title')begin(sel);};$('bEnd').onclick=()=>{if(phase==='title')begin(0,true);};
 $('oDif').onclick=()=>{sv.dif=(sv.dif+1)%3;DF=DIFS[sv.dif];save();drawTitle();};
 $('oSnd').onclick=()=>{sv.snd=sv.snd?0:1;SFX.want(!!sv.snd);save();drawTitle();};
-$('hwL').innerHTML=[['突','J','連打で4段。最後は瓦割り。走りながらだと滑り込み'],['蹴','K','広く届く3段。まとめて飛ばす'],['受','L','白く光った瞬間なら「払い」。矢は打ち返す'],['避','Space','赤い「危」はこれ。直前なら「見切り」'],['反撃','J','払い・見切りの直後に突くと一撃必殺'],['奥義','I','青いゲージが満ちたら放てる'],['壁','','飛ばした敵が端に当たると追加の傷']].map(r=>`<b>${COARSE||!r[1]?r[0]:r[1]}</b><span>${r[2]}</span>`).join('');
+$('hwL').innerHTML=[['突','J','連打で4段。最後は瓦割り。走りながらだと滑り込み'],['蹴','K','連打で4段。最後は旋風脚でまとめて飛ばす'],['受','L','白く光った瞬間なら「払い」。矢は打ち返す'],['避','Space','赤い「危」はこれ。直前なら「見切り」'],['反撃','J','払い・見切りの直後に突くと一撃必殺'],['奥義','I','青いゲージが満ちたら放てる'],['壁','','飛ばした敵が端に当たると追加の傷']].map(r=>`<b>${COARSE||!r[1]?r[0]:r[1]}</b><span>${r[2]}</span>`).join('');
 let howBack=null;const how=b=>{howBack=b;show('how');};$('oHow').onclick=()=>how('title');$('pHow').onclick=()=>how('pause');$('hOk').onclick=()=>show(howBack);
 $('pz').onclick=()=>pause(true);$('pGo').onclick=()=>pause(false);$('pRe').onclick=()=>{paused=false;SFX.hush(false);begin(stg,mode==='end');};$('pTi').onclick=()=>{paused=false;SFX.hush(false);toTitle();};
 $('pAuto').onclick=()=>{auto=!auto;pause(false);};
