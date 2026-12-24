@@ -19,14 +19,14 @@ const rowZ = (xs, z, h, s = 0) => xs.map((x, i) => car(x, z, h, TYPES[(i * 3 + s
 const Q = PI / 2;
 const LEVELS = [
   { name: '高級車の間', brief: '2台の間へ90°ドリフト。', theme: 'sunset', v: 13, mu: 1, start: [-44, -2.2, 0],
-    goal: { x: 0, z: 8.2, h: Q, L: 5.3, W: 3.0, entry: 'long', dir: 1 },
-    cars: [car(-2.72, 8.2, Q, 'gtr', 'yellow'), car(2.72, 8.2, Q, 'supra', 'silver', 1), ...rowZ([-11, -8, 8, 11, 14], 8.2, Q, 1), ...rowZ([-14, -11, -5, 0, 5, 8], -9.6, Q, 2)],
+    goal: { x: 0, z: 8.2, h: Q, L: 5.3, W: 3.4, entry: 'long', dir: 1 },
+    cars: [car(-3.05, 8.2, Q, 'gtr', 'yellow'), car(3.05, 8.2, Q, 'supra', 'silver', 1), ...rowZ([-11, -8, 8, 11, 14], 8.2, Q, 1), ...rowZ([-14, -11, -5, 0, 5, 8], -9.6, Q, 2)],
     walls: [wall(0, 12.6, 40, .4, .9, 'hedge'), wall(0, -14, 40, .4, .9, 'hedge'), wall(26, 0, .4, 14, .9, 'hedge')], floor: [[-90, 60, -40, 40, 0]] },
   { name: '極限の縦列駐車', brief: '余裕は前後合わせてわずか20cm。横滑りで入れ。', theme: 'city', v: 12, mu: 1, start: [-46, -1.6, 0],
     goal: { x: 0, z: 3.4, h: 0, L: 4.92, W: 2.6, entry: 'lat', dir: 1 },
     cars: [car(-4.82, 3.4, 0, 'm4', 'white'), car(4.82, 3.4, 0, 'p911', 'red'), car(-10.6, 3.4, 0, 'gtr', 'black'), car(10.6, 3.4, 0, 'supra', 'teal'), car(-16, 3.4, 0, 'm4', 'orange'), car(16, 3.4, 0, 'p911', 'silver')],
     walls: [wall(0, 5.5, 80, .5, .18, 'curb'), wall(0, -6.6, 80, .5, .18, 'curb')], floor: [[-110, 90, -40, 40, 0]] },
-  { name: '地下駐車場', brief: '柱をかわし、180°回転してバックで収めろ。', theme: 'garage', v: 13, mu: .95, start: [-78, 0, 0],
+  { name: '地下駐車場', brief: '180°回転して、バックで収めろ。', theme: 'garage', v: 13, mu: .95, start: [-78, 0, 0],
     goal: { x: 0, z: 0, h: PI, L: 5.3, W: 3.1, entry: 'long', dir: -1, oneway: true },
     cars: [car(0, -2.85, PI, 'gtr', 'purple'), car(0, 2.85, PI, 'supra', 'yellow'), car(0, -5.8, 0, 'm4', 'white'), car(0, 5.8, 0, 'p911', 'blue'), ...rowZ([-52, -46, -34, -28], 9.4, Q, 0), ...rowZ([-58, -43, -37, -25], -9.4, Q, 1)],
     walls: [wall(-60, 2.1, .45, .45, 3.2, 'pillar'), wall(-46, -2.1, .45, .45, 3.2, 'pillar'), wall(-32, 2.1, .45, .45, 3.2, 'pillar'), wall(-15, 5.9, .45, .45, 3.2, 'pillar'), wall(-15, -5.9, .45, .45, 3.2, 'pillar'),
@@ -48,9 +48,9 @@ const LEVELS = [
     cars: [car(-2.68, 13.3, Q, 'p911', 'blue'), car(2.68, 13.3, Q, 'gtr', 'red'), car(-8.2, 13.3, Q, 'supra', 'white', 1), car(8.2, 13.3, Q, 'm4', 'purple')],
     walls: [wall(20, -8, 4, 5, 4, 'block'), wall(-10, -10.5, 3, 2, 2.4, 'block')], floor: [[-52, 30, -16, 16.35, 0]], drop: 90 },
   { name: '閉まるエレベーター', brief: 'ドアが閉まる前に滑り込め。', theme: 'elevator', v: 13, mu: 1, start: [-42, -2.4, 0],
-    goal: { x: 0, z: 9, h: Q, L: 5.4, W: 2.9, entry: 'long', dir: 1, gate: 6.6 }, doors: { x: 0, z: 5.7, half: 1.75, t0: 3.2, t1: 8.2 },
+    goal: { x: 0, z: 9, h: Q, L: 5.4, W: 3.3, entry: 'long', dir: 1, gate: 6.6 }, doors: { x: 0, z: 5.7, half: 1.95, t0: 3.2, t1: 8.2 },
     cars: [car(-9, -8.2, 0, 'p911', 'silver'), car(9, -8.2, 0, 'gtr', 'black')],
-    walls: [wall(-25.9, 5.7, 24.15, .3, 4, 'marble'), wall(15.9, 5.7, 14.15, .3, 4, 'marble'), wall(-1.95, 9.2, .2, 3.4, 4, 'steel'), wall(1.95, 9.2, .2, 3.4, 4, 'steel'), wall(0, 13.3, 2.1, 1, 4, 'steel'), wall(0, -11.4, 50, 1.4, 4, 'marble'), wall(25, -2, 1.4, 8.5, 4, 'marble')], floor: [[-80, 27, -13, 15, 0]] },
+    walls: [wall(-26.1, 5.7, 24.15, .3, 4, 'marble'), wall(16.1, 5.7, 14.15, .3, 4, 'marble'), wall(-2.15, 9.2, .2, 3.4, 4, 'steel'), wall(2.15, 9.2, .2, 3.4, 4, 'steel'), wall(0, 13.3, 2.3, 1, 4, 'steel'), wall(0, -11.4, 50, 1.4, 4, 'marble'), wall(25, -2, 1.4, 8.5, 4, 'marble')], floor: [[-80, 27, -13, 15, 0]] },
   { name: '空中ドリフト駐車', brief: '跳べ。空中で180°回って、着地で決めろ。', theme: 'jump', v: 22, mu: 1, start: [-62, 0, 0],
     goal: { x: 51, z: 0, h: PI, L: 5.4, W: 3.2, entry: 'long', dir: -1, oneway: true },
     cars: [car(51, -2.85, 0, 'supra', 'orange'), car(51, 2.85, 0, 'm4', 'white'), car(51, -5.9, PI, 'p911', 'blue'), car(51, 5.9, PI, 'gtr', 'black')],
@@ -70,6 +70,14 @@ const DEMO = [
   { x: -11.3, z: -3.2, R: Q, tol: .3 }, { x: -5, z: 0, R: PI, tol: .25 }, { x: -35, z: 0, R: 2 * PI, tol: .35 }
 ];
 
+/* 反応の遅れ（0.2〜0.35秒）込みで探索した値。PRESS=押す位置、CUE=[合図を出す角度, 離してよい範囲の下限, 上限] */
+const PRESS = [-10.7, -5.1, -20.5, -13.3, -14.2, -7.5, -11.8, -12.1, -13, -30];
+const CUE = [[45, 60, 115], [3, 12, 44], [100, 130, 165], [15, 45, 75], [3, 24, 48], [81, 90, 112], [27, 60, 92], [3, 25, 50], [110, 140, 170], [290, 332, 362]];
+/* 合図から離すまでの理想の秒数（スローモーション中は短くなる） */
+const REL = [.27, .1, .27, .27, .27, .27, .27, .27, .15, .23];
+/* 仕上げのブレーキ: 枠の手前 ZONE m から GLIDE m/s で滑り込み、残り STOP m で踏めばぴったり */
+const ZONE = 2.9, STOP = .8, GLIDE = 3.6;
+
 class Sim {
   constructor(idx, assist = true) {
     const L = this.L = LEVELS[idx]; this.idx = idx; this.assist = assist;
@@ -78,6 +86,7 @@ class Sim {
     this.p = { x: s[0], z: s[1], y: 0, h: s[2], vx: L.v * .75, vz: 0, vy: 0, w: 0, hl: HL, hw: HW, m: 1500, price: 48e6, type: 'supra', paint: 'player', me: true, dyn: true, dents: [], pitch: 0, roll: 0, awake: true };
     this.steer = 0; this.drifted = false; this.slip = 0; this.spin = 0; this.air = false; this.cost = 0; this.wrecked = new Set(); this.crashed = false; this.crashT = 0;
     this.minGap = 99; this.gap = 99; this.still = 0; this.done = null; this.fell = false; this.airTime = 0;
+    this.pressX = this.relT = this.cueT = this.stopE = null; this.sz = this.glide = this.auto = this.bk = false; this.rem = 99;
     this.bodies = [this.p];
     for (const c of L.cars) this.bodies.push(this.mk(c));
     if (L.truck) { this.tk = { ...L.truck }; for (const c of L.truckCars) { const b = this.mk(car(c[0], c[1], c[2], c[3], c[4])); b.y = L.truck.y; b.vx = L.truck.v; b.onTruck = true; this.bodies.push(b); } }
@@ -124,8 +133,9 @@ class Sim {
     this.steer += (st - this.steer) * Math.min(1, dt * 11);
     const plat = this.onTruck(p) ? this.tk.v : 0; let rx = p.vx - plat, rz = p.vz;
     const c = Math.cos(p.h), s = Math.sin(p.h); let vf = rx * c + rz * s, vl = -rx * s + rz * c, sp = Math.hypot(rx, rz);
-    const drift = ctl && inp.drift && sp > .8, brake = this.crashed || (ctl && inp.brake), gas = ctl && inp.gas;
-    if (drift && !this.drifted) { this.drifted = true; this.events.push({ k: 'drift' }); }
+    const drift = ctl && inp.drift && sp > .8, tap = ctl && inp.brake && !this.bk, fin = this.assist && (this.sz || this.glide), brake = this.crashed || (ctl && inp.brake && !fin), gas = ctl && (inp.gas && !fin || this.push(drift, vf, sp)); this.bk = !!inp.brake;
+    if (drift && !this.drifted) { this.drifted = true; this.pressX = p.x - (this.tk ? this.tk.x : 0); this.events.push({ k: 'drift' }); }
+    if (this.drifted && this.cueT == null && Math.abs(this.spin) * 57.3 >= CUE[this.idx][0]) this.cueT = this.t; if (this.drifted && !drift && this.relT == null && ctl) { this.relT = this.t; this.events.push({ k: 'rel' }); }
     const mu = L.mu * (plat ? 1 : 1); this.slip = 0;
     if (!p.air) {
       const slip = Math.abs(Math.atan2(vl, Math.abs(vf) + .01)), sliding = slip > .3 && sp > 3;
@@ -147,7 +157,7 @@ class Sim {
       const e = this.err(); if (p.air) { if (p.y > -1 && Math.abs(e.a) < 1.2 && Math.abs(this.spin) > 1.2) p.w += clamp(-e.a * 26 - p.w * 9, -18, 18) * dt; }
       else if (Math.abs(e.c) < 4) { if (!drift && Math.abs(e.a) < .8 && Math.abs(this.spin) > 1.5) p.w += clamp(-e.a * 14 - p.w * 7, -12, 12) * dt; const q = clamp(-e.c * 5 - (-p.vx * Math.sin(this.g.h) + p.vz * Math.cos(this.g.h)) * 4, -7, 7) * dt; p.vx -= Math.sin(this.g.h) * q; p.vz += Math.cos(this.g.h) * q; }
     }
-    if (this.assist && ctl && this.drifted && !gas && !p.air) this.help(dt, plat);
+    if (this.assist && ctl && this.drifted && !gas && !p.air) this.help(dt, plat, tap, drift);
     p.x += p.vx * dt; p.z += p.vz * dt; p.h += p.w * dt; this.spin += p.w * dt; this.air = this.vert(p, dt) !== undefined && p.air;
     for (const b of this.bodies) {
       if (b.me) continue; const pl = b.onTruck && this.onTruck(b) ? this.tk.v : 0;
@@ -171,7 +181,12 @@ class Sim {
     if (!g.oneway && Math.abs(a) > PI / 2) a = wrap(a + PI);
     return { l: dx * c + dz * s, c: -dx * s + dz * c, a };
   }
-  help(dt, plat) {
+  /* アシスト: 枠まで届かない勢いのときだけ自動で後押しする */
+  push(drift, vf, sp) {
+    if (!this.assist || !this.drifted || drift || this.p.air || sp > 2.4 || this.stopE != null) return false; const g = this.g, e = this.err(), h = this.p.h, d = Math.hypot(e.l, e.c);
+    if (d < 5.5 || d > 16 || Math.abs(e.a) < 1.15 && Math.abs(e.c) < 2.6 && d < 9) return false; return (Math.cos(h) * (g.x - this.p.x) + Math.sin(h) * (g.z - this.p.z)) / d > .5;
+  }
+  help(dt, plat, tap, drift) {
     const g = this.g, p = this.p, e = this.err(); if (this.L.spin && Math.abs(this.spin) * 57.3 < this.L.spin - 45) return;
     if (Math.abs(e.a) > 1.15) return;
     const lat = g.entry === 'lat', c = Math.cos(g.h), s = Math.sin(g.h); let vL = (p.vx - g.v) * c + p.vz * s, vC = -(p.vx - g.v) * s + p.vz * c;
@@ -182,8 +197,15 @@ class Sim {
     const dC = Math.min(.008 + .1 * this.q, mar * .35), dA = Math.min(.003 + .035 * this.q, mar * .12), dL = .01 + .13 * this.q, soft = (v, d) => Math.sign(v) * Math.max(0, Math.abs(v) - d);
     p.w += clamp(-soft(e.a, dA) * 46 - p.w * 11, -20, 20) * k * dt;
     vX += clamp(-soft(eC, dC) * 30 - vX * 10, -15, 15) * k * dt;
+    if (lat && Math.abs(eC) < 1 && Math.abs(vX) < 2.5) vX += clamp(-soft(eC, dC) * 5 - vX, -30 * dt, 30 * dt); /* 縦列は幅の余裕が小さいので位置合わせを速める */
     const aligned = Math.abs(eC) < mar * .75 && Math.abs(e.a) < (lat ? mar / 2.6 : mar / 2.2) + .01, stop = rem > gate && !aligned ? rem - gate : Math.max(0, rem - dL);
-    const lim = Math.sqrt(2 * 9 * k * stop); if (vE > lim) vE -= Math.min(vE - lim, 17 * k * dt); else if (aligned && rem > dL && (!lat || (this.freeT = this.t))) vE += Math.min((lat ? 24 : 5.5) * dt, Math.max(0, Math.min(lat ? 4.4 : 3.6, lim * .8) - vE)); else if (rem < -.1) vE -= 4 * dt;
+    const lim = Math.sqrt(2 * 9 * k * stop); this.rem = rem; this.glide = !drift && aligned && rem < 6;
+    if (!this.sz && !drift && rem < ZONE && rem > STOP + .5 && Math.abs(eC) < mar * 1.6 && Math.abs(e.a) < .2) { this.sz = true; this.events.push({ k: 'zone' }); }
+    if (this.sz && this.stopE == null && rem > .4) {
+      if (tap) { this.stopE = rem - STOP; this.stopA = Math.max(3, vE * vE / (2 * Math.max(.1, rem - .02))); this.events.push({ k: 'stop' }); }
+      vE += clamp(GLIDE - vE, -30 * dt, 24 * dt); if (lat) this.freeT = this.t;
+    } else if (this.stopE != null && rem > .02) { vE = Math.min(vE, Math.max(.12, Math.sqrt(2 * this.stopA * Math.max(0, rem - .02)))); if (lat) this.freeT = this.t; if (vE < .3 && rem > .06) vE = .3; }
+    else if (vE > lim) vE -= Math.min(vE - lim, 17 * k * dt); else if (aligned && rem > dL && (!lat || (this.freeT = this.t))) vE += Math.min((lat ? 24 : 9) * dt, Math.max(0, Math.min(rem > ZONE ? Math.min(6.2, Math.sqrt(GLIDE * GLIDE + 14 * k * (rem - ZONE))) : lat ? 4.4 : 3.6, lim * .8) - vE)); else if (rem < -.1) vE -= 4 * dt;
     if (lat) { vC = vE * g.dir; vL = vX; } else { vL = vE * g.dir; vC = vX; }
     p.vx = vL * c - vC * s + g.v; p.vz = vL * s + vC * c; this.helping = this.t;
   }
@@ -250,8 +272,9 @@ function pilot(sim, d) {
     d.t0 = sim.t;
   }
   const t = sim.t - d.t0, kick = d.kick && t < d.kick[1], e = (kick ? d.kick[0] : d.R) - sim.spin, er = sim.err(), lat = sim.g.entry === 'lat', rem = -(lat ? er.c : er.l) * sim.g.dir;
+  if (sim.sz) { inp.brake = sim.stopE == null && sim.rem <= STOP + .03; return inp; }
   inp.steer = clamp(e * 1.7 - p.w * .3, -1, 1); d.rel ||= !kick && Math.abs(e) < (d.tol || .3); inp.drift = !d.rel;
   if (d.rel) { if (!lat && rem > 5.5 && v < 4) inp.gas = true; inp.brake = v * v > 22 * sim.L.mu * Math.max(.3, rem) || rem < -.3; }
   return inp;
 }
-if (typeof module !== 'undefined') module.exports = { Sim, LEVELS, DEMO, pilot, DT };
+if (typeof module !== 'undefined') module.exports = { Sim, LEVELS, DEMO, pilot, DT, PRESS, CUE, STOP };
