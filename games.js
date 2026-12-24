@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "200";
+window.GAMES_VERSION = "201";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,6 +1050,16 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "christmas-gift-escape",
+    title: "CHRISTMAS GIFT ESCAPE 3D",
+    description: "クリスマスプレゼントにも、逃げる権利がある！ 手足の生えたプレゼントになって、社員だらけのオフィスから大脱走。金のベルを集めて出口を開けよう。台車や掃除機に乗ったり、ゴミ箱に隠れたり、巨大化したり。追っ手は最大300人、サンタまで回収に来る。全5ステージ＋無限逃走モード。",
+    path: "games/christmas-gift-escape/index.html",
+    noAudioHelper: true,
+    emoji: "🎁",
+    color: "#7d0a1c",
+    accent: "#ffc94d"
   },
   {
     id: "ice-ball-master",

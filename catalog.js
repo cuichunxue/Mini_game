@@ -111,6 +111,7 @@ window.CATALOG = {
 "ski-drift-king":["race","vs","標高差1,500mをドリフト","スキー 雪 雪山 ドリフト 冬"],
 "ice-slide-king":["race","lqe","革靴で凍った湖を通勤","氷 湖 通勤 会社 バランス 冬"],
 "wheelchair-drift-king":["race","vs","峠を攻める電動車椅子","車椅子 車いす ドリフト レース 峠"],
+"christmas-gift-escape":["chaos","ls","社員300人から大脱走","クリスマス プレゼント サンタ オフィス 会社 社員 鬼ごっこ 逃走 脱出 かくれんぼ ギフト 忘年会 冬"],
 "ice-ball-master":["skill","sz","氷を削って百万円の一杯","氷 アイス 丸氷 彫刻 削る ナイフ バー ウイスキー グラス お酒 職人 ASMR ダイヤ 龍"],
 "drift-parking-king":["race","sz","無理な隙間へドリフト駐車","車 駐車 パーキング ドリフト 縦列駐車 GT-R ポルシェ BMW スープラ 修理代 リプレイ"],
 "snow-drift-king":["race","vs","名車5台で雪山を攻める","車 GT-R ポルシェ BMW スープラ 雪 ドリフト レース 日産 トヨタ"],
@@ -128,7 +129,7 @@ window.CATALOG = {
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "drift-parking-king": 5.3, "scooter-luge-king": 3.2};
