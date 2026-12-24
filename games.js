@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "224";
+window.GAMES_VERSION = "225";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1155,5 +1155,14 @@ window.GAMES = [
     emoji: "🎯",
     color: "#2f5fa8",
     accent: "#ffcf4a"
+  },
+  {
+    id: "office-patrol-king",
+    title: "OFFICE PATROL KING",
+    description: "超小型ヘリでオフィスを飛び、居眠り社員を見つけて起こせ！寝たふり、まぶたに目を描いた人、机の下にかくれた人。仕事中の人を撃つと減点。目覚まし弾、冷水ミサイル、くすぐりレーザーなど6つの武器で、100人の全社会議まで5ステージ。最後は熟睡中の社長だ。",
+    path: "games/office-patrol-king/index.html",
+    emoji: "🚁",
+    color: "#ffd400",
+    accent: "#d8341f"
   }
 ];

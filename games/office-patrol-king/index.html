@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>OFFICE PATROL KING</title>
+<meta name="claude:search" content="超小型ヘリコプターでオフィスを飛び、居眠り社員を見つけて起こす180秒の3Dゲーム。表情や手の動きを観察し、目覚まし弾、冷水ミサイル、くすぐりレーザーなど6つの武器を使う。仕事中の社員への誤射は減点。一般事務所から100人の全社会議まで5ステージ、最後は社長。黄色と黒の画面。3D observation shooter, sleeping office workers, helicopter arcade game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;800&display=swap">
+<style>
+/* 警備の黄と黒が主役、朱赤が差し色。昼夜テーマ共通の一枚絵 */
+:root{color-scheme:light;--yel:#ffd400;--ink:#14110d;--red:#d8341f;--pap:#fff;--dis:"Dela Gothic One","Hiragino Kaku Gothic StdN","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2722;color:var(--ink);font:500 16px/1.5 "M PLUS 1p","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#hud2d{pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="hud2d"></canvas></div>
+<p id="nogl" hidden style="position:fixed;inset:30% 20px auto;color:#fff;text-align:center">このブラウザでは3D表示（WebGL2）が使えません。</p>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000a}
+#top{position:absolute;left:14px;right:64px;top:10px;display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
+#top b{font:400 24px/1.05 var(--dis);display:block;font-variant-numeric:tabular-nums}#top small{font-size:13px;font-weight:800;line-height:1.3;display:block}
+#top>div:last-child{text-align:right}#time{font:400 46px/1 var(--dis);font-variant-numeric:tabular-nums;min-width:92px;text-align:center}#time.hot{color:var(--yel)}
+#btns button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;font:400 15px/1.15 var(--dis);border:3px solid #fff;color:#fff;background:#14110db0}
+#bF{right:14px;bottom:26px;width:112px;height:112px;background:var(--red)!important;font-size:23px!important}#bF.go2{background:var(--yel)!important;color:var(--ink)!important}#bF:active,#bN:active{transform:scale(.94)}
+#bN{right:136px;bottom:22px;width:88px;height:88px;background:#1f55c4!important;font-size:17px!important}#bW{right:18px;bottom:150px;width:72px;height:72px;font-size:13px!important}#bW small{display:block;font-size:14px;margin-top:3px}#bL{right:104px;bottom:128px;width:68px;height:68px}
+#wpn{position:absolute;left:0;right:0;bottom:232px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:0 6px max(8px,env(safe-area-inset-bottom));max-width:620px;margin:auto}
+#wpn button{pointer-events:auto;touch-action:none;background:#14110dcc;color:#fff;font-weight:800;font-size:13px;line-height:1.25;padding:5px 1px;min-height:58px;text-shadow:none;border-radius:4px;letter-spacing:-.04em}
+#wpn i{display:block;width:20px;height:5px;margin:1px auto 4px}#wpn small{display:block;font:400 14px/1.2 var(--dis)}#wpn .on{background:var(--yel);color:var(--ink)}#wpn .low{opacity:.45}
+#wd{position:absolute;left:12px;right:12px;bottom:300px;text-align:center;font-weight:800;font-size:13px;white-space:nowrap;opacity:0;text-shadow:0 0 5px #000,0 1px 3px #000}#wd.sh{animation:sh 2.4s}@keyframes sh{0%,80%{opacity:1}}
+#msg{position:fixed;left:0;right:0;top:21.5%;pointer-events:none;text-align:center;color:#fff;font:400 clamp(24px,6.6vw,46px)/1.15 var(--dis);padding:0 14px;text-shadow:0 3px 0 #000a,0 0 18px #0008;text-wrap:balance}
+#msg small{display:block;font:800 clamp(16px,4.2vw,21px)/1.5 "M PLUS 1p","Noto Sans CJK JP",sans-serif}#msg.pop{animation:pop .28s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(1.7);opacity:0}}
+#rep{position:fixed;inset:0;pointer-events:none;color:var(--ink)}#rep div{position:absolute;left:0;right:0;background:var(--yel);padding:12px 18px;font:400 clamp(20px,6vw,36px)/1.2 var(--dis)}#rep div:first-child{top:0}#rep div:last-child{bottom:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#rep small{font:800 14px/1.4 "M PLUS 1p","Noto Sans CJK JP",sans-serif}
+#pause,#mute{position:fixed;right:10px;top:10px;width:46px;height:46px;border-radius:50%;background:#14110dc0;color:#fff;font-size:13px;font-weight:800}
+@media(max-height:480px){#msg{top:62px;font-size:20px}#msg small{font-size:14px}#wpn{bottom:12px;max-width:50vw}#wpn button{min-height:46px}#bF{bottom:16px;width:100px;height:100px}#bN{bottom:14px;right:124px}#bW{bottom:124px}#bL{bottom:110px}#wd{bottom:76px}}
+</style>
+<div id="hud" hidden>
+ <div id="top"><div><b id="sc">0</b><small>点　誤射<span id="mis">0</span></small></div><div id="time">180</div><div><b id="rate">0%</b><small>稼働率<br>居眠り<span id="rem">0</span>人</small></div></div>
+ <div id="wd"></div>
+ <div id="btns"><button id="bF">近づく</button><button id="bN" hidden>次の人</button><button id="bL" hidden>離れる</button><button id="bW" aria-label="武器を選ぶ"><span id="bWn"></span><small id="bWa"></small></button></div>
+ <div id="wpn"></div>
+</div>
+<div id="msg" aria-live="polite"></div>
+<div id="rep" hidden><div>本日のベスト変顔</div><div><span id="repN"></span><small>タップで結果へ</small></div></div>
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#title .band{background:var(--yel);padding:14px 18px max(16px,env(safe-area-inset-bottom));pointer-events:auto}
+#title .in{max-width:1100px;margin:auto;display:grid;gap:10px 44px}
+h1{margin:0;font:400 clamp(44px,13.4vw,92px)/.98 var(--dis);letter-spacing:-.03em}h1 span{display:block;font-size:.4em;letter-spacing:0;line-height:1.3;margin-top:4px;color:var(--red)}
+#lvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#lvs button{background:#14110d1c;min-height:50px;font:400 20px/1 var(--dis);padding:6px 0}#lvs small{display:block;font-size:13px;margin-top:4px}#lvs [aria-pressed=true]{background:var(--ink);color:var(--yel)}
+#lvN{font:400 20px/1.2 var(--dis)}#lvS{font-size:14px;font-weight:800}#lvT{font-size:15px;min-height:1.5em}
+.go{background:var(--red);color:#fff;text-align:center;font:400 24px/1 var(--dis);padding:18px 12px;width:100%;box-shadow:0 5px 0 #7d1a0d}.go:active{transform:translateY(4px);box-shadow:0 1px 0 #7d1a0d}
+.opt{display:flex;flex-wrap:wrap;gap:0 16px}.opt button{min-height:44px;font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+@media(min-width:800px){#title .in{grid-template-columns:auto minmax(0,1fr);align-items:center}}
+@media(max-height:480px){h1{font-size:38px}#title .in{grid-template-columns:auto minmax(0,1fr);gap:6px 24px}#title .band{padding-block:8px}.go{padding:13px}.opt{display:none}}
+</style>
+<section id="title"><div class="band"><div class="in"><h1>OFFICE<br>PATROL KING<span>居眠り社員を発見せよ！</span></h1>
+<div style="display:grid;gap:8px"><div id="lvs"></div><div><div id="lvN"></div><div id="lvS"></div><div id="lvT"></div></div><button class="go" id="go">巡回を始める</button><div class="opt"><button id="oS"></button><button id="oV"></button><button id="oI"></button></div></div></div></div></section>
+<button id="mute" style="z-index:5"></button><button id="pause" hidden style="z-index:2">停止</button>
+<div id="paused" hidden style="position:fixed;inset:0;z-index:3;background:#14110dd0;color:#fff;display:grid;place-content:center;gap:16px;text-align:center;font:400 30px/1.5 var(--dis)"><button>再開する</button><button id="quit" style="font-size:18px;min-height:48px;text-decoration:underline">やめてタイトルへ</button><p style="font:500 14px/1.7 sans-serif;margin:0">社員をタップすると、顔の前まで飛ぶ<br>赤いボール：巡回中は移動、観察中は回りこみと高さ<br>PC：WASDとマウス、クリックで近づく／発射<br>Fで次の人、Rで離れる、1〜6で武器</p></div>
+<style>
+#res{position:fixed;inset:0;overflow-y:auto;background:#14110d80;display:grid;place-items:center;padding:16px;z-index:4}
+#res .slip{background:var(--pap);width:min(440px,100%);padding:20px;animation:slip .5s cubic-bezier(.2,.9,.3,1)}@keyframes slip{from{transform:translateY(60vh)}}
+#res h2{margin:0 0 12px;font:400 22px/1.25 var(--dis);text-wrap:balance}#rank{display:flex;align-items:center;gap:16px;background:var(--yel);margin:0 -20px;padding:12px 20px}#rank b{font:400 66px/1 var(--dis);color:var(--red)}#rank strong{font:400 32px/1.1 var(--dis);display:block;font-variant-numeric:tabular-nums}#rank span{font-weight:800;font-size:15px}
+#res dl{margin:14px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}#res dd{margin:0;text-align:right;font-weight:800}
+#res .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}#res .row button{border:2px solid var(--ink);font-weight:800;font-size:14px;min-height:48px}
+@media(max-height:480px) and (min-width:600px){#res{padding:8px}#res .slip{width:min(720px,100%);padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;align-items:center}#res h2{grid-column:1/-1;margin:0}#rank{margin:0;padding:10px 14px}#rank b{font-size:52px}#rank strong{font-size:26px}#res dl{margin:0;font-size:14px}#res .row{margin:0}#res .go{font-size:20px;padding:15px 8px}}
+</style>
+<section id="res" hidden><div class="slip"><h2 id="rT"></h2><div id="rank"><b id="rR"></b><div><span id="rN"></span><strong id="rS"></strong></div></div><dl id="rD"></dl><button class="go" id="next">次のオフィスへ</button><div class="row"><button id="again">もう一度</button><button id="copy">結果をコピー</button><button id="home">タイトルへ</button></div></div></section>
+<script src="engine.js"></script><script src="office.js"></script><script src="people.js"></script><script src="game.js"></script>
+</body></html>
