@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "199";
+window.GAMES_VERSION = "200";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,6 +1050,16 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "ice-ball-master",
+    title: "ICE BALL MASTER 3D",
+    description: "四角い氷を削って、100万円の一杯をつくろう。大包丁で角をスパッと落とし、ナイフで削って布で磨くと、氷がどんどん透き通る。丸氷からハート、ダイヤ、バラ、龍まで全10種。お客の注文に応え、最後の一削りに賭ければ価格2倍、外せば真っ二つ！（ウイスキーを注ぐ場面があります）",
+    path: "games/ice-ball-master/index.html",
+    noAudioHelper: true,
+    emoji: "🧊",
+    color: "#24090a",
+    accent: "#a9e4f3"
   },
   {
     id: "drift-parking-king",

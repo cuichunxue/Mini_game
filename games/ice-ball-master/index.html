@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ICE BALL MASTER 3D</title>
+<meta name="claude:search" content="A playable 3D browser game in Japanese about carving bar ice. The player slices slabs off a clear block of ice with a cleaver, then shaves it into a ball, heart, diamond, rose, globe or dragon with a knife, pick and cloth, follows each customer's order, can gamble on one last cut for double price, pours whisky, and gets a price. Dark mahogany bar scene with refracting ice. Also known as an ice carving simulator, ice ball game or ASMR bartender game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#24090a;--panel:#360f10;--line:#6b2a22;--ink:#fbf1e0;--soft:#dcbfa9;--ice:#a9e4f3;--bad:#ff8a73}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,.yen{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;line-height:1.08;margin:0}
+.yen{font-variant-numeric:tabular-nums}
+canvas{display:block}#gl,#fx{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#fx{pointer-events:none}
+button{font:700 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+button.main{background:var(--ice);color:#12262d;border-color:var(--ice)}
+button:disabled{opacity:.45;cursor:default}
+.scr{position:fixed;inset:0;display:none;pointer-events:none;flex-direction:column;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.scr.on{display:flex}.scr button,.scr .hit{pointer-events:auto}
+.wrap{width:100%;max-width:620px;margin-inline:auto}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}
+#carve::before,#last::before,#serve::before{content:"";position:fixed;inset:0 0 auto;height:190px;background:linear-gradient(#24090ae6,#24090a99 60%,#24090a00);z-index:-1}
+#fatal{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--bg)}
+#fatal[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas>
+<div id="fatal"><h1 style="font-size:34px">ICE BALL MASTER 3D</h1><p id="fatalmsg">氷を冷やしています…</p></div>
+
+<style>
+#title{padding-inline:0}
+#title .wrap{padding-inline:16px}#title h1{font-size:clamp(33px,9.6vw,54px);text-shadow:0 2px 18px #24090a}
+#title p{margin:6px 0 0;text-shadow:0 1px 8px #24090a}
+#levels{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 16px 12px;pointer-events:auto;scrollbar-width:none;touch-action:pan-x}
+#levels::-webkit-scrollbar{display:none}
+#levels button{flex:none;width:138px;padding:0 0 10px;scroll-snap-align:center;text-align:left;overflow:hidden;line-height:1.35;display:flex;flex-direction:column}
+#levels button:disabled{opacity:1;color:#c39d8c}#levels button:disabled canvas{opacity:.55}
+#levels canvas{width:100%;height:112px;background:#1a0606}#levels b,#levels span{display:block;padding:0 10px}#levels b{font-size:15px;margin-top:8px}
+#levels span{font-size:13px;color:var(--soft)}#levels .best{color:var(--ice)}
+#foot{justify-content:space-between;font-size:14px}#foot button{min-height:44px;font-size:14px;padding:6px 14px}
+@media(min-width:1000px){#levels{justify-content:center}#levels button{width:118px}#levels canvas{height:96px}}
+</style>
+<section class="scr" id="title">
+  <div class="wrap"><h1>ICE BALL <br>MASTER 3D</h1><p>ただの氷から、100万円の一杯を。</p></div>
+  <div>
+    <div id="levels" aria-label="レベル選択"></div>
+    <div class="wrap row" id="foot"><span>所持金 <b class="yen" id="cash">¥0</b></span><span class="row"><button id="bshop">道具箱</button><button class="mute">音 オン</button></span></div>
+  </div>
+</section>
+
+<style>
+#carve .top{text-shadow:0 1px 6px #1a0606}
+#price{font-size:clamp(38px,11vw,56px)}#price.dn{color:var(--bad)}
+#delta{font-size:15px;font-weight:700;height:22px}
+.m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px;margin-top:4px}
+.m i,.st i{display:block;height:4px;border-radius:2px;background:#ffffff2b;overflow:hidden;margin-top:2px}.m i::after,.st i::after{content:"";display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--v,0));background:var(--ice)}
+.m b{float:right;font-variant-numeric:tabular-nums}
+.st{font-size:13px;margin-bottom:8px}.st i{height:7px}.st i::after{background:var(--ice)}.st.hot i::after{background:var(--bad)}.st.hot{color:var(--bad)}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}.zone{color:var(--ice);font-weight:700}
+.tools button{padding:7px 2px 6px;font-size:13px;display:grid;justify-items:center;gap:2px}.tools svg{width:30px;height:30px}
+.on2[aria-pressed=true]{background:var(--ink);color:#2a0c0b;border-color:var(--ink)}
+.seg{display:flex;flex:1}.seg button{flex:1;border-radius:0;padding:4px;margin-left:-1px}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
+#say{align-self:center;max-width:420px;text-align:center;background:#24090ae0;padding:7px 14px;border-radius:10px;font-size:15px;transition:opacity .4s;margin-bottom:8px;margin-inline:auto;width:fit-content}
+</style>
+<section class="scr" id="carve">
+  <div class="wrap top">
+    <div class="row"><span class="grow"><span id="lvname" style="display:block"></span><b id="ordtag" style="color:var(--ice);font-size:15px"></b></span><span id="temp" style="font-size:14px"></span><button id="bquit" aria-label="やめて戻る" style="min-height:44px;padding:4px 12px">戻る</button></div>
+    <div class="row" style="align-items:baseline;flex-wrap:wrap"><span class="yen" id="price">¥0</span><span id="delta"></span></div>
+    <div class="m"><div><span id="kind">真球度</span><b id="v0"></b><i id="b0"></i></div><div>透明度<b id="v1"></b><i id="b1"></i></div><div><span id="third">滑らかさ</span><b id="v2"></b><i id="b2"></i></div></div>
+  </div>
+  <div class="wrap">
+    <div id="say"></div>
+    <div class="gauges"><div class="st" id="stress"><span id="stlabel">氷のきしみ</span><i id="bs"></i></div><div class="st" id="flow">冴え<i id="bf"></i></div></div>
+    <div class="tools" id="tools">
+      <button class="on2" data-t="cleave"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8h19v13H7c-3-3-4-8-4-13z"/><path d="M22 11h7" stroke-width="5"/><path d="M8 17h10"/></svg>大包丁</button>
+      <button class="on2" data-t="pick"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 28 17 15"/><path d="M17 15l3-3 6-7 1 1-7 6-3 3z" fill="currentColor" stroke-width="4"/></svg>ピック</button>
+      <button class="on2" data-t="knife"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 27C7 17 13 10 20 5l4 4C19 17 12 23 3 27z"/><path d="M23 6l5-3 1 1-3 5" fill="currentColor" stroke-width="4"/></svg>ナイフ</button>
+      <button class="on2" data-t="cloth"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10c5-5 9 3 14-1s7-2 10 1c-3 5 1 9-1 15-5 3-9-2-14 1-4 1-7 0-9-2 2-5-1-9 0-14z"/><path d="M11 14c2 3 1 6 3 8M19 13c0 3 2 5 2 8"/></svg>磨き布</button>
+      <button class="on2" data-t="turn"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M27 13C24 6 14 3 8 9l-3 4M5 6v7h7M5 19c3 7 13 10 19 4l3-4M27 26v-7h-7"/></svg>回す</button>
+    </div>
+    <div class="row" style="margin-top:8px"><div class="seg" id="power" aria-label="力加減"><button class="on2" data-p="0">弱</button><button class="on2" data-p="1">中</button><button class="on2" data-p="2">強</button></div><button class="on2" id="bguide" aria-pressed="true" style="padding-inline:12px">線</button><button class="main" id="bdone">完成</button></div>
+  </div>
+</section>
+
+<style>
+#order{justify-content:flex-end;padding:0}#oguest{width:min(44vw,240px);margin:0 auto -4px}
+#order h2{font-size:clamp(24px,6.6vw,32px);line-height:1.3;margin:2px 0 8px}#order p{margin:0 0 12px}#otag{color:var(--ice)}
+#last{pointer-events:none}#last h2{font-size:clamp(28px,8vw,40px);text-shadow:0 1px 10px #1a0606}#last p{margin:6px 0;text-shadow:0 1px 8px #1a0606}
+</style>
+<section class="scr" id="order">
+  <div id="oguest"></div>
+  <div class="sheet"><div class="wrap"><b id="otag"></b><h2 id="osay"></h2><p id="ohow"></p><div class="bars" id="obars"></div><button class="main" id="bbegin" style="width:100%">削り始める</button></div></div>
+</section>
+<section class="scr" id="last">
+  <div class="wrap"><h2 id="lh">最後の一削り</h2><p id="lp"></p></div>
+  <div class="wrap btns" id="lask"><button id="bsafe">このまま出す</button><button class="main" id="bdare">2倍に賭ける</button></div>
+</section>
+
+<style>
+#serve h2{font-size:clamp(26px,7vw,36px);text-shadow:0 1px 10px #1a0606}
+#glasses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}#glasses button{font-size:14px;padding:8px 4px}#glasses small{display:block;font-weight:500;font-size:13px}
+#pourbox .main{width:100%;min-height:62px;font-size:19px;touch-action:none}
+</style>
+<section class="scr" id="serve">
+  <div class="wrap"><h2 id="svh">グラスを選ぶ</h2><p id="svp" style="margin:4px 0;text-shadow:0 1px 8px #1a0606"></p></div>
+  <div class="wrap">
+    <div id="glassbox"><div id="glasses"></div><button class="main" id="bdrop" style="width:100%">氷を入れる</button></div>
+    <div id="pourbox"><div class="row"><button class="main" id="bpour">押しているあいだ注ぐ</button></div><button id="bserve" style="width:100%;margin-top:8px">お客様に出す</button></div>
+  </div>
+</section>
+
+<style>
+#judge{justify-content:flex-end;padding:0}
+#guest{width:min(50vw,300px);margin:0 auto -4px max(0px,calc(50vw - 330px));display:block;transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
+.sheet{pointer-events:auto;background:var(--panel);padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-height:82%;overflow:auto}
+#line{font-size:17px;min-height:1.5em;margin:0}#final{font-size:clamp(42px,13vw,64px);margin:4px 0 6px}
+#order .bars,#judge .bars{display:grid;gap:4px;font-size:15px;margin-bottom:12px}#order .bars div,#judge .bars div{display:grid;grid-template-columns:7.5em 1fr 3.6em;gap:8px;align-items:center}
+.bars i{height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}.bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--ice)}.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+</style>
+<section class="scr" id="judge">
+  <div id="guest"></div>
+  <div class="sheet"><div class="wrap"><p id="line"></p><div class="yen" id="final">¥0</div><div class="bars" id="bars"></div><div class="btns" id="jb"><button id="bagain">もう一度</button><button class="main" id="bnext">次の氷へ</button><button id="bcard">作品カード</button><button id="bhome">レベル選択</button></div></div></div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#140405e6;padding:16px;overflow:auto}.modal.on{display:grid}
+.modal>div{width:100%;max-width:440px}.modal h2{font-size:28px;margin-bottom:10px}
+#cardimg{width:100%;max-height:66vh;object-fit:contain;display:block;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.item p{margin:0;flex:1;font-size:15px}.item b{display:block;font-size:16px}
+</style>
+<div class="modal" id="shop"><div><h2>道具箱</h2><div id="items"></div><div class="row" style="margin-top:14px"><button id="bunlock">全レベルを開放</button><span class="grow"></span><button class="main" data-close>閉じる</button></div></div></div>
+<div class="modal" id="card"><div><img id="cardimg" alt="完成した一杯の作品カード"><p id="cardnote" style="margin:8px 0"></p><div class="row"><button id="bsave" hidden>画像を保存</button><button id="bcopy">結果をコピー</button><span class="grow"></span><button class="main" data-close>閉じる</button></div></div></div>
+
+<style>
+/* スマホ横向き: 左に氷、右に操作パネル */
+@media (orientation:landscape) and (max-height:500px){
+ #carve,#last,#serve{left:auto;width:290px;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 12px;background:#24090ae8;pointer-events:auto}
+ #carve::before,#last::before,#serve::before{display:none}
+ #carve .grow{font-size:13px;line-height:1.3}#price{font-size:30px}#delta{font-size:13px}
+ .m{gap:7px;font-size:12px;margin-top:0;letter-spacing:-.04em}.gauges{gap:8px}.st{font-size:12px;margin-bottom:5px;white-space:nowrap}
+ .tools{gap:5px}.tools button{font-size:11.5px;padding:4px 0}.tools svg{width:24px;height:24px}
+ #carve .row{gap:5px}#power button,#bguide,#bdone{font-size:14px;min-height:44px}#bguide,#bdone{padding-inline:9px!important}
+ #say{position:fixed;left:calc((100vw - 290px)/2);bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 320px);margin:0;font-size:13px;pointer-events:none}
+ #last h2,#serve h2{font-size:23px}#last p,#serve p{font-size:14px}#last .btns{grid-template-columns:1fr}
+ #glasses{gap:5px}#glasses button{font-size:12px;padding:6px 1px}
+ #title{padding-block:8px}#title h1{font-size:28px}#title h1 br{display:none}#title p{margin:0;font-size:14px}
+ #levels{padding-block:4px 6px}#levels button{width:116px;padding-bottom:5px;line-height:1.25}#levels canvas{height:78px}#levels b{font-size:13px;margin-top:4px}#levels span{font-size:12px}
+ #order,#judge{flex-direction:row;align-items:flex-end;justify-content:space-between}
+ #oguest,#guest{width:min(200px,30vw);margin:0 0 -4px 8px}
+ #order .sheet,#judge .sheet{width:330px;height:100%;max-height:none;padding:10px max(14px,env(safe-area-inset-right)) 10px 14px;display:grid;align-content:safe center}
+ #order h2{font-size:20px}#order p{margin-bottom:6px;font-size:14px}#order .bars,#judge .bars{font-size:13px;gap:2px;margin-bottom:8px}#line{font-size:14px}#final{font-size:34px;margin:0}#judge .btns button{min-height:44px;font-size:14px;padding:4px}
+ .modal{align-items:safe center;padding:8px}#cardimg{max-height:calc(100vh - 130px)}.modal h2{font-size:22px;margin:0}.item{padding:6px 0}
+}
+</style>
+<script src="js/shapes.js"></script><script src="js/render.js"></script><script src="js/audio.js"></script><script src="js/guests.js"></script><script src="js/orders.js"></script><script src="js/main.js"></script>
+</body></html>
