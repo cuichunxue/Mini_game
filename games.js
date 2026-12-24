@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "202";
+window.GAMES_VERSION = "203";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,6 +1050,16 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "tokyo-highway-king",
+    title: "TOKYO HIGHWAY KING",
+    description: "夜の東京、時速350km。ネオンの高速道路で車の間をすり抜け、ライバルを抜いてゴールへ！ ギリギリで抜くほどボーナス。でも飛ばしすぎると、一般車にまぎれた覆面パトカーが目を覚ます。減速して見逃してもらうか、ニトロで振り切るか。海上大橋、地下、豪雨など全6ステージ。3つの視点とリプレイつき。",
+    path: "games/tokyo-highway-king/index.html",
+    noAudioHelper: true,
+    emoji: "🌃",
+    color: "#07482f",
+    accent: "#ff9a1f"
   },
   {
     id: "christmas-gift-escape",
