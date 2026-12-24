@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "198";
+window.GAMES_VERSION = "199";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,6 +1050,16 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "drift-parking-king",
+    title: "DRIFT PARKING KING",
+    description: "絶対に無理そうな隙間へ、ドリフトで駐車！高級車の間、地下駐車場、走るトラックの荷台、閉まるエレベーター、空中180°まで全10レベル。駐車精度とゲーム内修理代の両方が記録に残ります。失敗しても「2秒前からやり直す」と原因の解説つき。車は4台、リプレイも見られます。",
+    path: "games/drift-parking-king/index.html",
+    noAudioHelper: true,
+    emoji: "🅿️",
+    color: "#101a0d",
+    accent: "#b8ff12"
   },
   {
     id: "kurukuru-anime",
