@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "189";
+window.GAMES_VERSION = "190";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -667,7 +667,7 @@ window.GAMES = [
   {
     id: "thumb-wrestling-king",
     title: "THUMB WRESTLING KING 3D指相撲王",
-    description: "逃げろ！誘え！ぶつかれ！押さえ込め！3Dの親指で指相撲。強くぶつかるほど火花→稲妻→爆発→龍虎の5段階特効。8人の親指を勝ち抜け。",
+    description: "顔つき親指たちの大一番！「！」が出たらかわして、フラついたスキに「おさえる」。3つ数えて勝ちだ。サラリーマンから親指神まで8人の番付、★で増えるきせかえ、どこまで続くか百人抜き。操作れんしゅうつき。",
     path: "games/thumb-wrestling-king/index.html",
     noAudioHelper: true, // canvas pointer input: keep the iPhone Safari audio helper off (game unlocks audio itself)
     emoji: "👍",

@@ -82,7 +82,7 @@ window.CATALOG = {
 "hyaku-legs-king":["race","l","100人の足で大暴走","ムカデ競走 百足 100人 運動会"],
 "jump-rope-king":["sport","qe","限界を超える縄跳び","縄跳び なわとび ジャンプ"],
 "mochi-dash-king":["food","le","のびる餅と120秒疾走","餅 もち 日本橋 走る 正月"],
-"thumb-wrestling-king":["battle","ls","龍虎が出る指相撲","指相撲 親指 ゆびずもう"],
+"thumb-wrestling-king":["battle","ls","親指たちの大一番","指相撲 親指 ゆびずもう 相撲 すもう 土俵 横綱 対戦 きせかえ"],
 "tsunami-shot-king":["battle","s","魔球で津波を撃退","津波 波 サッカー シュート 魔球 必殺"],
 "spring-run-king":["race","ve","バネ足で音速突破","バネ ばね 走る ジャンプ"],
 "sky-ring-king":["sky","e","上空1,000mの吊り輪","吊り輪 つり輪 空 飛ぶ"],
