@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "211";
+window.GAMES_VERSION = "212";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -466,7 +466,7 @@ window.GAMES = [
   {
     id: "happiness-gun-king",
     title: "HAPPINESS GUN KING",
-    description: "落ち込んだ人を撃って笑顔にしろ！60秒で灰色の街を幸せに。頭の上のマークに合わせて、4つの銃を持ち替えよう。撃ちすぎると街は大さわぎ。",
+    description: "落ち込んだ人を撃って笑顔にしろ！昼の大通りから年末イルミネーションまで5ステージ。頭の上のマークに合わせて、4つの銃を持ち替えよう。目標の人数を笑顔にして★を3つ集めろ。",
     path: "games/happiness-gun-king/index.html",
     emoji: "😄",
     color: "#3a96fa",
@@ -1124,7 +1124,7 @@ window.GAMES = [
   {
     id: "love-gun-king",
     title: "LOVE GUN KING",
-    description: "夕暮れの公園で、独身の人を撃つと恋が始まる！同じマークの男女なら両想い、違えば片想い、三角関係、恋の逃走劇。3つ重なると恋愛大混乱。60秒で何組のカップルを作れるか。",
+    description: "独身の人を撃つと、相性の合う相手が光る。続けて撃てば両想い、間違えると恋の逃走劇！公園、ビーチ、花火の遊園地、雪の聖夜、丘のチャペルの5ステージで★を集めろ。",
     path: "games/love-gun-king/index.html",
     emoji: "💘",
     color: "#c8405f",
@@ -1133,7 +1133,7 @@ window.GAMES = [
   {
     id: "dance-gun-king",
     title: "DANCE GUN KING",
-    description: "夜のネオン街を、ビートに合わせて撃て！撃たれた人は踊りだし、同じマークなら仲間に、違うマークならダンスバトル。5人でフラッシュモブ、10人でメガモブ。60秒で街じゅうを踊らせろ。",
+    description: "ビートに合わせて撃て！曲はステージごとに変わり、BPM104から138まで。ぴったりならPERFECT。ネオン街、ビーチ、夏祭り、宇宙、夢のアリーナの5会場を踊らせろ。",
     path: "games/dance-gun-king/index.html",
     emoji: "🕺",
     color: "#3a1a86",
@@ -1142,7 +1142,7 @@ window.GAMES = [
   {
     id: "phone-break-king",
     title: "PHONE BREAK KING",
-    description: "朝の駅前、みんなスマホに夢中。📱マークの人だけを撃つと、鳥ダンスやゴリラダンスを踊りだす！普通の人は撃っちゃダメ。90秒でスマホから解放して、街をダンスパーティーに変えろ。",
+    description: "みんなスマホに夢中。📱マークの人だけを撃つと、鳥ダンスやゴリラダンスを踊りだす！普通の人は撃っちゃダメ。駅前から花火大会まで5ステージ、街をダンスパーティーに変えろ。",
     path: "games/phone-break-king/index.html",
     emoji: "📱",
     color: "#12907f",
