@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "204";
+window.GAMES_VERSION = "205";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1050,6 +1050,16 @@ window.GAMES = [
     emoji: "🚀",
     color: "#2a1f7a",
     accent: "#ffd93d"
+  },
+  {
+    id: "goken-karate",
+    title: "剛拳空手 GŌKEN KARATE",
+    description: "拳ひとつで、機械の武者に挑め。突き・蹴り・受け・避けをつないで戦う3D空手アクション。武器が光った瞬間に受ければ「払い」、そこから突けば一撃必殺。矢も打ち返せる。白帯から師範まで、夜の道場・竹林・雪の寺・炎の城・天守をめぐる全10試合と、極意を選んで進む百人組手。",
+    path: "games/goken-karate/index.html",
+    noAudioHelper: true,
+    emoji: "🥋",
+    color: "#5a1410",
+    accent: "#ffb52e"
   },
   {
     id: "tokyo-highway-king",
