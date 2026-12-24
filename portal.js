@@ -48,6 +48,13 @@
     q: ["⏱️", "すぐ終わる", "すき間時間に"], e: ["👆", "かんたん操作", "タップや長押し"], z: ["🧠", "じっくり", "腰をすえて"],
     p: ["👥", "みんなで", "1台で対戦"],
   };
+  // 小学生の学習: 教科と学年（catalog.js の KIDS）
+  const KIDS = window.KIDS || {};
+  const SUBJECTS = { math: ["🔢", "算数"], jp: ["✏️", "国語・漢字"], sci: ["🔬", "理科・物理"], type: ["⌨️", "タイピング"], all: ["🧩", "総合"] };
+  const GRADES = [1, 2, 3, 4, 5, 6];
+  const kidGrade = g => { const [, a, b] = KIDS[g.id]; return a === b ? `小${a}` : `小${a}〜${b}`; };
+  const kidLabel = g => `${kidGrade(g)} ${SUBJECTS[KIDS[g.id][0]][1].split("・")[0]}`;
+  const byGrade = list => [...list].sort((x, y) => { const a = KIDS[x.id], b = KIDS[y.id]; return (a[2] - a[1]) - (b[2] - b[1]) || a[1] - b[1]; }); // その学年だけのものを先に
   const NEW_COUNT = 12;
   const builtin = (window.GAMES || []).map((g, i, a) => {
     const c = CAT[g.id] || [];
@@ -80,7 +87,7 @@
   const playHref = g => "#/play/" + encodeURIComponent(g.id);
   const searchText = new Map();
   const textOf = g => {
-    if (!searchText.has(g.id)) searchText.set(g.id, norm([g.title, g.hook, g.kw, g.description, (GENRES[g.genre] || [])[1], ...[...(g.moods || "")].map(m => MOODS[m]?.[1])].join(" ")));
+    if (!searchText.has(g.id)) searchText.set(g.id, norm([g.title, g.hook, g.kw, g.description, KIDS[g.id] ? "小学生 学習 " + kidLabel(g) + GRADES.filter(n => KIDS[g.id][1] <= n && n <= KIDS[g.id][2]).map(n => ` 小${n} ${n}年生`).join("") : "", (GENRES[g.genre] || [])[1], ...[...(g.moods || "")].map(m => MOODS[m]?.[1])].join(" ")));
     return searchText.get(g.id);
   };
 
@@ -211,7 +218,7 @@
   function card(g, opt = {}) {
     const flag = opt.flag || (played(g) ? "" : g.isNew ? `<span class="flag">新着</span>` : "");
     return `<article class="card">
-      <a class="thumb" href="${playHref(g)}" style="--c:${safeColor(g.color)}" aria-label="${esc(g.title)} で遊ぶ">${pic(g)}${manage ? "" : flag}<span class="play"></span>${opt.stamp ? `<span class="stamp"></span>` : ""}</a>
+      <a class="thumb" href="${playHref(g)}" style="--c:${safeColor(g.color)}" aria-label="${esc(g.title)} で遊ぶ">${pic(g)}${manage ? "" : flag}${KIDS[g.id] ? `<span class="kid">${kidLabel(g)}</span>` : ""}<span class="play"></span>${opt.stamp ? `<span class="stamp"></span>` : ""}</a>
       ${favBtn(g)}
       ${manage ? `<button class="del" data-del="${esc(g.id)}" aria-label="${esc(g.title)} を削除">✕</button>` : ""}
       <button class="info" data-info="${esc(g.id)}" aria-label="${esc(g.title)} のくわしい説明"><b>${esc(g.title)}</b><span>${esc(g.hook || g.description || "")}</span><em>くわしく</em></button>
@@ -252,7 +259,7 @@
     const top = pool[Math.floor(seeded("top" + dayKey())() * pool.length)];
     const recent = Object.keys(hist).sort((a, b) => hist[b].t - hist[a].t).map(findGame).filter(Boolean).slice(0, 10);
     const nDone = d3.filter(g => today.includes(g.id)).length, st = streak();
-    const now = new Date();
+    const now = new Date(), kids = byGrade(all.filter(g => KIDS[g.id]));
     view.innerHTML = `
     ${top ? `<section class="hero"><div class="wrap">
       <a class="pic" href="${playHref(top)}" aria-label="${esc(top.title)} で遊ぶ"><img src="thumbs/big-${encodeURIComponent(top.id)}.webp?v=${V}" alt="" width="960" height="720" fetchpriority="high"><span class="date">${now.getMonth() + 1}月${now.getDate()}日の一面</span></a>
@@ -262,6 +269,7 @@
     <div class="wrap">
       ${recent.length ? askHtml() : `<p class="intro">登録なし・無料で遊べる${all.length}本。</p>`}
       ${recent.length ? sec("つづきから遊ぶ", more("#/my", "記録を見る"), `<div class="shelf">${recent.map(g => card(g)).join("")}</div>`) : ""}
+      ${kids.length ? sec("🎒 小学生の学習", more("#/find?k=a"), `<div class="grades">${GRADES.map(n => `<a href="#/find?k=${n}"><b>${n}</b>年生</a>`).join("")}</div><div class="shelf">${kids.map(g => card(g)).join("")}</div>`, "算数・漢字・理科などを、遊びながら。") : ""}
       ${sec("いまの気分は？", "", `<div class="moods">${Object.entries(MOODS).map(([k, m]) => `<a class="mood" href="#/find?m=${k}"><i>${m[0]}</i><span>${m[1]}<small>${m[2]}</small></span></a>`).join("")}<button class="mood" data-act="random"><i>🎲</i><span>おまかせ<small>選ばずに1本</small></span></button></div>`)}
       ${sec("きょうの3本", "", `<p class="note">毎日入れかわる3本。遊ぶとスタンプがつきます。</p><div class="daily">${d3.map(g => card(g, { stamp: today.includes(g.id), flag: " " })).join("")}</div>
         <p class="streak">${nDone === 3 ? "3本達成！ またあした、新しい3本が届きます。" : `あと${3 - nDone}本で達成。`}${st > 1 ? `<br><b class="num">${st}</b>日連続で遊んでいます` : ""}</p>`)}
@@ -276,15 +284,17 @@
   }
 
   /* ---------- さがす ---------- */
-  let F = { q: "", g: "", m: "", s: "", u: "" };
+  let F = { q: "", g: "", m: "", s: "", u: "", k: "", j: "" }; // k: 小学生の学習（a=全学年, 1〜6=学年） j: 教科
   const findHash = () => { const p = new URLSearchParams(); for (const k in F) if (F[k]) p.set(k, F[k]); const s = p.toString(); return "#/find" + (s ? "?" + s : ""); };
   function filtered() {
     const words = norm(F.q).split(/\s+/).filter(Boolean);
     let list = allGames().filter(g =>
       words.every(w => textOf(g).includes(w)) && (!F.g || g.genre === F.g) &&
-      [...F.m].every(m => (g.moods || "").includes(m)) && (!F.u || !played(g)));
+      [...F.m].every(m => (g.moods || "").includes(m)) && (!F.u || !played(g)) &&
+      (!F.k || (KIDS[g.id] && (F.k === "a" || (KIDS[g.id][1] <= +F.k && +F.k <= KIDS[g.id][2])) && (!F.j || KIDS[g.id][0] === F.j))));
     if (F.s === "pop") return byPopular(list);
     if (F.s === "new") return byNew(list);
+    if (F.k && !words.length) return byGrade(list);
     if (words.length) { const r = g => words.reduce((s, w) => s + (norm(g.title).includes(w) ? 3 : 0) + (norm(g.kw + g.hook).includes(w) ? 2 : 0), 0); return [...byPopular(list)].sort((a, b) => r(b) - r(a)); }
     return byPopular(list);
   }
@@ -295,7 +305,7 @@
     return n;
   }
   function renderResults() {
-    const list = filtered(), any = F.q || F.g || F.m || F.u;
+    const list = filtered(), any = F.q || F.g || F.m || F.u || F.k;
     $("#cnt").textContent = any ? `${list.length}本` : `全${list.length}本`;
     $("#clear").hidden = !any;
     // カードは作り直さず並べ替える（1文字打つたびに画像がちらつかないように）
@@ -309,6 +319,11 @@
     document.querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", F.g === b.dataset.g));
     document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", F.m.includes(b.dataset.m)));
     $("[data-u]").setAttribute("aria-pressed", !!F.u);
+    document.querySelectorAll("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === "a" ? !!F.k : F.k === b.dataset.k));
+    document.querySelectorAll("[data-j]").forEach(b => b.setAttribute("aria-pressed", F.j === b.dataset.j));
+    $("#kids").hidden = !F.k; $("#genres").hidden = !!F.k; // 学習をえらんでいる間は、学年と教科だけにする
+    document.querySelectorAll(".chip[data-m]").forEach(b => { b.hidden = !!F.k && !F.m.includes(b.dataset.m); });
+    document.querySelectorAll("[data-j]").forEach(b => { b.hidden = F.j !== b.dataset.j && !Object.values(KIDS).some(([j, a, z]) => j === b.dataset.j && (!(+F.k) || (a <= +F.k && +F.k <= z))); }); // その学年に無い教科は出さない
     $("#qx").hidden = !F.q;
   }
   function renderFind() {
@@ -317,8 +332,11 @@
       ${manage ? `<div class="manage-bar"><p>管理モード：✕ で削除、「＋」で追加できます。変更はこのブラウザだけに保存されます。</p><div>
         <button class="btn primary" id="addBtn">＋ ゲームを追加</button><button class="btn" id="admBtn">みんなの感想を見る</button><button class="btn" id="restoreBtn" ${hidden.size ? "" : "hidden"}>削除したゲームを元に戻す</button></div></div>` : ""}
       <div class="sbar"><div class="sbox"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="例：車、忍者、ラーメン" aria-label="ゲームをさがす" value="${esc(F.q)}"><button id="qx" aria-label="入力を消す" hidden>✕</button></div></div>
-      <div class="finder"><div class="chips" role="group" aria-label="気分や条件"><button class="chip" data-u="1">まだ遊んでいない</button>${Object.entries(MOODS).map(([k, m]) => `<button class="chip" data-m="${k}">${m[0]} ${m[1]}</button>`).join("")}</div>
-        <div class="chips" role="group" aria-label="ジャンル">${Object.entries(GENRES).map(([k, g]) => `<button class="chip" data-g="${k}">${g[0]} ${g[1]}</button>`).join("")}</div>
+      <div class="finder">
+        <div class="chips" role="group" aria-label="気分や条件"><button class="chip kidc" data-k="a">🎒 小学生の学習</button><button class="chip" data-u="1">まだ遊んでいない</button>${Object.entries(MOODS).map(([k, m]) => `<button class="chip" data-m="${k}">${m[0]} ${m[1]}</button>`).join("")}</div>
+        <div id="kids" hidden><div class="grades" role="group" aria-label="学年">${GRADES.map(n => `<button data-k="${n}"><b>${n}</b>年生</button>`).join("")}</div>
+          <div class="chips" role="group" aria-label="教科">${Object.entries(SUBJECTS).map(([k, v]) => `<button class="chip" data-j="${k}">${v[0]} ${v[1]}</button>`).join("")}</div></div>
+        <div class="chips" id="genres" role="group" aria-label="ジャンル">${Object.entries(GENRES).map(([k, g]) => `<button class="chip" data-g="${k}">${g[0]} ${g[1]}</button>`).join("")}</div>
       </div>
       <div class="bar"><p id="cnt" aria-live="polite"></p><button class="link" id="clear" data-act="clear">条件を外す</button>
         <select id="sort" aria-label="並び順"><option value="">おすすめ順</option><option value="pop">人気順</option><option value="new">新しい順</option></select></div>
@@ -391,7 +409,7 @@
       <div class="pane"><div><h2>${esc(g.title)}</h2>${g.hook ? `<p class="hook">${esc(g.hook)}</p>` : ""}</div>
       <div class="acts three"><a class="btn primary" href="${playHref(g)}">いますぐ遊ぶ</a><button class="btn" data-favt="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}">${favs.includes(g.id) ? "♥ 登録ずみ" : "♡ お気に入り"}</button><button class="btn" data-share="${esc(g.id)}">共有</button></div>
       <p>${esc(g.description || "")}</p>
-      ${g.genre ? `<div class="chips wraps"><a class="chip" style="line-height:30px" href="#/find?g=${g.genre}">${GENRES[g.genre].join(" ")}</a>${[...g.moods].map(m => `<a class="chip" style="line-height:30px" href="#/find?m=${m}">${MOODS[m][0]} ${MOODS[m][1]}</a>`).join("")}</div>` : ""}
+      ${g.genre ? `<div class="chips wraps">${KIDS[g.id] ? `<a class="chip kidc" style="line-height:30px" href="#/find?k=${KIDS[g.id][1] === KIDS[g.id][2] ? KIDS[g.id][1] : "a"}">🎒 小学生の学習：${kidLabel(g)}</a>` : ""}<a class="chip" style="line-height:30px" href="#/find?g=${g.genre}">${GENRES[g.genre].join(" ")}</a>${[...g.moods].map(m => `<a class="chip" style="line-height:30px" href="#/find?m=${m}">${MOODS[m][0]} ${MOODS[m][1]}</a>`).join("")}</div>` : ""}
       ${g.builtin ? `${(window.BIG || {})[g.id] ? `<p class="hint">最初の読み込みは約${window.BIG[g.id]}MB。Wi-Fiがおすすめです。</p>` : ""}<p class="hint num">みんなで ${fmtN(counts[g.id])} 回プレイ${played(g) ? `（あなたは ${hist[g.id].n} 回）` : ""}</p>` : ""}
       ${played(g) ? `<h4>遊んでみてどうでしたか？</h4>${facesHtml(g)}` : ""}
       ${g.builtin ? `<h4>似ているゲーム</h4><div class="next3">${recommend(g, 3).map(x => card(x)).join("")}</div>` : ""}</div>`, g.id);
@@ -477,9 +495,11 @@
     if ((b = t("[data-quick]"))) { openAfter(findGame(b.dataset.id)); return sheet.querySelector(`[data-face="${b.dataset.quick}"]`).click(); }
     if ((b = t("[data-share]"))) return share(findGame(b.dataset.share));
     if ((b = t("[data-poll]"))) { lsSet("arcade.poll1", b.dataset.poll); post(["poll1-" + b.dataset.poll]); $("#poll").innerHTML = pollHtml(); toast("投票ありがとうございます！"); loadPoll(); return; }
-    if ((b = t("[data-word]"))) { F = { q: b.dataset.word, g: "", m: "", s: "", u: "" }; $("#q").value = F.q; return applyF({}); }
+    if ((b = t("[data-word]"))) { F = { q: b.dataset.word, g: "", m: "", s: "", u: "", k: "", j: "" }; $("#q").value = F.q; return applyF({}); }
     if ((b = t("[data-g]"))) return applyF({ g: F.g === b.dataset.g ? "" : b.dataset.g });
     if ((b = t("[data-m]"))) { const m = b.dataset.m; return applyF({ m: F.m.includes(m) ? F.m.replace(m, "") : F.m + m }); }
+    if ((b = t("[data-k]"))) { const k = b.dataset.k; return k === "a" ? applyF(F.k ? { k: "", j: "" } : { k: "a", g: "", m: "" }) : applyF({ k: F.k === k ? "a" : k }); } // 学年をもう一度押すと全学年にもどる
+    if ((b = t("[data-j]"))) return applyF({ j: F.j === b.dataset.j ? "" : b.dataset.j });
     if (t("[data-u]")) return applyF({ u: F.u ? "" : "1" });
     if (t("#qx")) { $("#q").value = ""; applyF({ q: "" }); return $("#q").focus(); }
     if (t("#addBtn") || t("#addCard")) return openAdd();
@@ -488,7 +508,7 @@
     if ((b = t("[data-close]"))) return b.closest("dialog").close("cancel");
     if ((b = t("[data-act]"))) {
       if (b.dataset.act === "random") return openRandom();
-      if (b.dataset.act === "clear") { F = { q: "", g: "", m: "", s: F.s, u: "" }; $("#q").value = ""; return applyF({}); }
+      if (b.dataset.act === "clear") { F = { q: "", g: "", m: "", s: F.s, u: "", k: "", j: "" }; $("#q").value = ""; return applyF({}); }
       if (b.dataset.act === "search") { focusSearch = true; if (!location.hash.startsWith("#/find")) history.pushState(null, "", "#/find"); return route(); } // iPhone のキーボードは、タップと同じ流れの中でフォーカスしないと出ない
     }
     if ((b = t("a[href^='#']"))) { if (sheet.open) sheet.close(); if (b.getAttribute("href") === location.hash) window.scrollTo(0, 0); }
@@ -751,7 +771,7 @@
     const key = h.startsWith("#/find") ? "find" : h.startsWith("#/my") ? "my" : "home";
     if (key === "find") {
       const p = new URLSearchParams(h.split("?")[1] || "");
-      F = { q: p.get("q") || "", g: GENRES[p.get("g")] ? p.get("g") : "", m: [...(p.get("m") || "")].filter(x => MOODS[x]).join(""), s: ["pop", "new"].includes(p.get("s")) ? p.get("s") : "", u: p.get("u") ? "1" : "" };
+      F = { q: p.get("q") || "", g: GENRES[p.get("g")] ? p.get("g") : "", m: [...(p.get("m") || "")].filter(x => MOODS[x]).join(""), s: ["pop", "new"].includes(p.get("s")) ? p.get("s") : "", u: p.get("u") ? "1" : "", k: /^[a1-6]$/.test(p.get("k") || "") ? p.get("k") : "", j: p.get("k") && SUBJECTS[p.get("j")] ? p.get("j") : "" };
     }
     const same = key === viewKey; viewKey = key;
     show(key);

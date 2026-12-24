@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "217";
+window.GAMES_VERSION = "218";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1219,5 +1219,14 @@ window.GAMES = [
     emoji: "🏝️",
     color: "#06506b",
     accent: "#ffd23f"
+  },
+  {
+    id: "physics-genius-king",
+    title: "PHYSICS GENIUS KING 3D 理科・物理",
+    description: "予想して、実験して、しくみがわかる3D物理ゲーム！巨大な岩をてこで持ち上げ、磁石で道を曲げ、鏡で光を飛ばし、沈まない船を作る。てこ・磁石・摩擦・光・電気・浮力・風・滑車・バネ・振り子・重力・ドミノ・音・温度・発明の15ゲーム各20ステージ。小1〜小6の学年別、発見図鑑とおうちの人向けの記録つき。",
+    path: "games/physics-genius-king/index.html",
+    emoji: "🔬",
+    color: "#ffc51f",
+    accent: "#e8412c"
   }
 ];
