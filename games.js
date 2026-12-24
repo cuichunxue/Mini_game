@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "216";
+window.GAMES_VERSION = "217";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1201,5 +1201,23 @@ window.GAMES = [
     emoji: "🚀",
     color: "#7a3150",
     accent: "#ffc233"
+  },
+  {
+    id: "math-adventure-king-4",
+    title: "MATH ADVENTURE KING 4 小4算数",
+    description: "小学4年生の算数で未来都市を育てる3D大冒険！角度をはかって撃つ大砲、面積ぴったりの街づくり、計算の順序と（ ）で戦うドラゴンバトル、小数の計算で飛ぶロケット、筆算で宝を山分けする海賊。5モード50ステージ、制限時間なし。まちがえた問題はリベンジで再登場。おうちの人が見られる単元ごとの正答率つき。",
+    path: "games/math-adventure-king-4/index.html",
+    emoji: "🏙️",
+    color: "#1476dc",
+    accent: "#ffd02e"
+  },
+  {
+    id: "genius-world-king",
+    title: "GENIUS WORLD KING 3D",
+    description: "無人島で7日間くらす3Dサバイバル学習アドベンチャー！島を歩いて水や食べ物を集め、材料を組み合わせて道具を発明。川のわたり方も、仲間のけんかの解決も、船への合図も、答えは一つじゃない。小1〜小6まで学年をえらべて、ふりがなつき。計算・英語・観察・協力など20の能力の記録を、おうちの人が見られる。",
+    path: "games/genius-world-king/index.html",
+    emoji: "🏝️",
+    color: "#06506b",
+    accent: "#ffd23f"
   }
 ];
