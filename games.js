@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "220";
+window.GAMES_VERSION = "221";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1237,5 +1237,14 @@ window.GAMES = [
     emoji: "🔍",
     color: "#3d1f52",
     accent: "#8ff0cf"
+  },
+  {
+    id: "science-genius-king",
+    title: "SCIENCE GENIUS KING 3D",
+    description: "20分野の3D研究所で、条件を変えて・結果を予想して・実験する小学生向けの科学ゲーム。化学、植物、昆虫、生態系、火山、地震、天気、宇宙、月、電気、てこ、深海など98のミッションと、赤血球になって血管を進み体のなぞを解く「人体大冒険」。3〜6年の学年で選べて、ふりがなつき。科学図鑑と学習記録あり。",
+    path: "games/science-genius-king/index.html",
+    emoji: "🧪",
+    color: "#14304c",
+    accent: "#ffd91a"
   }
 ];

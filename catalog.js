@@ -135,6 +135,7 @@ window.CATALOG = {
 "physics-genius-king":["skill","sze","予想して実験、しくみを発見","理科 りか 物理 ぶつり 科学 実験 じっけん 勉強 学習 練習 子ども 小学生 1年生 2年生 3年生 4年生 5年生 6年生 てこ 磁石 摩擦 光 鏡 電気 回路 浮力 船 風 滑車 クレーン バネ 振り子 重力 惑星 ドミノ 音 温度 発明 ピタゴラ"],
 "genius-world-king":["skill","sz","無人島で考える力をきたえる","算数 さんすう 勉強 学習 練習 子ども 小学生 総合 能力アップ 能力 知育 無人島 サバイバル 島 キャンプ 発明 工作 橋 いかだ つり 英語 国語 理科 思考力 協力 天才 1年生 2年生 3年生 4年生 5年生 6年生 冒険"],
 "genius-detective-king":["skill","ze","証拠を集めて事件を解こう","算数 さんすう 勉強 学習 子ども 小学生 探偵 たんてい 推理 すいり ミステリー 事件 謎解き なぞとき 証拠 実験 論理 理科 観察 読解 思考力 知育 1年生 2年生 3年生 4年生 5年生 6年生 冒険"],
+"science-genius-king":["skill","ze","予想して3Dで実験しよう","理科 りか 科学 かがく 実験 勉強 学習 子ども 小学生 3年生 4年生 5年生 6年生 人体 血液 心臓 顕微鏡 ミクロ 化学 植物 昆虫 生態系 火山 地震 化石 天気 宇宙 惑星 月 水 エネルギー 電気 磁石 てこ 深海 環境 ロボット プログラミング 予想 図鑑 シミュレーション"],
 "math-adventure-king-5":["skill","sze","割合や速さで世界を動かす","算数 さんすう 数学 すうがく 計算 勉強 学習 練習 復習 子ども 小学生 小学5年生 5年生 割合 わりあい 割引 速さ はやさ 体積 たいせき 公倍数 公約数 平均 利益 単位量"],
 "math-adventure-king-6":["skill","sze","算数で宇宙に文明をきずく","算数 さんすう 数学 すうがく 計算 勉強 学習 練習 復習 子ども 小学生 小学6年生 6年生 比 円の面積 分数 対称 比例 反比例 文字と式 縮図 場合の数 中央値 平均 体積 宇宙 惑星 ロケット"],
 "math-adventure-king":["skill","sze","九九でドラゴンに勝て","算数 さんすう 計算 九九 くく かけ算 わり算 分数 小数 数学 勉強 学習 練習 子ども 小学生 小学3年生 ドラゴン ペット 島"],
@@ -159,8 +160,9 @@ window.KIDS = {
 "romaji-rocket":["type",1,6],
 "genius-world-king":["all",1,6],
 "genius-detective-king":["all",1,6],
+"science-genius-king":["sci",3,6],
 };
-window.HEROES = ["genius-detective-king", "physics-genius-king", "genius-world-king", "math-adventure-king-4", "math-adventure-king-5", "math-adventure-king-6", "kanji-magic-king", "math-adventure-king", "card-slash-king", "blow-dart-king", "dance-gun-king", "love-gun-king", "phone-break-king", "goken-karate", "tokyo-highway-king", "christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["science-genius-king", "genius-detective-king", "physics-genius-king", "genius-world-king", "math-adventure-king-4", "math-adventure-king-5", "math-adventure-king-6", "kanji-magic-king", "math-adventure-king", "card-slash-king", "blow-dart-king", "dance-gun-king", "love-gun-king", "phone-break-king", "goken-karate", "tokyo-highway-king", "christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "drift-parking-king": 5.3, "tokyo-highway-king": 1.7, "goken-karate": 1.2, "scooter-luge-king": 3.2};
