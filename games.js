@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "190";
+window.GAMES_VERSION = "191";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1060,5 +1060,15 @@ window.GAMES = [
     emoji: "🎡",
     color: "#23735a",
     accent: "#ffc93c"
+  },
+  {
+    id: "mosquito-fighter-king",
+    title: "蚊撃墜王 MOSQUITO FIGHTER KING",
+    description: "全長5cmの戦闘機で、昼寝中の父を蚊から守れ！夏の居間を飛びまわる60秒の3D空中戦。機銃は自動、追尾ミサイルと電撃で群れを一掃し、最後は巨大蚊KINGと対決。家具を壊すと修理費がふくらみます。機体2種、速さ3段階、オチは4種類。",
+    path: "games/mosquito-fighter-king/index.html",
+    noAudioHelper: true,
+    emoji: "🦟",
+    color: "#d62a17",
+    accent: "#ffcb1f"
   }
 ];
