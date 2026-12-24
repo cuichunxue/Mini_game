@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "192";
+window.GAMES_VERSION = "193";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -687,7 +687,7 @@ window.GAMES = [
   {
     id: "spring-run-king",
     title: "SPRING RUN KING バネ人間爆走王",
-    description: "両足がバネの男が無限の道を爆走！長押しで圧縮、離して反発。PERFECTを繋げて音速・神速を超え、人間の限界速度をぶっ壊せ。",
+    description: "両足がバネの男が全10コースを爆走！長押しでバネをちぢめ、黄色い道ではなせば大ジャンプ。ハードル・大あな・ハンマーを左右スライドでかわし、ライバルをぬいて音速をこえろ。",
     path: "games/spring-run-king/index.html",
     noAudioHelper: true, // pointer/space input: game unlocks its own audio
     emoji: "🌀",
@@ -703,16 +703,6 @@ window.GAMES = [
     emoji: "🤸",
     color: "#0b2550",
     accent: "#ffc83d"
-  },
-  {
-    id: "spring-run-stages",
-    title: "SPRING RUN KING STAGES バネ人間コース王",
-    description: "両足バネのランナーで障害物コースを駆け抜けろ！バネが縮みきった瞬間にタップでPERFECT加速、穴は大ジャンプ、ハンマーと動く壁をかわして全10ステージでSランクを狙え。",
-    path: "games/spring-run-stages/index.html",
-    noAudioHelper: true, // canvas pointer input: game unlocks its own audio
-    emoji: "🏁",
-    color: "#0d1726",
-    accent: "#ff5a1f"
   },
   {
     id: "water-ski-king",

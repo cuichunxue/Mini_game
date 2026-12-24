@@ -745,7 +745,7 @@
     const h = location.hash;
     if (player.hidden && viewKey) scrollPos[viewKey] = lastY;
     const m = h.match(/^#\/play\/(.+)$/);
-    if (m) { let id = m[1]; try { id = decodeURIComponent(id); } catch {} return openGame(id); }
+    if (m) { let id = m[1]; try { id = decodeURIComponent(id); } catch {} if (id === "spring-run-stages") return location.replace("#/play/spring-run-king"); /* 1本にまとめた */ return openGame(id); }
     if (sheet.open) sheet.close();
     const fromGame = !player.hidden, ask = fromGame ? closeGame() : null;
     const key = h.startsWith("#/find") ? "find" : h.startsWith("#/my") ? "my" : "home";
