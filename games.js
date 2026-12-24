@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "212";
+window.GAMES_VERSION = "213";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -564,8 +564,8 @@ window.GAMES = [
   },
   {
     id: "mosquito-room",
-    title: "大惨事ミニゲーム（蚊・トランプ・吹き矢）",
-    description: "日常のあれを、やりすぎる3本立て。蚊を倒すほど武器は鉛筆から打ち上げ花火へ、トランプは炎と氷でゴキブリ一掃、吹き矢でハエ退治。3夜の挑戦と、こわした物の図鑑つき。被害額はいくら？",
+    title: "蚊を倒したかっただけなのに",
+    description: "タップで蚊を退治。倒すほど武器は鉛筆、スリッパ、フライパン、打ち上げ花火へと大げさになり、部屋はボロボロに。女王蚊が待つ3夜の挑戦と、こわした物の図鑑つき。被害額はいくら？",
     path: "games/mosquito-room/index.html",
     emoji: "🏚️",
     color: "#2a2438",
@@ -1147,5 +1147,23 @@ window.GAMES = [
     emoji: "📱",
     color: "#12907f",
     accent: "#ffd23f"
+  },
+  {
+    id: "card-slash-king",
+    title: "トランプ斬撃王 CARD SLASH KING",
+    description: "トランプをはじいて投げ、部屋のゴキブリを一掃！♥は炎、♦は雷、♠は氷、♣は風。氷で凍らせ、風で砕き、JOKERのブラックホールで大掃除。巨大ゴキブリが待つ3夜の挑戦。",
+    path: "games/card-slash-king/index.html",
+    emoji: "🃏",
+    color: "#2a2f45",
+    accent: "#ffd23f"
+  },
+  {
+    id: "blow-dart-king",
+    title: "吹き矢王 BLOW DART KING",
+    description: "押して狙い、離して発射。部屋を飛びまわるハエを吹き矢で撃ち落とせ！ためてMAXなら周りごと、部屋ごと吹き飛ぶ。おくりものを撃つと特別な矢。ボスバエが待つ3夜の挑戦。",
+    path: "games/blow-dart-king/index.html",
+    emoji: "🎯",
+    color: "#2f5fa8",
+    accent: "#ffcf4a"
   }
 ];
