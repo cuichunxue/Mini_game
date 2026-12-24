@@ -1738,13 +1738,13 @@ function director(dt,dtR){
     if(wave<w.length){const nx=w[wave],boss=/[RWOS]/.test(nx);if(live===0||(!boss&&live<=1&&stg>1)){tms-=dt;if(tms<=0){spawnList(nx);if(stg===0&&wave===1&&!sv.tut.guard&&!auto){const e=enemies[enemies.length-1];e.drill=3;e.cd=.4;}wave++;tms=.7;}}}
     else if(live===0&&!ends){ends='win';endT=1.5;}
   }else{
-    if(kills>=nextPick&&live===0){nextPick+=10;openPick();return;}
+    if(kills>=nextPick&&live===0&&player.state!=='ougi'){nextPick+=10;openPick();return;}
     const L=kills,cap=Math.min(COARSE?5:6,2+Math.floor(L/12)),left=nextPick-L-live;
     spawnT-=dt;if(live<cap&&left>0&&spawnT<=0){spawnT=Math.max(.35,.7-L*.004);const lv=Math.floor(L/10);
       if(left===1&&live===0&&lv%2===1&&!enemies.some(e=>alive(e)&&e.T.elite))spawnEnemy(['aka','ookami','oni','kage'][Math.floor(lv/2)%4],0,1);
       else{const pool=lv<1?'kkf':lv<2?'kkfy':lv<3?'kfya':'kfyab';let c=pool[Math.floor(Math.random()*pool.length)];if(c==='b'&&enemies.some(e=>alive(e)&&e.kind==='kanabo'))c='k';spawnEnemy(KD[c],0,1);}}
   }
-  if(ends&&(endT-=dt)<=0){const k=ends;ends=null;k==='win'?win():lose();}
+  if(ends&&player.state!=='ougi'&&(endT-=dt)<=0){const k=ends;ends=null;k==='win'?win():lose();}
 }
 function rankOf(){const S=ST[stg];let p=25;p+=25*clamp(1-stat.dmg/110,0,1);p+=stat.down?0:12;p+=13*clamp(stat.combo/Math.min(24,6+total*1.6),0,1);p+=15*clamp((stat.par+stat.mik)/Math.max(3,total*.3),0,1);p+=10*clamp(1-(plT-S.par)/S.par,0,1);p=Math.round(p);return {p,r:p>=87?'S':p>=70?'A':p>=54?'B':'C'};}
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -1786,9 +1786,9 @@ function coachStep(dtR){
 
 /* ================= 気と奥義 ================= */
 function addKi(v){const p=player;p.ki=clamp((p.ki||0)+v*PK.ki,0,100);$('kiFill').style.width=p.ki+'%';const f=p.ki>=100;$('kiBar').classList.toggle('full',f);$('bOugi').hidden=!f;}
-function ougi(){const pl=player;if(pl.ki<100||pl.state==='down'||pl.state==='ougi'||phase!=='play'||intro>0)return false;
+function ougi(){const pl=player;if(pl.ki<100||pl.state==='down'||pl.state==='ougi'||phase!=='play'||intro>0||ends)return false;
   pl.ki=0;addKi(0);pl.state='ougi';pl.t=0;pl.og={n:0,tx:0,list:[],end:false};pl.vel.set(0,0,0);pl.queue=null;pl.iframeEnd=gt+4;stat.ougi++;done('ougi');hitstop=slow=0;clearArrows();
-  const c=$('cut');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');document.body.classList.add('cine');SFX.horn();SFX.kiai(1);flash(chestOf(pl),0x4fb8ff,2.2,.4);ring(pl.root.position,0x7fdcff,6,.8);return true;}
+  const c=$('cut');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');SFX.horn();SFX.kiai(1);flash(chestOf(pl),0x4fb8ff,2.2,.4);ring(pl.root.position,0x7fdcff,6,.8);return true;}
 function updateOugi(dt){const pl=player,o=pl.og,pos=pl.root.position;pl.t+=dt;pl.iframeEnd=gt+.4;
   if(pl.t<.66){pl.vis=pl.yaw;return [POSE.gyLoad,20,0];}
   const N=10,k=Math.floor((pl.t-.66)/.1);
@@ -1805,7 +1805,7 @@ function updateOugi(dt){const pl=player,o=pl.og,pos=pl.root.position;pl.t+=dt;pl
   pl.lift=0;
   if(!o.end){o.end=true;const gp=new V(pos.x+Math.sin(pl.yaw)*.6,.05,pos.z+Math.cos(pl.yaw)*.6);ring(gp,0x7fdcff,9,.8);ring(gp,0xffffff,5,.45);ring(gp,0xf5b53d,7,.6);crack(gp,6.5);splinters(gp,22);shock(new V(gp.x,.5,gp.z),0x5fc0ff,5,.4);flash(new V(gp.x,.5,gp.z),0x7fd0ff,4,.3);
     for(const e of enemies.slice()){if(!alive(e))continue;const v=flatTo(pos,e.root.position),d=v.length();if(d<8){v.divideScalar(d||1);applyHit(e,v,{dmg:e.T.elite?5:10,kb:12,up:5,og:1},1);}}
-    SFX.slam(0);SFX.hit(1,true,0);trauma=1;cam.kick=14;burst(gp);ono(new V(gp.x,.8,gp.z),2);hitstop=.08;document.body.classList.remove('cine');}
+    SFX.slam(0);SFX.hit(1,true,0);trauma=1;cam.kick=14;burst(gp);ono(new V(gp.x,.8,gp.z),2);hitstop=.08;}
   if(u>.85){pl.state='move';for(const e of enemies)e.og=0;}
   return [POSE.kwHit,30,0];}
 
@@ -1854,13 +1854,16 @@ function telegraph(){
   let n=0;if(phase==='play')for(const e of enemies){if(n>2)break;if(!alive(e)||e.state!=='atk')continue;const c=chestOf(e);_pj.copy(c).project(camera);const bh=_pj.z>1;if(!bh&&Math.abs(_pj.x)<.94&&Math.abs(_pj.y)<.94)continue;
     let x=_pj.x,y=-_pj.y;if(bh){x=-x;y=Math.abs(y)+1;}const m=Math.max(Math.abs(x),Math.abs(y),.001);x/=m;y/=m;const el=edges[n++],W=innerWidth/2-34,H=innerHeight/2-(PORT>.4?190:60);const hi=hitInfo(EMOVES[e.atkN],e.hi);el.className='edge on'+(hi&&hi.per?' per':'');el.style.transform=`translate(${innerWidth/2+x*W}px,${innerHeight/2+y*H-(PORT>.4?50:0)}px) rotate(${Math.atan2(x,-y)}rad)`;}
   for(;n<3;n++)if(edges[n].className!=='edge')edges[n].className='edge';}
+/* 奥義の演出中だけ操作の表示を隠す。毎こま状態から決めるので、途中で試合が終わっても消えたままにならない */
+let cineOn=false;function cineSync(){const v=phase==='play'&&player.state==='ougi'&&!!player.og&&!player.og.end;if(v!==cineOn){cineOn=v;document.body.classList.toggle('cine',v);}
+  if(phase==='play'&&!paused&&!document.body.classList.contains('play')&&!document.querySelector('.scr.on'))document.body.classList.add('play');}
 let spawnT=0,lastT=0,fpA=0,fpN=0,bossE=null;
 function step(dtR){
   now+=dtR;coachStep(dtR);
   let ts=1;if(hitstop>0){hitstop-=dtR;ts=.04;}else if(slow>0){slow-=dtR;ts=Math.min(ts,.3);}
   const dt=dtR*ts;gt+=dt;
   director(dt,dtR);
-  updatePlayer(dt);
+  updatePlayer(dt);cineSync();
   const edt=player.state==='ougi'?dt*.08:dt;
   if(phase==='play'&&intro<=0)grantTokens();
   for(const e of enemies)updateEnemy(e,edt);
