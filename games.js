@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "210";
+window.GAMES_VERSION = "211";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -466,7 +466,7 @@ window.GAMES = [
   {
     id: "happiness-gun-king",
     title: "HAPPINESS GUN KING",
-    description: "落ち込んだ人を撃って笑顔にしろ！60秒で街を幸せに。撃ちすぎるとカオス、マークの人には専用の銃を。",
+    description: "落ち込んだ人を撃って笑顔にしろ！60秒で灰色の街を幸せに。頭の上のマークに合わせて、4つの銃を持ち替えよう。撃ちすぎると街は大さわぎ。",
     path: "games/happiness-gun-king/index.html",
     emoji: "😄",
     color: "#3a96fa",
@@ -1120,5 +1120,32 @@ window.GAMES = [
     emoji: "🦟",
     color: "#d62a17",
     accent: "#ffcb1f"
+  },
+  {
+    id: "love-gun-king",
+    title: "LOVE GUN KING",
+    description: "夕暮れの公園で、独身の人を撃つと恋が始まる！同じマークの男女なら両想い、違えば片想い、三角関係、恋の逃走劇。3つ重なると恋愛大混乱。60秒で何組のカップルを作れるか。",
+    path: "games/love-gun-king/index.html",
+    emoji: "💘",
+    color: "#c8405f",
+    accent: "#ffd98a"
+  },
+  {
+    id: "dance-gun-king",
+    title: "DANCE GUN KING",
+    description: "夜のネオン街を、ビートに合わせて撃て！撃たれた人は踊りだし、同じマークなら仲間に、違うマークならダンスバトル。5人でフラッシュモブ、10人でメガモブ。60秒で街じゅうを踊らせろ。",
+    path: "games/dance-gun-king/index.html",
+    emoji: "🕺",
+    color: "#3a1a86",
+    accent: "#ff5ad0"
+  },
+  {
+    id: "phone-break-king",
+    title: "PHONE BREAK KING",
+    description: "朝の駅前、みんなスマホに夢中。📱マークの人だけを撃つと、鳥ダンスやゴリラダンスを踊りだす！普通の人は撃っちゃダメ。90秒でスマホから解放して、街をダンスパーティーに変えろ。",
+    path: "games/phone-break-king/index.html",
+    emoji: "📱",
+    color: "#12907f",
+    accent: "#ffd23f"
   }
 ];
