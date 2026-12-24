@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "215";
+window.GAMES_VERSION = "216";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1183,5 +1183,23 @@ window.GAMES = [
     emoji: "🪄",
     color: "#1c4a8a",
     accent: "#f3b52f"
+  },
+  {
+    id: "math-adventure-king-5",
+    title: "MATH ADVENTURE KING 5 小5算数",
+    description: "小学5年生の算数で世界を動かす3D大冒険！割合でお店を経営、速さでレースのゲートをくぐり、体積で町を水から守り、公倍数と平均で工場を動かす。答えがそのまま3Dの世界で動き、まちがえると水があふれたり車がぶつかったり。4ワールド40ステージ。図で分かるヒントと、おうちの人が見られる単元ごとの正答率つき。",
+    path: "games/math-adventure-king-5/index.html",
+    emoji: "🌍",
+    color: "#1d6fd0",
+    accent: "#ffd23c"
+  },
+  {
+    id: "math-adventure-king-6",
+    title: "MATH ADVENTURE KING 6 小6算数",
+    description: "小学6年生の算数で赤い惑星に文明をきずく3D大冒険！対称な図形で宇宙船を設計、比で燃料を調合、円の面積でドーム都市を建設。体積、比例と反比例、文字と式、縮図、場合の数、データの活用など12ゲーム300ステージ。得意・不得意に合わせて難しさが変わり、まちがえた単元は日をあけて復習に出る。",
+    path: "games/math-adventure-king-6/index.html",
+    emoji: "🚀",
+    color: "#7a3150",
+    accent: "#ffc233"
   }
 ];
