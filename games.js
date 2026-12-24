@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "219";
+window.GAMES_VERSION = "220";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1228,5 +1228,14 @@ window.GAMES = [
     emoji: "🔬",
     color: "#ffc51f",
     accent: "#e8412c"
+  },
+  {
+    id: "genius-detective-king",
+    title: "GENIUS DETECTIVE KING 3D",
+    description: "町や学校や博物館を歩いて証拠を集める3D探偵アドベンチャー！聞きこみをして、仮説を立て、再現実験で確かめて、証拠を示して真相を解く。小1〜小6まで学年別の12事件と、答えが必ず1つになる自動生成の「おまかせ事件」。解決するたびに道具がふえて探偵ランクが上がる。ふりがなつき・制限時間なし。おうちの人が見られる推理の記録つき。",
+    path: "games/genius-detective-king/index.html",
+    emoji: "🔍",
+    color: "#3d1f52",
+    accent: "#8ff0cf"
   }
 ];
