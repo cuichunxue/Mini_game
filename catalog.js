@@ -137,7 +137,7 @@ window.CATALOG = {
 "math-adventure-king-5":["skill","sze","割合や速さで世界を動かす","算数 さんすう 数学 すうがく 計算 勉強 学習 練習 復習 子ども 小学生 小学5年生 5年生 割合 わりあい 割引 速さ はやさ 体積 たいせき 公倍数 公約数 平均 利益 単位量"],
 "math-adventure-king-6":["skill","sze","算数で宇宙に文明をきずく","算数 さんすう 数学 すうがく 計算 勉強 学習 練習 復習 子ども 小学生 小学6年生 6年生 比 円の面積 分数 対称 比例 反比例 文字と式 縮図 場合の数 中央値 平均 体積 宇宙 惑星 ロケット"],
 "math-adventure-king":["skill","sze","九九でドラゴンに勝て","算数 さんすう 計算 九九 くく かけ算 わり算 分数 小数 数学 勉強 学習 練習 子ども 小学生 小学3年生 ドラゴン ペット 島"],
-"romaji-rocket":["skill","sze","打つほど強くなる","タイピング ローマ字 ローマじ キーボード 練習 勉強 学習 子ども 宇宙 ロケット ことば ひらがな 60秒"],
+"romaji-rocket":["skill","sze","打つほど強くなる","タイピング ローマ字 ローマじ キーボード 練習 勉強 学習 子ども 小学生 パソコン 宇宙 ロケット ことば ひらがな 60秒"],
 "kurukuru-anime":["skill","zpe","かいた絵が動きだす","お絵かき おえかき 絵 描く かく アニメ くるくる 回る GIF パズル 工作 フェナキストスコープ 子ども 円盤 プロ 手がき コマ撮り パラパラ漫画"],
 "mosquito-fighter-king":["battle","slqv","5cmの戦闘機で蚊を撃墜","蚊 戦闘機 飛行機 空中戦 シューティング ミサイル 虫 プロペラ ジェット 夏"],
 };
@@ -155,7 +155,7 @@ window.KIDS = {
 "math-adventure-king-6":["math",6,6],
 "kanji-magic-king":["jp",3,3],
 "physics-genius-king":["sci",1,6],
-"romaji-rocket":["type",3,6],
+"romaji-rocket":["type",1,6],
 "genius-world-king":["all",1,6],
 };
 window.HEROES = ["physics-genius-king", "genius-world-king", "math-adventure-king-4", "math-adventure-king-5", "math-adventure-king-6", "kanji-magic-king", "math-adventure-king", "card-slash-king", "blow-dart-king", "dance-gun-king", "love-gun-king", "phone-break-king", "goken-karate", "tokyo-highway-king", "christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
