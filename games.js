@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "213";
+window.GAMES_VERSION = "214";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1165,5 +1165,14 @@ window.GAMES = [
     emoji: "🎯",
     color: "#2f5fa8",
     accent: "#ffcf4a"
+  },
+  {
+    id: "math-adventure-king",
+    title: "MATH ADVENTURE KING 3D",
+    description: "小学3年生の算数が、きみのぶきになる3D大冒険！九九でドラゴンのたてをぴったりこわし、わり算でほう石を山分け、分数の板でようがんに橋をかけよう。3つの冒険、全30ステージ。ペットのドラゴンを進化させ、集めたほう石で自分の島を育てよう。",
+    path: "games/math-adventure-king/index.html",
+    emoji: "🐲",
+    color: "#0f7fb0",
+    accent: "#ffd02e"
   }
 ];
