@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "196";
+window.GAMES_VERSION = "197";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -33,7 +33,7 @@ window.GAMES = [
   {
     id: "fart-candle-king",
     title: "Fart Candle King",
-    description: "おならでロウソクを吹き消せ！パーティー会場を大混乱に陥れるおバカゲーム。",
+    description: "誕生日の歌が終わるまでに、おならでロウソクを全部消せ！ガマンしすぎるとガス爆発で宇宙まで飛ぶ、3Dおバカパーティー。全10面。",
     path: "games/fart-candle-king/index.html",
     emoji: "🕯️",
     color: "#2d1838",

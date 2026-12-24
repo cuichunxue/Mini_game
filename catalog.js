@@ -12,7 +12,7 @@
  */
 window.CATALOG = {
 "golden-egg-chase-king":["chaos","lqs","金の卵を追いかけろ","たまご 卵 牧場 にわとり 鶏 動物"],
-"fart-candle-king":["chaos","lqe","おならで火を消せ","おなら ろうそく ロウソク パーティー"],
+"fart-candle-king":["chaos","lqe","歌が終わる前におならで消せ","おなら ろうそく ロウソク パーティー 誕生日 ケーキ 爆発 王様"],
 "30-second-panic-king":["skill","qe","30.00秒で止めろ","30秒 時計 ストップウォッチ 時間"],
 "frypan-ronin":["battle","sl","フライパンで斬り込め","フライパン 浪人 侍 台所 料理 格闘"],
 "nonsense-barber":["skill","lz","無茶な注文に応えろ","理髪店 床屋 美容師 散髪 髪 ネギ"],
@@ -126,7 +126,7 @@ window.CATALOG = {
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "romaji-rocket", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "scooter-luge-king": 3.2};
