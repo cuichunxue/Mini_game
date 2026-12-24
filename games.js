@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "221";
+window.GAMES_VERSION = "224";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1042,16 +1042,6 @@ window.GAMES = [
     accent: "#bdf0ff"
   },
   {
-    id: "romaji-rocket",
-    title: "ローマじロケット ぎんがタイピングだいぼうけん",
-    description: "いんせきに閉じこめられたなかまを、ローマ字タイピングで助け出す3D宇宙ぼうけん。6つの星と巨大ボス、256のことば、60びょうチャレンジ。れんしゅうモードは次のキーが光るので、はじめての子でも安心。スマホの画面キーボードでもパソコンでも遊べます。",
-    path: "games/romaji-rocket/index.html",
-    noAudioHelper: true,
-    emoji: "🚀",
-    color: "#2a1f7a",
-    accent: "#ffd93d"
-  },
-  {
     id: "goken-karate",
     title: "剛拳空手 GŌKEN KARATE",
     description: "拳ひとつで、機械の武者に挑め。突き・蹴り・受け・避けをつないで戦う3D空手アクション。武器が光った瞬間に受ければ「払い」、そこから突けば一撃必殺。矢も打ち返せる。白帯から師範まで、夜の道場・竹林・雪の寺・炎の城・天守をめぐる全10試合と、極意を選んで進む百人組手。",
@@ -1165,86 +1155,5 @@ window.GAMES = [
     emoji: "🎯",
     color: "#2f5fa8",
     accent: "#ffcf4a"
-  },
-  {
-    id: "math-adventure-king",
-    title: "MATH ADVENTURE KING 3D",
-    description: "小学3年生の算数が、きみのぶきになる3D大冒険！九九でドラゴンのたてをぴったりこわし、わり算でほう石を山分け、分数の板でようがんに橋をかけよう。3つの冒険、全30ステージ。ペットのドラゴンを進化させ、集めたほう石で自分の島を育てよう。",
-    path: "games/math-adventure-king/index.html",
-    emoji: "🐲",
-    color: "#0f7fb0",
-    accent: "#ffd02e"
-  },
-  {
-    id: "kanji-magic-king",
-    title: "KANJI MAGIC KING 3D 漢字魔法",
-    description: "小学3年生の漢字200字が、ぜんぶ魔法になる3D大冒険！「氷」と書けば川がこおり、「橋」と書けば橋がかかる。書き順は200字すべて一画ずつチェック。100ステージの冒険、合体研究所、モンスターバトル、ランニング、漢字探偵、ペット育成、世界建設の7モード。わすれたころに出る復習と、おうちの人が見られる習得状況つき。",
-    path: "games/kanji-magic-king/index.html",
-    emoji: "🪄",
-    color: "#1c4a8a",
-    accent: "#f3b52f"
-  },
-  {
-    id: "math-adventure-king-5",
-    title: "MATH ADVENTURE KING 5 小5算数",
-    description: "小学5年生の算数で世界を動かす3D大冒険！割合でお店を経営、速さでレースのゲートをくぐり、体積で町を水から守り、公倍数と平均で工場を動かす。答えがそのまま3Dの世界で動き、まちがえると水があふれたり車がぶつかったり。4ワールド40ステージ。図で分かるヒントと、おうちの人が見られる単元ごとの正答率つき。",
-    path: "games/math-adventure-king-5/index.html",
-    emoji: "🌍",
-    color: "#1d6fd0",
-    accent: "#ffd23c"
-  },
-  {
-    id: "math-adventure-king-6",
-    title: "MATH ADVENTURE KING 6 小6算数",
-    description: "小学6年生の算数で赤い惑星に文明をきずく3D大冒険！対称な図形で宇宙船を設計、比で燃料を調合、円の面積でドーム都市を建設。体積、比例と反比例、文字と式、縮図、場合の数、データの活用など12ゲーム300ステージ。得意・不得意に合わせて難しさが変わり、まちがえた単元は日をあけて復習に出る。",
-    path: "games/math-adventure-king-6/index.html",
-    emoji: "🚀",
-    color: "#7a3150",
-    accent: "#ffc233"
-  },
-  {
-    id: "math-adventure-king-4",
-    title: "MATH ADVENTURE KING 4 小4算数",
-    description: "小学4年生の算数で未来都市を育てる3D大冒険！角度をはかって撃つ大砲、面積ぴったりの街づくり、計算の順序と（ ）で戦うドラゴンバトル、小数の計算で飛ぶロケット、筆算で宝を山分けする海賊。5モード50ステージ、制限時間なし。まちがえた問題はリベンジで再登場。おうちの人が見られる単元ごとの正答率つき。",
-    path: "games/math-adventure-king-4/index.html",
-    emoji: "🏙️",
-    color: "#1476dc",
-    accent: "#ffd02e"
-  },
-  {
-    id: "genius-world-king",
-    title: "GENIUS WORLD KING 3D",
-    description: "無人島で7日間くらす3Dサバイバル学習アドベンチャー！島を歩いて水や食べ物を集め、材料を組み合わせて道具を発明。川のわたり方も、仲間のけんかの解決も、船への合図も、答えは一つじゃない。小1〜小6まで学年をえらべて、ふりがなつき。計算・英語・観察・協力など20の能力の記録を、おうちの人が見られる。",
-    path: "games/genius-world-king/index.html",
-    emoji: "🏝️",
-    color: "#06506b",
-    accent: "#ffd23f"
-  },
-  {
-    id: "physics-genius-king",
-    title: "PHYSICS GENIUS KING 3D 理科・物理",
-    description: "予想して、実験して、しくみがわかる3D物理ゲーム！巨大な岩をてこで持ち上げ、磁石で道を曲げ、鏡で光を飛ばし、沈まない船を作る。てこ・磁石・摩擦・光・電気・浮力・風・滑車・バネ・振り子・重力・ドミノ・音・温度・発明の15ゲーム各20ステージ。小1〜小6の学年別、発見図鑑とおうちの人向けの記録つき。",
-    path: "games/physics-genius-king/index.html",
-    emoji: "🔬",
-    color: "#ffc51f",
-    accent: "#e8412c"
-  },
-  {
-    id: "genius-detective-king",
-    title: "GENIUS DETECTIVE KING 3D",
-    description: "町や学校や博物館を歩いて証拠を集める3D探偵アドベンチャー！聞きこみをして、仮説を立て、再現実験で確かめて、証拠を示して真相を解く。小1〜小6まで学年別の12事件と、答えが必ず1つになる自動生成の「おまかせ事件」。解決するたびに道具がふえて探偵ランクが上がる。ふりがなつき・制限時間なし。おうちの人が見られる推理の記録つき。",
-    path: "games/genius-detective-king/index.html",
-    emoji: "🔍",
-    color: "#3d1f52",
-    accent: "#8ff0cf"
-  },
-  {
-    id: "science-genius-king",
-    title: "SCIENCE GENIUS KING 3D",
-    description: "20分野の3D研究所で、条件を変えて・結果を予想して・実験する小学生向けの科学ゲーム。化学、植物、昆虫、生態系、火山、地震、天気、宇宙、月、電気、てこ、深海など98のミッションと、赤血球になって血管を進み体のなぞを解く「人体大冒険」。3〜6年の学年で選べて、ふりがなつき。科学図鑑と学習記録あり。",
-    path: "games/science-genius-king/index.html",
-    emoji: "🧪",
-    color: "#14304c",
-    accent: "#ffd91a"
   }
 ];
