@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "242";
+window.GAMES_VERSION = "243";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1200,5 +1200,14 @@ window.GAMES = [
     emoji: "🦖",
     color: "#e8321f",
     accent: "#ffc447",
+  },
+  {
+    id: "cake-empire-king",
+    title: "CAKE EMPIRE KING",
+    description: "小さなケーキ屋1軒から世界1,000店舗をめざす、かわいい3Dの会社経営ゲーム。CAKE SHOP KINGの第2弾。作る数と値段を決め、出店、人材、新商品、工場、物流、海外進出へ。学年に合わせて計算や説明が変わり、大人向けの上級もある。自動で保存され、続きから遊べる",
+    path: "games/cake-empire-king/index.html",
+    emoji: "🍰",
+    color: "#d92f56",
+    accent: "#ffd23e",
   },
 ];
