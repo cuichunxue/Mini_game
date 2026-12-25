@@ -95,3 +95,9 @@ python3 tools/build.py --bump
 python3 -m http.server 8000
 # http://localhost:8000/ を開く
 ```
+
+## ライセンス
+
+Copyright (c) 2026 Sai. All rights reserved. オープンソースではありません。複製・改変・再配布・営利利用には事前の許可が必要です。条件は [LICENSE](LICENSE) を見てください。
+
+他の作者の素材には、それぞれのライセンスが適用されます（[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
