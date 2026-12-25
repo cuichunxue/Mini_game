@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "243";
+window.GAMES_VERSION = "244";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1209,5 +1209,14 @@ window.GAMES = [
     emoji: "🍰",
     color: "#d92f56",
     accent: "#ffd23e",
+  },
+  {
+    id: "joust-king",
+    title: "JOUST KING 3D",
+    description: "中世の競技場で馬を走らせ、巨大な長棒で相手の騎士を数百メートル吹き飛ばす3D物理ゲーム。押したまま狙い、輪が金色になった瞬間に離して突く片手操作。城壁や鐘楼、火薬樽、石柱ドミノに突っ込む珍事件つき。7つの種目と5種類の長棒",
+    path: "games/joust-king/index.html",
+    emoji: "🐴",
+    color: "#c4141c",
+    accent: "#ffcd45",
   },
 ];
