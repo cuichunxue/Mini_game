@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "238";
+window.GAMES_VERSION = "239";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1182,5 +1182,14 @@ window.GAMES = [
     emoji: "🦟",
     color: "#e8213c",
     accent: "#ffc93c",
+  },
+  {
+    id: "dragon-flight-king",
+    title: "DRAGON FLIGHT KING",
+    description: "飛竜に乗って夕暮れの東京を飛ぶ60秒の3Dフライト。ビルの壁すれすれを抜けるほど高得点、続ければコンボ倍率が最大6倍。急降下で加速し、縮小で路地へ、巨大化でビルを粉砕、最後は黄金龍に覚醒して時速2,000km。広い空から嵐、紅い空まで全5レベル",
+    path: "games/dragon-flight-king/index.html",
+    emoji: "🐉",
+    color: "#ff4f2e",
+    accent: "#ffc84d",
   },
 ];

@@ -77,6 +77,7 @@ window.CATALOG = {
 "mosquito-room":["chaos","ls","蚊1匹に打ち上げ花火","蚊 虫 部屋 退治 スリッパ フライパン 花火 大惨事 和室"],
 "card-slash-king":["chaos","ls","炎と氷の札を投げろ","ゴキブリ 虫 トランプ カード 部屋 炎 氷 雷 風 大惨事 退治"],
 "blow-dart-king":["chaos","ls","部屋ごと吹き飛ばせ","ハエ 虫 吹き矢 的 狙う 部屋 大惨事 退治 ダーツ"],
+"dragon-flight-king":["sky","vsq","飛竜で東京のビルをすり抜けろ","ドラゴン 竜 龍 飛竜 東京 ビル 空 飛ぶ フライト 巨大化 覚醒"],
 "mosquito-battle-king":["battle","ls","蚊になって巨大な人間と決闘","蚊 虫 吸血 人間 3D アクション 必殺技 部屋 夏 ボス バトル"],
 "crazy-mouse-king":["chaos","ls","ネズミになって会社で大暴れ","ネズミ ねずみ マウス オフィス 会社 社員 部長 社長 カツラ 巨大化 破壊 3D アクション コメディ 逃走"],
 "office-patrol-king":["chaos","ls","居眠り社員をヘリで起こせ","オフィス 会社 居眠り 社員 社長 会議 ヘリコプター 仕事 残業 観察 シューティング 目覚まし 3D"],
@@ -138,7 +139,7 @@ window.CATALOG = {
 };
 
 /* 一面（トップの大きな写真）に日替わりで出すゲーム。thumbs/big-<id>.webp が必要 */
-window.HEROES = ["mosquito-battle-king", "crazy-mouse-king", "office-patrol-king", "card-slash-king", "blow-dart-king", "dance-gun-king", "love-gun-king", "phone-break-king", "goken-karate", "tokyo-highway-king", "christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
+window.HEROES = ["dragon-flight-king", "mosquito-battle-king", "crazy-mouse-king", "office-patrol-king", "card-slash-king", "blow-dart-king", "dance-gun-king", "love-gun-king", "phone-break-king", "goken-karate", "tokyo-highway-king", "christmas-gift-escape", "ice-ball-master", "drift-parking-king", "fart-candle-king", "sneeze-king", "air-slash-king", "spring-run-king", "mosquito-fighter-king", "kurukuru-anime", "ice-cube-escape", "washer-escape", "paper-escape-king", "ant-survival-king", "rugby-king", "scooter-luge-king", "snow-drift-king", "balloon-king-3d", "fuji-earth-dive-king", "dodge-king", "bag-surf-king", "kanpai-king", "pacific-storm-king", "plane-landing-king", "neon-jump-king", "water-ski-king", "umbrella-slide-king", "crossing-king", "ramen-king-3d", "javelin", "moon-slice-king", "shuriken-king"];
 
 /* 最初の読み込みが大きいゲーム（通信量のめやす MB）。読み込み中の案内に使う */
 window.BIG = {"tokyo-sky-king": 1.5, "dance-sync-king": 3.8, "shuriken-king": 1.2, "balloon-king-3d": 1.7, "rugby-king": 1.5, "ski-drift-king": 1.7, "ice-slide-king": 1.2, "snow-drift-king": 10.7, "drift-parking-king": 5.3, "tokyo-highway-king": 1.7, "goken-karate": 1.2, "scooter-luge-king": 3.2};
