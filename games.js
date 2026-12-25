@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "244";
+window.GAMES_VERSION = "245";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1218,5 +1218,14 @@ window.GAMES = [
     emoji: "🐴",
     color: "#c4141c",
     accent: "#ffcd45",
+  },
+  {
+    id: "basket-king",
+    title: "1 ON 1 BASKET KING",
+    description: "1対1の3Dストリートバスケ。相手が傾いた逆へ切り返して転ばせ、ダンクとブロックで先に11点を取る。ゲージがたまると青い稲妻のZONEに突入。攻め方を読んで守りを変えてくる5人の相手を倒し、王座を奪え",
+    path: "games/basket-king/index.html",
+    emoji: "🏀",
+    color: "#f2541b",
+    accent: "#f5c93a",
   },
 ];
