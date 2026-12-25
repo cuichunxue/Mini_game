@@ -117,11 +117,12 @@ window.LCKGfx = function (glcv, K) {
   /* ---------- people built from joints ---------- */
   const lathe = (pr, seg) => new T3.LatheGeometry(pr.map(([y, r]) => new T3.Vector2(Math.max(r, 0.0001), y)), seg || 14);
   const GEO = {
-    thigh: lathe([[0, 0.082], [0.2, 0.088], [0.55, 0.074], [0.85, 0.056], [1, 0.054]]),
-    short: lathe([[-0.06, 0.09], [0.1, 0.102], [0.5, 0.114], [0.62, 0.118], [0.615, 0.108]], 16),
-    calf: lathe([[0, 0.054], [0.12, 0.057], [0.3, 0.063], [0.45, 0.057], [0.75, 0.04], [1, 0.037]]),
+    thigh: lathe([[0, 0.082], [0.2, 0.088], [0.55, 0.074], [0.85, 0.058], [1, 0.0555]]),
+    short: lathe([[-0.2, 0.001], [-0.17, 0.05], [-0.09, 0.085], [0.06, 0.102], [0.5, 0.114], [0.6, 0.117], [0.605, 0.112], [0.6, 0.085], [0.56, 0.07]], 20),
+    sock: lathe([[0.17, 0.05], [0.175, 0.066], [0.22, 0.067], [0.23, 0.0635], [0.32, 0.066], [0.45, 0.06], [0.75, 0.043], [1, 0.04]], 16),
+    calf: lathe([[0, 0.0555], [0.12, 0.056], [0.3, 0.063], [0.45, 0.057], [0.75, 0.04], [1, 0.037]]),
     uarm: lathe([[0, 0.05], [0.3, 0.05], [0.7, 0.042], [1, 0.037]], 12),
-    sleeve: lathe([[-0.1, 0.04], [0, 0.064], [0.35, 0.064], [0.68, 0.07], [0.67, 0.06]], 14),
+    sleeve: lathe([[-0.22, 0.001], [-0.2, 0.026], [-0.14, 0.047], [-0.06, 0.06], [0.04, 0.066], [0.35, 0.064], [0.68, 0.07], [0.67, 0.06]], 14),
     farm: lathe([[0, 0.037], [0.2, 0.041], [0.6, 0.033], [1, 0.024]], 12),
     torso: lathe([[-0.06, 0.158], [0.02, 0.16], [0.2, 0.15], [0.42, 0.17], [0.62, 0.196], [0.76, 0.208], [0.85, 0.192], [0.92, 0.135], [0.97, 0.075], [1, 0.062]], 26),
     neck: lathe([[0, 0.056], [0.5, 0.05], [1, 0.054]], 12),
@@ -158,7 +159,7 @@ window.LCKGfx = function (glcv, K) {
       const plain = phong(o.shirt, { shininess: o.metal ? 70 : 5 }), shorts = phong(o.shorts, { side: T3.DoubleSide, shininess: 5 }), sock = phong(o.sock, { shininess: 5 }), boot = phong(o.boot, { shininess: 70, specular: 0x666666 }), hair = phong(o.hair, { shininess: 25 }), glove = phong(o.glove || o.skin, { shininess: 10 });
       const slv = phong(o.shirt, { side: T3.DoubleSide, shininess: o.metal ? 70 : 5 });
       const add = (g, m) => { const k = new T3.Mesh(g, m); k.castShadow = true; k.receiveShadow = true; this.g.add(k); return k; };
-      this.leg = [0, 1].map(() => ({ th: add(GEO.thigh, skin), sh: add(GEO.short, shorts), kn: add(GEO.ball, skin), ca: add(GEO.calf, sock), bo: add(GEO.boot, boot) }));
+      this.leg = [0, 1].map(() => ({ th: add(GEO.thigh, skin), sh: add(GEO.short, shorts), kn: add(GEO.ball, skin), ca: add(GEO.calf, skin), so: add(GEO.sock, sock), bo: add(GEO.boot, boot) }));
       this.arm = [0, 1].map(() => ({ ua: add(GEO.uarm, o.longSleeve ? plain : skin), sl: add(GEO.sleeve, slv), el: add(GEO.ball, o.longSleeve ? plain : skin), fa: add(GEO.farm, o.longSleeve ? plain : skin), ha: this.hand(add, glove, o.glove) }));
       this.extra = o.four ? [0, 1].map(() => ({ ua: add(GEO.farm, skin), ha: this.hand(add, glove, true) })) : [];
       this.to = add(GEO.torso, shirt); this.pe = add(GEO.ball, shorts); this.nk = add(GEO.neck, skin); this.shl = [add(GEO.ball, plain), add(GEO.ball, plain)];
@@ -193,7 +194,7 @@ window.LCKGfx = function (glcv, K) {
       legs.forEach(([n, k, ft, sd], i) => {
         const L = this.leg[i], hip = o['h' + 'p' + n] || o.hip.clone().addScaledVector(rt, sd * 0.088 * s).addScaledVector(up, -0.04 * s);
         const an = ft.clone(); if (!q['t' + n]) an.y += 0.07 * s;
-        this.bone(L.th, hip, k, s); this.bone(L.sh, hip, k, s); L.kn.position.copy(k); L.kn.scale.setScalar(0.056 * s); this.bone(L.ca, k, an, s);
+        this.bone(L.th, hip, k, s); this.bone(L.sh, hip, k, s); L.kn.position.copy(k); L.kn.scale.setScalar(0.0555 * s); this.bone(L.ca, k, an, s); this.bone(L.so, k, an, s);
         L.bo.position.copy(an).addScaledVector(Y1, -0.025 * s); L.bo.scale.setScalar(s);
         const td = q['t' + n] ? va.subVectors(o['t' + n], an).normalize().clone() : (Math.abs(up.y) > 0.6 ? f.clone() : va.subVectors(an, k).normalize().multiplyScalar(0.7).add(f).normalize().clone());
         const side = new T3.Vector3().crossVectors(Y1, td); if (side.lengthSq() < 1e-4) side.copy(rt); side.normalize(); mB.makeBasis(side, new T3.Vector3().crossVectors(td, side), td); L.bo.quaternion.setFromRotationMatrix(mB);
@@ -202,7 +203,7 @@ window.LCKGfx = function (glcv, K) {
         const A = this.arm[i], sh = o['sh' + n], e = o['e' + n], h = o['h' + n];
         this.bone(A.ua, sh, e, s); this.bone(A.sl, sh, e, s); A.el.position.copy(e); A.el.scale.setScalar(0.038 * s); this.bone(A.fa, e, h, s);
         A.ha.position.copy(h); A.ha.quaternion.setFromUnitVectors(Y1, va.subVectors(h, e).normalize());
-        this.shl[i].position.copy(sh); this.shl[i].scale.setScalar(0.064 * s);
+        this.shl[i].position.copy(sh); this.shl[i].scale.setScalar(0.054 * s);
       });
       if (this.extra.length && o.mL) [['mL', 'h2L'], ['mR', 'h2R']].forEach(([a, b], i) => { const A = this.extra[i]; this.bone(A.ua, o[a], o[b], s * 1.4); A.ha.position.copy(o[b]); A.ha.quaternion.setFromUnitVectors(Y1, va.subVectors(o[b], o[a]).normalize()); });
       this.hd.position.copy(o.head).addScaledVector(up, 0.02 * s);
@@ -447,9 +448,9 @@ window.LCKGfx = function (glcv, K) {
     const td = nrm(add(add(mul(up, Math.cos(lean)), mul(f, Math.sin(lean))), mul(r, tilt)));
     const twist = 0.5 * sw * (1 - hit) - 0.55 * hit * (1 - 0.5 * fol) + Math.sin(ph) * 0.18 * ra, sr = nrm(add(mul(r, Math.cos(twist)), mul(f, -Math.sin(twist))));
     const chest = add(pel, mul(td, 0.5)), q = { hip: pel, neck: add(pel, mul(td, 0.6)), head: add(add(pel, mul(td, 0.775)), mul(f, 0.025)) };
-    const leg = (n, side, a, bend, out) => { const h = add(pel, add(mul(r, side * 0.095), V(0, -0.04, 0))), d1 = nrm(add(add(mul(f, Math.sin(a)), mul(up, -Math.cos(a))), mul(r, side * out))), kn = add(h, mul(d1, 0.45)), b = a - bend, d2 = nrm(add(add(mul(f, Math.sin(b)), mul(up, -Math.cos(b))), mul(r, side * out * 0.6))), an = add(kn, mul(d2, 0.4)); if (an.y < 0.085) an.y = 0.085; q['hp' + n] = h; q['k' + n] = kn; q['f' + n] = an; q['t' + n] = add(an, nrm(add(f, mul(up, an.y < 0.12 ? -0.12 : -0.35 + Math.sin(b) * 0.5)))); };
-    let aL = Math.sin(ph) * 0.85 * ra, bL = Math.max(0, -Math.cos(ph)) * 1.5 * ra + 0.12, aR = -Math.sin(ph) * 0.85 * ra, bR = Math.max(0, Math.cos(ph)) * 1.5 * ra + 0.12;
-    aL = lerp(aL, 0.2 - fol * 0.32, sw); bL = lerp(bL, 0.3 - 0.15 * hit, sw); aR = lerp(lerp(aR, -1.0, sw), 0.42, hit) + fol * 0.95; bR = lerp(lerp(bR, 1.75, sw), 0.12, hit) + fol * 0.18;
+    const leg = (n, side, a, bend, out) => { const h = add(pel, add(mul(r, side * 0.095), V(0, -0.04, 0))), d1 = nrm(add(add(mul(f, Math.sin(a)), mul(up, -Math.cos(a))), mul(r, side * out))), kn = add(h, mul(d1, 0.45)), b = a - bend, d2 = nrm(add(add(mul(f, Math.sin(b)), mul(up, -Math.cos(b))), mul(r, side * out * 0.6))), an = add(kn, mul(d2, 0.4)); if (an.y < 0.085) an.y = 0.085; q['hp' + n] = h; q['k' + n] = kn; q['f' + n] = an; const fl = 1 - ss(0.1, 0.24, an.y), pf = side > 0 ? 0.3 + 0.6 * sw * (1 - 0.4 * fol) : 0.3, n2 = add(mul(f, Math.cos(b)), mul(up, Math.sin(b))), air = add(mul(n2, Math.cos(pf)), mul(d2, Math.sin(pf))); q['t' + n] = add(an, nrm(mix(air, add(f, mul(up, -0.1)), fl))); };
+    let aL = Math.sin(ph) * 0.6 * ra, bL = Math.max(0, -Math.cos(ph)) * 1.05 * ra + 0.12, aR = -Math.sin(ph) * 0.6 * ra, bR = Math.max(0, Math.cos(ph)) * 1.05 * ra + 0.12;
+    aL = lerp(aL, 0.2 - fol * 0.32, sw); bL = lerp(bL, 0.3 - 0.15 * hit, sw); aR = lerp(lerp(aR, -0.62, sw), 0.34, hit) + fol * 0.8; bR = lerp(lerp(bR, 1.3, sw), 0.14, hit) + fol * 0.12;
     leg('L', -1, aL + idle * 0.05, bL, idle * 0.2); leg('R', 1, aR - idle * 0.05, bR, idle * 0.2 + 0.18 * sw * (1 - hit));
     const arm = (n, side, a, out, bend) => { const s0 = add(chest, mul(sr, side * 0.178)), d = nrm(add(add(mul(f, Math.sin(a)), mul(up, -Math.cos(a))), mul(sr, side * out))), e = add(s0, mul(d, 0.29)), d2 = nrm(add(d, add(mul(f, bend), mul(up, bend * 0.5)))); q['sh' + n] = s0; q['e' + n] = e; q['h' + n] = add(e, mul(d2, 0.25)); };
     const ka = ss(0.72, 0.92, k); arm('L', -1, lerp(-Math.sin(ph) * 0.9 * ra, -0.5 + 1.3 * hit, ka), lerp(0.2 + idle * 0.25, 1.5 - 0.7 * fol, ka), lerp(0.4 + 0.9 * ra, 0.25, ka)); arm('R', 1, lerp(Math.sin(ph) * 0.9 * ra, 0.7 - 1.5 * hit, ka), lerp(0.2 + idle * 0.25, 0.55, ka), lerp(0.4 + 0.9 * ra, 0.3, ka));
