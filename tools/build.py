@@ -3,6 +3,7 @@
 
 - versions.js を作り直す: ゲームと画像ごとの中身の印（ハッシュ）。中身が変わったゲームだけ、
   遊ぶ人の端末で読み直しになる（ほかの104本はキャッシュが生きたまま）
+- 著作権表示の無いゲームの index.html に、表示を書き足す（利用条件は LICENSE）
 - --bump : games.js の GAMES_VERSION を1つ上げ、index.html の ?v= をそろえる
 - --font : 見出し用フォントを、サイトで使う文字だけに切り出し直す（fonttools と brotli が必要）
            新しい漢字をひとことや見出しに使ったときに。無い文字は端末の標準フォントで出る
@@ -19,6 +20,18 @@ if "--bump" in sys.argv:
 V = re.search(r'GAMES_VERSION = "(\d+)"', games)[1]
 for f in ("index.html", "portal.css"):  # 見出しフォントの URL は portal.css の中
     p = R / f; p.write_text(re.sub(r"\?v=\d+", f"?v={V}", p.read_text("utf8")), "utf8")
+
+NOTICE = """
+<!-- (c) 2026 Sai. All rights reserved. 無断での複製・改変・再配布・転載・販売を禁じます（同梱の第三者素材を除く）。
+     No copying, modification, redistribution or sale without permission. https://cuichunxue.github.io/Mini_game/terms.html -->
+<meta name="copyright" content="(c) 2026 Sai. All rights reserved.">
+<link rel="license" href="https://cuichunxue.github.io/Mini_game/terms.html">"""
+for p in sorted((R / "games").glob("*/index.html")):
+    b = p.read_bytes()
+    if b'<meta name="copyright"' in b[:4000]: continue
+    m = re.search(rb"<meta charset=[^>]*>", b[:4000], re.I)  # 文字コードの指定より後に置く
+    if not m: print("著作権表示を入れられない:", p); continue
+    p.write_bytes(b[:m.end()] + NOTICE.encode() + b[m.end():])
 
 shared = b"".join(f.read_bytes() for f in sorted((R / "games/shared").rglob("*")) if f.is_file())
 ver, missing = {}, []
