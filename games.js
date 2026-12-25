@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "245";
+window.GAMES_VERSION = "246";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1227,5 +1227,14 @@ window.GAMES = [
     emoji: "🏀",
     color: "#f2541b",
     accent: "#f5c93a",
+  },
+  {
+    id: "desert-rally-king",
+    title: "DESERT RALLY KING 3D",
+    description: "黄金の砂丘を最高300km/hで駆けるラリーレース。ドリフトでブーストをため、巨大砂丘から数百メートルの大ジャンプ。空中で車体を地面と平行に合わせれば完璧な着地で加速する。後ろから迫る巨大砂嵐を振り切り、9台のライバルを抜け。ガレージで車の色も選べる",
+    path: "games/desert-rally-king/index.html",
+    emoji: "🏜️",
+    color: "#d9822b",
+    accent: "#f0441c",
   },
 ];
