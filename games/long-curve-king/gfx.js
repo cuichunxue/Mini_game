@@ -210,12 +210,82 @@ window.LCKGfx = function (glcv, K) {
       const hf = fz.clone().multiplyScalar(0.35).add(f).normalize(), hu = up.clone().multiplyScalar(0.7).addScaledVector(Y1, 0.3).normalize(), hx = new T3.Vector3().crossVectors(hu, hf).normalize(); mB.makeBasis(hx, new T3.Vector3().crossVectors(hf, hx), hf); this.hd.quaternion.setFromRotationMatrix(mB);
     }
   }
-  const bodies = {};
-  const body = k => bodies[k] || (scene.add((bodies[k] = new Body({
+  /* ---------- people modelled in Blender (skinned glTF); the jointed Body above stands in until they arrive ---------- */
+  const readGLB = ab => {
+    const dv = new DataView(ab), jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), off = 28 + jl, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+    const view = i => { const v = J.bufferViews[i]; return new Uint8Array(ab, off + (v.byteOffset || 0), v.byteLength); };
+    const acc = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], C = T[a.componentType], n = N[a.type], b = off + (v.byteOffset || 0) + (a.byteOffset || 0), bs = C.BYTES_PER_ELEMENT, st = v.byteStride || n * bs; if (st === n * bs) return new T3.BufferAttribute(new C(ab, b, a.count * n), n, !!a.normalized); return new T3.InterleavedBufferAttribute(new T3.InterleavedBuffer(new C(ab, b, a.count * st / bs), st / bs), n, 0, !!a.normalized); };
+    return { J, view, acc };
+  };
+  const strip = o => tex(1024, 512, (x, w, h) => { // left half: back, right half: front, bottom strip: sleeves
+    x.fillStyle = o.shirt; x.fillRect(0, 0, w, h); if (o.stripe) { x.fillStyle = o.stripe; for (let i = 0; i < 16; i++) x.fillRect(i * 64 + 20, 0, 24, h * 0.92); }
+    x.textAlign = 'center'; x.fillStyle = o.num; x.font = `212px ${ANT}`; x.fillText(o.no, w * 0.25, h * 0.66); x.font = `50px ${ANT}`; x.fillText(o.name, w * 0.25, h * 0.235);
+    x.font = `84px ${ANT}`; x.fillText(o.no, w * 0.75, h * 0.46);
+  });
+  class Human {
+    constructor(ab, o) {
+      const { J, view, acc } = readGLB(ab), sk = J.skins[0], ib = acc(sk.inverseBindMatrices).array; this.g = new T3.Group(); this.o = o; this.names = sk.joints.map(i => J.nodes[i].name); this.palm = {}; for (const s of 'LR') this.palm[s] = new T3.Vector3(...J.extras.palm[s]);
+      this.b = {}; this.rest = {}; const abs = {}; const walk = (i, p) => { const n = J.nodes[i], t = n.translation, a = [p[0] + t[0], p[1] + t[1], p[2] + t[2]]; abs[n.name] = new T3.Vector3(...a); for (const c of n.children || []) walk(c, a); }; walk(sk.joints[0], [0, 0, 0]); this.rest = abs;
+      const bones = this.names.map(n => { const b = new T3.Bone(); b.name = n; b.matrixAutoUpdate = false; this.g.add(b); this.b[n] = b; return b; }), inv = this.names.map((n, i) => new T3.Matrix4().fromArray(ib, i * 16));
+      this.skel = new T3.Skeleton(bones, inv); const im = J.images[0], url = URL.createObjectURL(new Blob([view(im.bufferView)], { type: im.mimeType })), map = new T3.TextureLoader().load(url, () => URL.revokeObjectURL(url)); map.encoding = T3.sRGBEncoding; map.flipY = false; map.anisotropy = maxAni;
+      const colr = { jersey: '#ffffff', trim: o.trim, shorts: o.shorts, shortsTrim: o.shirt, sock: o.sock, sockTrim: o.trim, boot: o.boot, sole: o.sole || '#f4f4f2', hair: o.hair, lash: '#0c0806', glove: o.glove || o.skin, gloveTrim: o.trim, skin: '#ffffff', eye: '#ffffff' };
+      const jt = strip(o); jt.flipY = false;
+      for (const p of J.meshes[0].primitives) {
+        const m = J.materials[p.material], n = m.name, g = new T3.BufferGeometry(), A = p.attributes; g.setIndex(acc(p.indices)); g.setAttribute('position', acc(A.POSITION)); g.setAttribute('normal', acc(A.NORMAL)); g.setAttribute('color', acc(A.COLOR_0)); g.setAttribute('skinIndex', acc(A.JOINTS_0)); g.setAttribute('skinWeight', acc(A.WEIGHTS_0)); if (A.TEXCOORD_0) g.setAttribute('uv', acc(A.TEXCOORD_0));
+        const gloss = { skin: [22, 0x1c1410], eye: [140, 0x999999], boot: [80, 0x555555], hair: [14, 0x0b0908], sole: [30, 0x222222] }[n] || [6, 0x070707];
+        const mt = new T3.MeshPhongMaterial({ color: col(colr[n] || '#888').multiplyScalar(J.extras.colorScale), vertexColors: true, skinning: true, side: m.doubleSided ? T3.DoubleSide : T3.FrontSide, shininess: gloss[0], specular: gloss[1], map: n === 'skin' || n === 'eye' ? map : n === 'jersey' ? jt : null });
+        const k = new T3.SkinnedMesh(g, mt); k.frustumCulled = false; k.castShadow = n !== 'eye' && n !== 'lash'; k.receiveShadow = n !== 'lash' && n !== 'eye'; k.bind(this.skel, new T3.Matrix4()); this.g.add(k);
+      }
+      this.q = {}; this.p = {}; for (const n of this.names) { this.q[n] = new T3.Quaternion(); this.p[n] = new T3.Vector3(); }
+    }
+    /* place a bone: p = world position of its joint, q = turn from the rest pose, k = stretch along rest direction d */
+    set(n, p, q, k, d) { const m = this.b[n].matrix; m.compose(p, q, ONE); if (k && Math.abs(k - 1) > 1e-3) { const e = k - 1; mB.set(1 + e * d.x * d.x, e * d.x * d.y, e * d.x * d.z, 0, e * d.x * d.y, 1 + e * d.y * d.y, e * d.y * d.z, 0, e * d.x * d.z, e * d.y * d.z, 1 + e * d.z * d.z, 0, 0, 0, 0, 1); m.multiply(mB); } this.q[n].copy(q); this.p[n].copy(p); }
+    at(par, n) { return new T3.Vector3().subVectors(this.rest[n], this.rest[par]).applyQuaternion(this.q[par]).add(this.p[par]); }
+    /* two-segment limb aimed at the joint targets, twisted so that it bends the way the body does */
+    limb(par, a, b, c, tb, tc, bend, mn, mx) {
+      const R0 = this.rest, dU = new T3.Vector3().subVectors(R0[b], R0[a]), lU = dU.length(), dL = new T3.Vector3().subVectors(R0[c], R0[b]), lL = dL.length(); dU.divideScalar(lU); dL.divideScalar(lL);
+      const pa = this.at(par, a), wU = new T3.Vector3().subVectors(tb, pa), kU = clamp(wU.length() / lU, mn, mx); wU.normalize();
+      const q = new T3.Quaternion().setFromUnitVectors(dU.clone().applyQuaternion(this.q[par]), wU).multiply(this.q[par]);
+      const pb = pa.clone().addScaledVector(wU, lU * kU), wL = new T3.Vector3().subVectors(tc, pb), kL = clamp(wL.length() / lL, mn, mx); wL.normalize();
+      const r = bend.clone().applyQuaternion(q); r.addScaledVector(wU, -r.dot(wU)).normalize(); const d = wL.clone().addScaledVector(wU, -wL.dot(wU)), s = d.length();
+      if (s > 0.02) { d.divideScalar(s); const an = Math.atan2(new T3.Vector3().crossVectors(r, d).dot(wU), r.dot(d)), w = clamp((s - 0.08) / 0.35, 0, 1); q.premultiply(Q0.setFromAxisAngle(wU, clamp(an, -1.5, 1.5) * w * w * (3 - 2 * w))); }
+      this.set(a, pa, q, kU, dU); const ql = new T3.Quaternion().setFromUnitVectors(dL.clone().applyQuaternion(q), wL).multiply(q); this.set(b, pb, ql, kL, dL); return pb.clone().addScaledVector(wL, lL * kL);
+    }
+    pose(q, fwd) {
+      const o = {}; for (const k in q) if (q[k] && q[k].x !== undefined) o[k] = v3(q[k]);
+      const f = new T3.Vector3(-fwd.x, fwd.y, fwd.z).normalize(), up = new T3.Vector3().subVectors(o.neck, o.hip).normalize(), rt = new T3.Vector3().subVectors(o.shL, o.shR);
+      if (new T3.Vector3().crossVectors(rt, up).dot(f) < 0) { for (const k in o) if (k.endsWith('L')) { const r = k.slice(0, -1) + 'R', t = o[k]; o[k] = o[r]; o[r] = t; } rt.negate(); }
+      const basis = (r, u) => { const z = new T3.Vector3().crossVectors(r, u).normalize(), x = new T3.Vector3().crossVectors(u, z).normalize(); return new T3.Quaternion().setFromRotationMatrix(mB.makeBasis(x, u, z)); };
+      const R0 = this.rest, qc = basis(rt, up), pu = up.clone().multiplyScalar(0.55).addScaledVector(Y1, Math.abs(up.y) > 0.5 ? 0.45 : 0).normalize(), pr = o.hpL ? new T3.Vector3().subVectors(o.hpL, o.hpR) : rt, qp = basis(pr, pu);
+      const anc = new T3.Vector3(0, (R0.thL.y + R0.thR.y) / 2 + 0.035, R0.thL.z).sub(R0.pelvis).applyQuaternion(qp); this.set('pelvis', o.hip.clone().sub(anc), qp);
+      this.set('spine', this.at('pelvis', 'spine'), qp.clone().slerp(qc, 0.5)); this.set('chest', this.at('spine', 'chest'), qc);
+      const hf = new T3.Vector3(0, 0, 1).applyQuaternion(qc).multiplyScalar(0.35).add(f).normalize(), hu = up.clone().multiplyScalar(0.7).addScaledVector(Y1, 0.3).normalize(), hx = new T3.Vector3().crossVectors(hu, hf).normalize(), qh = new T3.Quaternion().setFromRotationMatrix(mB.makeBasis(hx, new T3.Vector3().crossVectors(hf, hx), hf));
+      this.set('neck', this.at('chest', 'neck'), qc.clone().slerp(qh, 0.45)); this.set('head', this.at('neck', 'head'), qh);
+      for (const s of 'LR') {
+        const ad = new T3.Vector3().subVectors(o['e' + s], o['sh' + s]).normalize(), rd = new T3.Vector3().subVectors(R0['fa' + s], R0['ua' + s]).normalize().applyQuaternion(qc);
+        this.set('cl' + s, this.at('chest', 'cl' + s), new T3.Quaternion().setFromUnitVectors(rd, ad).multiply(qc).slerp(qc, 0.8));
+        // keep the game's arm directions, whatever the modelled shoulder width is
+        const sh = this.at('cl' + s, 'ua' + s), sd = sh.clone().sub(o['sh' + s]).multiplyScalar(0.6); const e = o['e' + s].clone().add(sd), h = o['h' + s].clone().addScaledVector(sd, 0.4);
+        const w = this.limb('cl' + s, 'ua' + s, 'fa' + s, 'ha' + s, e, h, new T3.Vector3(0, 0, 1), 0.93, 1.22); let qa = this.q['fa' + s].clone();
+        { const ax = new T3.Vector3().subVectors(R0['ha' + s], R0['fa' + s]).normalize().applyQuaternion(qa), p = this.palm[s].clone().applyQuaternion(qa), aim = this.o.glove ? f : this.p.chest.clone().addScaledVector(up, -0.1).sub(w), t = aim.clone().addScaledVector(ax, -aim.dot(ax)); if (t.length() > 0.05) { t.normalize(); p.addScaledVector(ax, -p.dot(ax)).normalize(); const a = clamp(Math.atan2(new T3.Vector3().crossVectors(p, t).dot(ax), p.dot(t)), -1.6, 1.6); qa.premultiply(Q0.setFromAxisAngle(ax, a)); this.set('fa' + s, this.p['fa' + s].clone(), new T3.Quaternion().setFromAxisAngle(ax, a * 0.45).multiply(this.q['fa' + s])); } }
+        this.set('ha' + s, w, qa);
+        const k = o['k' + s], an = o['f' + s].clone(); if (!o['t' + s]) an.y += 0.065; an.y -= 0.008;
+        const wa = this.limb('pelvis', 'th' + s, 'ca' + s, 'fo' + s, k, an, new T3.Vector3(0, 0, -1), 0.94, 1.08);
+        const td = o['t' + s] ? new T3.Vector3().subVectors(o['t' + s], o['f' + s]).normalize() : Math.abs(up.y) > 0.6 ? f.clone() : new T3.Vector3().subVectors(an, k).normalize().multiplyScalar(0.7).add(f).normalize();
+        const side = new T3.Vector3().crossVectors(Y1, td); if (side.lengthSq() < 0.02) side.set(1, 0, 0).applyQuaternion(qp); side.normalize(); const y = new T3.Vector3().crossVectors(td, side).normalize();
+        this.set('fo' + s, wa, new T3.Quaternion().setFromRotationMatrix(mB.makeBasis(side, y, td)));
+      }
+      this.g.updateMatrixWorld(true);
+    }
+  }
+  const ONE = new T3.Vector3(1, 1, 1);
+  const bodies = {}, LOOK = {
     kicker: { skin: '#c68a62', hair: '#1c120c', shirt: '#d9281a', trim: '#ffd23f', num: '#ffffff', no: '10', name: 'KING', shorts: '#f1f1ef', sock: '#d9281a', boot: '#ff7a1a' },
-    keeper: { skin: '#d09a74', hair: '#3a2415', shirt: '#b8e01e', trim: '#1b2a12', num: '#16210a', no: '1', name: 'KEEPER', shorts: '#16181d', sock: '#b8e01e', boot: '#f2f2f2', glove: '#ffffff', longSleeve: true },
+    keeper: { skin: '#d09a74', hair: '#3a2415', shirt: '#b8e01e', trim: '#1b2a12', num: '#16210a', no: '1', name: 'KEEPER', shorts: '#16181d', sock: '#b8e01e', boot: '#f2f2f2', sole: '#ff7a1a', glove: '#ffffff', longSleeve: true },
     boss: { skin: '#8792a5', hair: '#222', shirt: '#59657a', trim: '#ff4b3a', num: '#ffcf3a', no: '1', name: 'TITAN', shorts: '#2a303b', sock: '#454e5e', boot: '#c43a2c', glove: '#ff4b3a', longSleeve: true, metal: true, four: true, scale: 1.5 },
-  }[k])).g), bodies[k]);
+  };
+  const body = k => bodies[k] || (scene.add((bodies[k] = new Body(LOOK[k])).g), bodies[k]);
+  for (const k of ['kicker', 'keeper']) fetch(k + '.glb?v=1').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(async ab => { if (document.fonts) await document.fonts.ready; const h = new Human(ab, LOOK[k]), old = bodies[k]; if (old) { h.g.visible = old.g.visible; scene.remove(old.g); } bodies[k] = h; scene.add(h.g); }).catch(e => console.warn('model', k, e));
 
   /* ---------- ball ---------- */
   const ballTex = tex(1024, 512, (x, w, h) => {
@@ -452,8 +522,8 @@ window.LCKGfx = function (glcv, K) {
     let aL = Math.sin(ph) * 0.6 * ra, bL = Math.max(0, -Math.cos(ph)) * 1.05 * ra + 0.12, aR = -Math.sin(ph) * 0.6 * ra, bR = Math.max(0, Math.cos(ph)) * 1.05 * ra + 0.12;
     aL = lerp(aL, 0.2 - fol * 0.32, sw); bL = lerp(bL, 0.3 - 0.15 * hit, sw); aR = lerp(lerp(aR, -0.62, sw), 0.34, hit) + fol * 0.8; bR = lerp(lerp(bR, 1.3, sw), 0.14, hit) + fol * 0.12;
     leg('L', -1, aL + idle * 0.05, bL, idle * 0.2); leg('R', 1, aR - idle * 0.05, bR, idle * 0.2 + 0.18 * sw * (1 - hit));
-    const arm = (n, side, a, out, bend) => { const s0 = add(chest, mul(sr, side * 0.178)), d = nrm(add(add(mul(f, Math.sin(a)), mul(up, -Math.cos(a))), mul(sr, side * out))), e = add(s0, mul(d, 0.29)), d2 = nrm(add(d, add(mul(f, bend), mul(up, bend * 0.5)))); q['sh' + n] = s0; q['e' + n] = e; q['h' + n] = add(e, mul(d2, 0.25)); };
-    const ka = ss(0.72, 0.92, k); arm('L', -1, lerp(-Math.sin(ph) * 0.9 * ra, -0.5 + 1.3 * hit, ka), lerp(0.2 + idle * 0.25, 1.5 - 0.7 * fol, ka), lerp(0.4 + 0.9 * ra, 0.25, ka)); arm('R', 1, lerp(Math.sin(ph) * 0.9 * ra, 0.7 - 1.5 * hit, ka), lerp(0.2 + idle * 0.25, 0.55, ka), lerp(0.4 + 0.9 * ra, 0.3, ka));
+    const arm = (n, side, a, out, bend) => { const s0 = add(chest, mul(sr, side * 0.178)), d = nrm(add(add(mul(f, Math.sin(a)), mul(up, -Math.cos(a))), mul(sr, side * out))), e = add(s0, mul(d, 0.29)), d2 = nrm(add(d, add(mul(f, bend), mul(up, bend * (0.5 + 0.35 * ra))))); q['sh' + n] = s0; q['e' + n] = e; q['h' + n] = add(e, mul(d2, 0.25)); };
+    const ka = ss(0.72, 0.92, k); arm('L', -1, lerp((-Math.sin(ph) * 0.75 - 0.28) * ra, -0.5 + 1.3 * hit, ka), lerp(0.2 + idle * 0.25, 1.5 - 0.7 * fol, ka), lerp(0.4 + 0.9 * ra, 0.25, ka)); arm('R', 1, lerp((Math.sin(ph) * 0.75 - 0.28) * ra, 0.7 - 1.5 * hit, ka), lerp(0.2 + idle * 0.25, 0.55, ka), lerp(0.4 + 0.9 * ra, 0.3, ka));
     return { q, f, pel };
   }
 
@@ -494,5 +564,5 @@ window.LCKGfx = function (glcv, K) {
     sPos.set([X0, Y0, 0, X0, Y1b, 0, X1, Y1b, 0, X1, Y0, 0], p); sUv.set([u + e, v - e, u + e, v - 0.125 + e, u + 0.125 - e, v - 0.125 + e, u + 0.125 - e, v - e], q); sA.fill(a, sn * 4, sn * 4 + 4); sn++;
   }
   function flushSprites() { if (!sn) return; sg.setDrawRange(0, sn * 6); for (const k of ['position', 'uv', 'al']) { const a = sg.attributes[k]; a.updateRange.count = sn * 4 * a.itemSize; a.needsUpdate = true; } R.setViewport(0, 0, W, H); R.render(sScene, sCam); sn = 0; }
-  return { sprite, flushSprites, build, resize, frame, canvas: glcv, R, rebuild() { stageKey = ''; } };
+  return { sprite, flushSprites, build, resize, frame, bodies, canvas: glcv, R, rebuild() { stageKey = ''; } };
 };
