@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "232";
+window.GAMES_VERSION = "233";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1173,5 +1173,14 @@ window.GAMES = [
     emoji: "🐭",
     color: "#ffc91f",
     accent: "#f0382b"
-  }
+  },
+  {
+    id: "mosquito-battle-king",
+    title: "MOSQUITO BATTLE KING",
+    description: "一匹の蚊になって巨大な人間と真っ向勝負の3Dアクション。刺して吸血、閃で紙一重の回避、瞬間移動と時間減速、最後は究極必殺技「時空無双」。人間は5段階で怒り狂う。制限時間120秒",
+    path: "games/mosquito-battle-king/index.html",
+    emoji: "🦟",
+    color: "#e8213c",
+    accent: "#ffc93c",
+  },
 ];
