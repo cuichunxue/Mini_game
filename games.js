@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "248";
+window.GAMES_VERSION = "249";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -611,7 +611,7 @@ window.GAMES = [
   {
     id: "long-curve-king",
     title: "LONG CURVE KING 超長距離・高速覚醒魔球王",
-    description: "300m先のゴールへ、自分だけの魔球を描け。指で描いた線が球速とカーブになる。ステージ攻略・エンドレス・デイリー・フリープレイ。",
+    description: "300m先のゴールへ、自分だけの魔球を描け。指で描いた弧がそのまま空を曲がり、壁もコンテナもビルも回り込む。7つの3Dステージと★21個、エンドレス・デイリー・フリープレイ。",
     path: "games/long-curve-king/index.html",
     emoji: "⚽",
     color: "#0b1a2a",
