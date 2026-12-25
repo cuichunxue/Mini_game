@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "228";
+window.GAMES_VERSION = "232";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1164,5 +1164,14 @@ window.GAMES = [
     emoji: "🚁",
     color: "#ffd400",
     accent: "#d8341f"
+  },
+  {
+    id: "crazy-mouse-king",
+    title: "CRAZY MOUSE KING",
+    description: "ネズミ1匹 vs 社員60人、90秒の下克上。オフィスを走り回って机や複合機をなぎ倒すと、被害総額がどんどん積み上がる。部長のカツラを奪い、コーヒーで超覚醒、能力を合体させ、最後は巨大化して社員を追いかける3Dドタバタアクション。結末は4種類。",
+    path: "games/crazy-mouse-king/index.html",
+    emoji: "🐭",
+    color: "#ffc91f",
+    accent: "#f0382b"
   }
 ];
