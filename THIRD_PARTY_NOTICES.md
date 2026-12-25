@@ -52,3 +52,7 @@ THE SOFTWARE.
 ## MakeHuman（CC0）
 
 - `games/long-curve-king/keeper.glb`、`games/long-curve-king/kicker.glb`: 体の形は MakeHuman のベースメッシュ（CC0）を元にしています。
+
+## Natural Earth（パブリックドメイン）
+
+- `games/tokyo-sky-king/earth/`: 国境と海岸線は [Natural Earth](https://www.naturalearthdata.com/)（1:50m）のデータを、[world-atlas](https://github.com/topojson/world-atlas) 経由で使って描いています。
