@@ -152,15 +152,15 @@ const KEYL={day:{uKey:[1.25,1.18,1.05],uUp:[.78,.8,.84],uDn:[.42,.4,.38],uWin:0,
 const LV=[
  {nm:'一般事務所',st:1,room:[14.5,4,9.5],lt:'day',win:1,note:'まずは基本。目を閉じている人だけを撃つ。',late:2,chain:2,mix:{deep:3,back:1,nod:2,hide:1},bosses:1,start:[6.2,1.7,3.6,-2.3],
   build(){for(const x of[-3.4,3.3])island(x,-.8,5);bossSeat(0,3.2,Math.PI)},build2(){}},
- {nm:'昼食後のオフィス',st:2,room:[16,4,11],lt:'noon',win:1,note:'13時、いちばん危険な時間。机の下にもいる。',late:4,chain:2,mix:{deep:5,back:3,nod:4,hide:2,fake:2,floor:2},bosses:1,start:[6.8,1.7,4.2,-2.3],
+ {nm:'昼食後のオフィス',st:2,room:[16,4,11],lt:'noon',win:1,note:'13時、いちばん危険な時間。机の下にもいる。',late:4,inf:2,path:[[7.2,-4.4],[-7.2,-4.4]],chain:2,mix:{deep:5,back:3,nod:4,hide:2,fake:2,floor:2},bosses:1,start:[6.8,1.7,4.2,-2.3],
   build(){const o={lunch:1};island(-4.2,-1.2,5,o);island(3.9,-1.2,5,o);island(-3.6,2.9,3,o);bossSeat(1.6,3.9,Math.PI)}},
- {nm:'退屈な会議室',st:3,room:[13,4.2,11],lt:'dim',wall:'#d9d6e2',floor:'#5c5a78',note:'暗い部屋。まぶたに目を描いている社員に注意。',late:3,chain:3,mix:{deep:2,back:2,nod:4,hide:3,fake:3,paint:4},bosses:1,start:[0,1.9,4.6,Math.PI],
+ {nm:'退屈な会議室',st:3,room:[13,4.2,11],lt:'dim',wall:'#d9d6e2',floor:'#5c5a78',note:'暗い部屋。まぶたに目を描いている社員に注意。',late:3,inf:3,path:[[5.3,4.3],[5.3,-4.2]],chain:3,mix:{deep:2,back:2,nod:4,hide:3,fake:3,paint:4},bosses:1,start:[0,1.9,4.6,Math.PI],
   build(){const Z=-RM[2]/2;card(0,1.85,Z+.03,0,3.6,2.1,20,g.scr);cbox(g.cube,0,Z+.02,0,[0,1.85,-.01],[3.72,2.22,.02],hex('#222'),0);
    for(const s of[-1,1]){for(let i=0;i<3;i++){R.put(g.wood,mt(s*2.2,.7,-1.6+i*1.9,Math.PI/2,1.88,.05,.8))}col(s*2.2,.3,0,[-.4,.67,-2.85],[.4,.73,2.85]);for(const z of[-2.3,-.4,1.5,2.9])cbox(g.cube,s*2.2,z,0,[0,.34,0],[.1,.68,.1],hex('#555b66'),0)}
    R.put(g.wood,mt(0,.7,3.0,0,3.6,.05,.8));col(0,3.0,0,[-1.8,.67,-.4],[1.8,.73,.4]);
    for(let i=0;i<6;i++)for(const s of[-1,1])for(const e of[-1,1]){const d=e>0?-Math.PI/2:Math.PI/2;if(i==5&&e*s<0)continue;SEATS.push({x:s*2.2+e*.82,y:0,z:-2.2+i*.98,d,desk:1,ch:CH[3]});const q=loc(s*2.2+e*.82,-2.2+i*.98,d,[0,0,.55]);if((i+e)&1){R.put(g.lap,mt(q[0],.727,q[2],d));const r=loc(s*2.2+e*.82,-2.2+i*.98,d,[0,0,.68]);R.put(g.scr,mt(r[0],.84,r[2],d+Math.PI,.32,.21,1),WHT,pick([16,17,19]));R.put(g.cube,mt(r[0]+Math.sin(d)*.006,.84,r[2]+Math.cos(d)*.006,d,.34,.23,.01),hex('#aeb3ba'))}else{R.put(g.cube,mt(q[0],.732,q[2],d+rnd(-.2,.2),.21,.006,.3),hex('#fff'));}if(rnd()<.6){const u=loc(s*2.2+e*.82,-2.2+i*.98,d,[.3,0,.5]);R.put(g.cup,mt(u[0],.727,u[2],1),pick(CUP))}}
    for(const x of[-.75,.75])SEATS.push({x,y:0,z:3.85,d:Math.PI,desk:1,big:x>0,ch:CH[3]});plant(5.6,-4.6,1.2);plant(-5.6,-4.6,1.2);card(-6.48,1.7,0,Math.PI/2,.7,.98,34);card(6.48,1.9,1,-Math.PI/2,.55,.55,33);SEATS.push({x:-2.6,y:0,z:Z+1.1,d:.5,stand:1})}},
- {nm:'残業中の大規模オフィス',st:4,room:[21,4.2,16],lt:'night',win:1,floor:'#56657f',note:'60人のフロア。いびきレーダーを頼りに飛べ。',late:8,chain:3,mix:{deep:8,back:4,nod:7,hide:5,fake:5,paint:3,floor:3},bosses:2,start:[9.4,1.9,6.6,-2.3],
+ {nm:'残業中の大規模オフィス',st:4,room:[21,4.2,16],lt:'night',win:1,floor:'#56657f',note:'60人のフロア。いびきレーダーを頼りに飛べ。',late:8,inf:4,path:[[9.6,-7],[-9.6,-7]],chain:3,mix:{deep:8,back:4,nod:7,hide:5,fake:5,paint:3,floor:3},bosses:2,start:[9.4,1.9,6.6,-2.3],
   build(){for(const z of[-4.6,.1])for(const x of[-6.4,0,6.4])island(x,z,4);island(-6.4,4.9,4);bossSeat(1.4,6.3,Math.PI);bossSeat(4.6,6.3,Math.PI)}},
  {nm:'社長参加の全社会議',st:5,room:[13,5.6,16],lt:'hall',wall:'#e9d9c4',floor:'#8a2f38',note:'100人中99人が寝ている。起きている1人を撃つな。',late:0,chain:4,all:1,start:[0,2.5,-3.2,0],bosses:0,
   build(){const Z=-RM[2]/2;for(let j=0;j<9;j++){const y=0;for(let i=0;i<11;i++){const x=(i-5)*.8+(i<3?-.5:i>7?.5:0);SEATS.push({x,y,z:-2.6+j*1.08,d:Math.PI,ch:hex('#b3202a'),hall:1})}}
