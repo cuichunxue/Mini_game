@@ -1,8 +1,8 @@
 "use strict";
 // ===== 状態 =====
-const LVL={easy:{n:'やさしい',hp:27000,dmg:.6,cd:1.35,tele:1.3},norm:{n:'ふつう',hp:36000,dmg:1,cd:1,tele:1},hard:{n:'極限',hp:43000,dmg:1.4,cd:.72,tele:.8}};
+const LVL={easy:{n:'やさしい',hp:56000,dmg:.55,cd:1.5,tele:1.25,sp:.84,ch:.2},norm:{n:'ふつう',hp:80000,dmg:1,cd:1,tele:1,sp:1,ch:.45},hard:{n:'極限',hp:98000,dmg:1.35,cd:.7,tele:.82,sp:1.12,ch:.62}};
 const TL=300,rnd=Math.random,rs1=(a,b)=>a+rnd()*(b-a);
-const inp={x:0,y:0,atk:false,atkP:0,jmpP:0,dodP:0,wirP:0,stopP:0,awkP:0,look:0};
+const inp={x:0,y:0,atk:false,atkP:0,jmpP:0,dodP:0,wirP:0,stopP:0,awkP:0,look:0,grd:false,grdP:0};
 const opt={shake:true,snd:true,q:'auto'};
 let G=null,RG,HG;
 const rexS={ph:0,walk:0,bp:.04,crouch:0,neck:0,hy:0,hp:.1,jaw:0,tail:0,tailUp:0,t:0,footUp:0,dead:0};
@@ -12,8 +12,8 @@ const ez=(r,dt)=>1-Math.exp(-r*dt);
 function newGame(lv='norm',mode='title'){
   const seed=(rnd()*1e9)|0;makeCity(window.__SEED||seed);if(Rn.pr)Rn.newCity();
   G={mode,lv,L:LVL[lv],t:0,rt:0,slow:0,slowK:1,stop:0,flash:0,shake:0,ring:null,hitF:0,
-    p:{p:[0,0,34],v:[0,0,0],yaw:Math.PI,hp:100,ground:true,jumps:2,wall:0,wn:null,inv:0,hurt:0,atkT:0,atkC:0,sl:0,slT:9,rush:null,anchor:null,hang:0,ph:0,dash:0,dashD:[0,0,0],wire:null,ride:0,gauge:0,gold:0,cdD:0,cdW:0,cdS:0,tr:[],pose:JSON.parse(JSON.stringify(POSE.idle)),hair:null,rib:null,lean:0,fin:0,dive:null,land:0,up:[0,1,0]},
-    r:{p:[0,0,-30],yaw:0,hp:LVL[lv].hp,max:LVL[lv].hp,st:'idle',t:0,sp:0,atk:null,cd:2.2,stun:0,rage:0,phase:0,block:0,hug:0,hurt:0,last:'',vis:true,shk:0,car:null},
+    p:{p:[0,0,34],v:[0,0,0],yaw:Math.PI,hp:100,ground:true,jumps:2,wall:0,wn:null,inv:0,hurt:0,atkT:0,atkC:0,sl:0,slT:9,rush:null,anchor:null,hang:0,ph:0,dash:0,dashD:[0,0,0],wire:null,ride:0,gauge:0,gold:0,cdD:0,cdW:0,cdS:0,tr:[],pose:JSON.parse(JSON.stringify(POSE.idle)),hair:null,rib:null,lean:0,fin:0,dive:null,land:0,up:[0,1,0],guard:false,gT:9,gS:100,gM:0,gBrk:0,gRel:9,gHit:0},
+    r:{p:[0,0,-30],yaw:0,hp:LVL[lv].hp,max:LVL[lv].hp,st:'idle',t:0,sp:0,atk:null,cd:2.2,stun:0,rage:0,phase:0,block:0,hug:0,hurt:0,last:'',vis:true,shk:0,car:null,post:0,chain:0},
     chunks:[],bodies:[],leans:[],topp:[],puffs:[],sparks:[],waves:[],zaps:[],craters:[],arcs:[],lad:null,nums:[],bolts:[],q:[],
     combo:0,comboT:0,maxC:0,hits:0,just:0,taken:0,reflect:0,ladN:0,lost:0,stunN:0,dmgDone:0,atkN:0,awk:0,
     cam:{yaw:0,p:[0,4,50],at:[0,8,0],man:0,fov:1.05,init:false},cine:null,msg:'',pal:{...PAL.dusk},palT:'dusk',next:0};
@@ -68,16 +68,23 @@ function ladderJump(){const L=G.lad,P=G.p;if(!L||L.i>=L.steps.length)return fals
 function startDive(){const P=G.p,L=G.lad;P.rush=null;P.dive={n:L?L.n:0,t:0};P.inv=1.2;P.v=[0,0,0];slowmo(.35,.5);Snd.whoosh(1.3);if(L){for(const c of L.steps){c.step=null;c.t=0}G.lad=null}msg('天墜斬','',1.1)}
 // ===== 与ダメージ =====
 function bump(){G.combo++;G.comboT=2.6;G.maxC=Math.max(G.maxC,G.combo)}
-function hitRex(d,p,o={}){const r=G.r;if(r.hp<=0||G.mode!='play')return;let k=(r.stun>0?1.5:o.raw?1:.34)*(G.p.gold>0?(r.stun>0?1.7:3):1)*rs1(.92,1.08);d=Math.round(d*k);
-  if(G.stop>0){G.bank=(G.bank||0)+d*1.15;G.bankP=p.slice();G.bankN=(G.bankN||0)+1}else{r.hp-=d;G.dmgDone+=d;r.hurt=1;num(p,d,o.big)}
+function hitRex(d,p,o={}){const r=G.r;if(r.hp<=0||G.mode!='play')return;let k=(r.stun>0?(o.raw?1.5:1.9):o.raw?1:.85)*(G.p.gold>0?(r.stun>0?1.7:3):1)*rs1(.92,1.08);d=Math.round(d*k);
+  if(G.stop>0){G.bank=(G.bank||0)+d*1.15;G.bankP=p.slice();G.bankN=(G.bankN||0)+1}else{r.hp-=d;G.dmgDone+=d;r.hurt=o.big||o.hv?1.7:1;num(p,d,o.big,o.hv);if(r.stun<=0&&!o.raw&&r.hp>0){r.post+=d;if(r.post>=r.max*.13&&r.st!='smash'){r.post=0;stunRex(1.9);Snd.growl(1.4);shake(1);msg('恐竜がひるんだ！','たたみかけろ',1.2)}}}
   G.hits++;bump();if(!o.noG&&G.p.gold<=0)G.p.gauge=Math.min(100,G.p.gauge+(o.big?5:.34));
   burst(p,o.big?26:7,o.big?22:11,hue(),o.big?.14:.07,o.big?.8:.35);if(o.big){for(let i=0;i<6;i++)spark(p,[rs1(-9,9),rs1(0,12),rs1(-9,9)],.8,C_RD,.12);G.ring={p:p.slice(),t:0};shake(.7)}
   if(r.hp<=0&&G.stop<=0)finish()}
-function num(p,d,big){G.nums.push({p:add(p,[rs1(-1.4,1.4),rs1(0,2),rs1(-1.4,1.4)]),d,big,t:0});if(G.nums.length>16)G.nums.shift()}
-function stunRex(t){const r=G.r;r.st='stun';r.stun=Math.max(r.stun,t);r.t=0;r.atk=null;G.stunN++;r.sp=0;if(r.car){r.car.held=false;r.car=null}}
+function num(p,d,big,hv){G.nums.push({p:add(p,[rs1(-1.4,1.4),rs1(0,2),rs1(-1.4,1.4)]),d,big,hv,t:0});if(G.nums.length>16)G.nums.shift()}
+function stunRex(t){const r=G.r;r.st='stun';r.stun=Math.max(r.stun,t);r.t=0;r.atk=null;G.stunN++;r.sp=0;r.chain=0;r.post=0;G.warn=null;if(r.car){r.car.held=false;r.car=null}}
 function arcFx(p,big){const d=norm(sub(p,CAMP)),s=norm(cross(d,[0,1,0])),u=cross(s,d),a=rnd()*6.28,v=add(mul(s,Math.cos(a)),u,Math.sin(a)),L=big?13:rs1(4,7);G.arcs.push({a:add(p,v,-L),b:add(p,v,L),w:big?.55:.2,t:0,l:big?.3:.16,c:hue()})}
 // ===== 被ダメージ =====
-function hurt(d,dir,pow){const P=G.p;if(P.inv>0||G.mode!='play'||P.hurt>0||G.stop>0)return false;d=Math.round(d*G.L.dmg*(G.r.rage?1.15:1)*(P.gold>0?.4:1));P.hp-=d;G.taken+=d;P.rush=P.anchor=P.dive=P.wire=null;P.ride=0;P.wall=0;P.ground=false;
+function guardHit(d,dir,pow){const P=G.p,r=G.r,n=norm([dir[0],0,dir[2]]),A=r.atk,c=add(P.p,[0,1.3,0]);P.gHit=.3;P.rush=P.wire=P.anchor=null;
+  if(P.gT<.26&&!P.gLate){ // ジャストガード：恐竜の体勢を崩す
+    G.just++;G.jg=(G.jg||0)+1;P.inv=.9;P.gS=Math.min(100,P.gS+35);P.gauge=Math.min(100,P.gauge+20);bump();G.flash=.3;G.ring={p:c.slice(),t:0};burst(c,40,24,C_GD,.13,.7);shake(1);slowmo(.7,.2);Snd.just();Snd.metal(1);
+    if(A&&hx(P.p,r.p)<48&&['bite','tail','charge','leap','shake','stomp'].includes(A.k)){hitRex(900,rexW(rexS.head),{big:true,raw:1,noG:1});if(r.hp>0){stunRex(2.3);r.p[1]=Math.max(0,r.p[1])}msg('ジャストガード！','体勢を崩した　斬れ！',1.3)}else msg('ジャストガード！','',1);return true}
+  P.gS-=d*1.25;P.v=[n[0]*pow*.75,0,n[2]*pow*.75];P.gPush=.3;P.inv=.45;burst(c,18,14,hue(),.09);shake(.7);Snd.metal(.8);Snd.hit(.6);
+  if(P.gS<=0){P.gS=0;P.gBrk=2.6;P.guard=false;msg('ガードが割れた！','',1.1);Snd.glass();return false}
+  const cd=Math.max(1,Math.round(d*G.L.dmg*.12));P.hp=Math.max(1,P.hp-cd);G.taken+=cd;P.gauge=Math.min(100,P.gauge+5);return true}
+function hurt(d,dir,pow){const P=G.p;if(P.inv>0||G.mode!='play'||P.hurt>0||G.stop>0)return false;if(P.guard){if(guardHit(d,dir,pow))return true;P.inv=0;d*=.6}d=Math.round(d*G.L.dmg*(G.r.rage?1.15:1)*(P.gold>0?.4:1));P.hp-=d;G.taken+=d;P.rush=P.anchor=P.dive=P.wire=null;P.ride=0;P.wall=0;P.ground=false;
   const n=norm([dir[0],0,dir[2]]);P.v=[n[0]*pow,pow*.42+5,n[2]*pow];P.hurt=.75;P.inv=1.5;G.combo=0;G.hitF=1;shake(1);G.flash=.25;Snd.hurt();burst(add(P.p,[0,1.2,0]),18,14,C_OR,.09);if(G.lad){for(const c of G.lad.steps){c.step=null}G.lad=null}
   P.gauge=Math.min(100,P.gauge+d*.55);if(P.hp<=0){P.hp=0;lose('戦士、力尽きる')}return true}
 // ===== プレイヤー =====
@@ -91,7 +98,7 @@ const rexL=w=>{const r=G.r,c=Math.cos(r.yaw),s=Math.sin(r.yaw),x=w[0]-r.p[0],z=w
 function dodge(){const P=G.p,r=G.r;if(P.cdD>0||P.hurt>.35)return;P.cdD=.62;
   let danger=false;const A=r.atk,d=hx(P.p,r.p);
   if(A&&G.stop<=0){if(A.k=='charge'){const l=rexL(P.p);if(A.ph==1&&l[2]>0&&l[2]<26&&Math.abs(l[0])<11||A.ph==0&&A.tt-r.t<.3)danger=true}
-    else if(A.ph==0&&A.tt-r.t<.42&&d<48&&A.k!='car')danger=true;else if(A.ph==1&&r.t<.14&&d<40&&A.k!='car')danger=true}
+    else if(A.ph==0&&A.tt-r.t<.42&&d<48&&A.k!='car'&&A.k!='leap')danger=true;else if(A.k=='leap'){if(A.ph==1&&ATK.leap.a-r.t<.34&&hx(P.p,A.to)<17)danger=true}else if(A.ph==1&&r.t<.14&&d<40&&A.k!='car')danger=true}
   for(const b of G.bodies)if(b.fly&&len(sub(b.p,P.p))<20)danger=true;
   for(const w of G.waves)if(Math.abs(hx(w.p,P.p)-w.r)<9&&hx(w.p,P.p)>w.r-1)danger=true;
   for(const z of G.zaps)if(z.t<.38&&z.t>-.05&&hx(z.p,P.p)<z.r+2)danger=true;
@@ -117,16 +124,21 @@ function swing(){const P=G.p,r=G.r;
   if(q.d>(gold?7:2.6)){const dir=norm(sub(P.p,q.w)),to=add(q.w,dir,q.s.r+(gold?5:1.5));to[1]=Math.max(to[1],0);P.rush={a:P.p.slice(),b:to,t:0,d:clamp(q.d/(gold?130:95),.05,.42),k:'atk',s:q.s};P.yaw=yawOf(sub(q.w,P.p));P.atkT=P.rush.d+.02;if(q.d>9)Snd.whoosh(1);return}
   strike(q)}
 function strike(q){const P=G.p,gold=P.gold>0;const hp=add(q.w,norm(sub(P.p,q.w)),q.s.r*.92);if(!P.ride)P.anchor={s:q.s,o:sub(rexL(P.p),q.s.p),t:.34};P.yaw=yawOf(sub(q.w,P.p));P.cn=(P.cn||0)+1;const fin=P.cn>=20;
-  if(fin){P.cn=0;hitRex(170*q.s.k,hp,{big:true});arcFx(hp,true);arcFx(hp,true);slowmo(.22,.25);Snd.hit(1.4);P.atkT=.42;msg('20連撃！','',.8);if(G.r.stun<=0&&!P.ride&&G.stop<=0&&!gold){ // 皮膚が硬く、はじき返される→間合いがあく→突進を誘える
-      P.anchor=P.rush=null;const o=norm([P.p[0]-G.r.p[0],0,P.p[2]-G.r.p[2]]);P.v=[o[0]*27,15,o[2]*27];P.hang=.45;P.ground=false;P.rep=.75;P.atkT=.8;if(G.r.st=='chase'){G.r.cd=Math.max(G.r.cd,.75);G.r.want=rnd()<.7?'charge':null}G.r.hug=0}
+  if(fin){P.cn=0;hitRex(170*q.s.k,hp,{big:true});arcFx(hp,true);arcFx(hp,true);slowmo(.22,.25);Snd.hit(1.4);P.atkT=.42;msg('20連撃！','',.8);if(G.r.stun<=0&&!P.ride&&G.stop<=0&&G.r.st=='chase'){ // 斬り払われた恐竜が跳びのき、突進か飛びかかりで返す
+      G.r.st='back';G.r.t=0;G.r.hug=0;G.r.want=rnd()<.6?'charge':'leap';P.anchor=null;P.hang=.3}
     else if(!P.ride&&!P.ground){P.anchor=null;P.v=add(mul(norm(sub(P.p,q.w)),6),[0,7,0]);P.hang=.3}}
-  else{hitRex(32*q.s.k,hp);arcFx(hp,gold);Snd.slash(1);Snd.hit(gold?.8:.4);if(gold)shake(.25)}G.cntN=(G.cntN||0)+1}
+  else if(P.cn%4==0){hitRex(105*q.s.k,hp,{hv:1});arcFx(hp,true);arcFx(hp,gold);burst(hp,16,20,hue(),.12,.6);for(let i=0;i<4;i++)spark(hp,[rs1(-9,9),rs1(0,12),rs1(-9,9)],.8,C_RD,.12);if(G.slow<=0)slowmo(.07,.12);shake(.45);Snd.slash(1.3);Snd.hit(1);P.atkT+=.05}
+  else{hitRex(38*q.s.k,hp);arcFx(hp,gold);Snd.slash(1);Snd.hit(gold?.8:.5);shake(gold?.25:.14)}G.cntN=(G.cntN||0)+1}
 function player(dt){const P=G.p,r=G.r;P.slT+=dt;P.inv-=dt;P.cdD-=dt;P.cdW-=dt;P.cdS-=dt;P.atkT-=dt;P.hang-=dt;P.land-=dt;if(P.gold>0&&!G.cine){P.gold-=dt;P.goldOn=true;if(P.gold<=0){msg('覚醒終了','',.8)}}
   if(P.hurt>0){P.hurt-=dt;if(inp.dodP&&P.hurt<.5){P.hurt=0;P.v=mul(P.v,.2);P.inv=.8;inp.dodP=0;msg('受け身','',.6)}}
   const free=P.hurt<=0;
+  // ガード：押している間だけ構える。押した直後はジャストガードの受付
+  P.gBrk-=dt;P.gM-=dt;P.gHit-=dt;P.gPush=(P.gPush||0)-dt;if(inp.grdP)P.gM=.28;
+  const wg=free&&(inp.grd||P.gM>0)&&P.gBrk<=0&&!P.wire&&!P.dive&&P.dash<=0&&!(P.rush&&P.rush.k=='step')&&P.gold<=0;
+  if(wg){if(!P.guard){P.guard=true;P.gT=0;P.gLate=P.gRel<.45;P.rush=P.anchor=null;P.ride=0;P.wall=0;Snd.whoosh(1.5)}else P.gT+=dt;P.yaw+=angd(P.yaw,yawOf(sub(r.p,P.p)))*ez(20,dt)}else{if(P.guard){P.guard=false;P.gRel=0}P.gRel+=dt;P.gS=Math.min(100,P.gS+dt*24)}
   if(free){if(inp.awkP&&P.gauge>=100&&P.gold<=0){awaken()}if(inp.stopP)timeStop();if(inp.dodP)dodge();if(inp.wirP)wire()}
   if(inp.atkP)P.buf=.2;P.buf-=dt;
-  if(free&&(P.buf>0||inp.atk)&&P.atkT<=0&&!P.wire&&!(P.rush&&P.rush.k!='step')&&!P.dive&&P.dash<=0){P.buf=0;if(!(P.rush))swing()}
+  if(free&&!P.guard&&(P.buf>0||inp.atk)&&P.atkT<=0&&!P.wire&&!(P.rush&&P.rush.k!='step')&&!P.dive&&P.dash<=0){P.buf=0;if(!(P.rush))swing()}
   if(!inp.atk&&P.slT>.7)P.cn=0;
   const lad=G.lad;if(lad){lad.t-=dt;if(lad.t<0){for(const c of lad.steps)c.step=null;G.lad=null}}
   if(inp.jmpP&&free){if(P.wire){}else if(G.lad&&G.lad.i<G.lad.steps.length){if(!P.rush)ladderJump()}
@@ -140,7 +152,7 @@ function player(dt){const P=G.p,r=G.r;P.slT+=dt;P.inv-=dt;P.cdD-=dt;P.cdW-=dt;P.
   if(P.wire){const w=P.wire;w.t+=dt;const k=Math.min(1,w.t/w.d),to=w.to();P.p=lerp3(w.a,to,k*k*(3-2*k));P.p[1]+=Math.sin(k*3.14)*3;P.yaw=yawOf(sub(to,w.a));w.e=to;if(k>=1){P.wire=null;P.jumps=2;P.v=[0,4,0];if(w.ride){P.ride=3.4;P.v=[0,0,0]}}return}
   if(P.rush){const q=P.rush;q.t+=dt;let b=q.b;if(q.k=='atk'){const w=rexW(q.s.p),cd=G.cam.V?mul(G.cam.V.f,-1):[0,0,0],d=norm(add(add(norm(sub(q.a,w)),[cd[0],0,cd[2]],1.1),[0,.25,0]));b=add(w,d,q.s.r+(P.gold>0?5:1.5));b[1]=Math.max(b[1],0)}else if(q.k=='step'&&q.c)b=add(q.c.p,[0,q.c.s[1]*.5+.1,0]);
     const k=Math.min(1,q.t/q.d);P.p=lerp3(q.a,b,k);P.ground=false;if(k>=1){P.rush=null;P.v=[0,0,0];if(q.k=='atk'){const n=nearSph(P.p,G.r.stun>0);P.atkT=.11;strike(n)}else if(q.k=='hop')P.v=[0,17,0];else{P.hang=.55;P.v=[0,1.5,0];if(q.c){burst(P.p,8,7,C_GD,.08);q.c.v[1]-=3}}}return}
-  if(P.dive){const h=rexW(rexS.head),q=P.dive;q.t+=dt;if(q.t<.16){P.v=[0,2,0];return}const d=sub(h,P.p),l=len(d),s=105*dt;P.yaw=yawOf(d);if(l<4+s){P.p=add(h,mul(norm(d),-3.4));const n=q.n;P.dive=null;const dm=330+n*135;hitRex(dm,h,{big:true,raw:1});for(let i=0;i<4;i++)arcFx(h,true);crater(h[0],h[2],14);dust([h[0],1,h[2]],12,6,12);G.flash=.16;slowmo(.6,.18);Snd.boom();shake(1.6);
+  if(P.dive){const h=rexW(rexS.head),q=P.dive;q.t+=dt;if(q.t<.16){P.v=[0,2,0];return}const d=sub(h,P.p),l=len(d),s=105*dt;P.yaw=yawOf(d);if(l<4+s){P.p=add(h,mul(norm(d),-3.4));const n=q.n;P.dive=null;const dm=900+n*330;hitRex(dm,h,{big:true,raw:1});for(let i=0;i<4;i++)arcFx(h,true);crater(h[0],h[2],14);dust([h[0],1,h[2]],12,6,12);G.flash=.16;slowmo(.6,.18);Snd.boom();shake(1.6);
       if(n>=3||r.st!='stun')stunRex(n>=3?3.2:1.6);P.v=add(mul(norm([P.p[0]-r.p[0],0,P.p[2]-r.p[2]]),10),[0,13,0]);P.jumps=2;P.inv=.8;P.cn=0}else P.p=add(P.p,norm(d),s);return}
   if(P.ride>0){P.ride-=dt;const t=rexW([0,rexS.sph[3].p[1]+3.35,rexS.sph[3].p[2]+2.2]);P.p=t;P.v=[0,0,0];P.ground=false;P.jumps=2;P.inv=Math.max(P.inv,.1);if(P.ride<=0){P.v=[rs1(-6,6),15,rs1(-6,6)]}return}
   if(P.anchor){const a=P.anchor;a.t-=dt;const w=rexW(add(a.s.p,a.o));w[1]=Math.max(w[1],0);if(a.t<=0||P.dash>0){P.anchor=null;P.v=[0,1,0];P.ground=P.p[1]<=.05}else{P.p=lerp3(P.p,w,ez(22,dt));P.v=[0,0,0];P.jumps=2;return}}
@@ -149,7 +161,7 @@ function player(dt){const P=G.p,r=G.r;P.slT+=dt;P.inv-=dt;P.cdD-=dt;P.cdW-=dt;P.
     P.wall-=dt;const into=-dot(m,P.wn),s=[P.wn[2],0,-P.wn[0]],lat=dot(m,s);P.v=[-P.wn[0]*3+s[0]*lat*13,P.wall>.2?21:6,-P.wn[2]*3+s[2]*lat*13];P.ph+=dt*17;P.jumps=1;
     if(P.p[1]>P.wb.h-.4||!P.wb.alive){P.wall=0;P.v=[-P.wn[0]*8,P.wb.alive?9:5,-P.wn[2]*8];P.jumps=2}else if(into<-.4||P.wall<=0){P.wall=0;P.v=[P.wn[0]*6,3,P.wn[2]*6];P.wcd=.5}}
   else if(P.rep>0)P.rep-=dt;
-  else if(free){const S=P.gold>0?24:17.5,ac=P.ground?14:5;P.v[0]+=(m[0]*S-P.v[0])*ez(ac,dt);P.v[2]+=(m[2]*S-P.v[2])*ez(ac,dt);if(ml>.15&&P.slT>.25)P.yaw+=angd(P.yaw,yawOf(m))*ez(14,dt)}
+  else if(free){const S=P.guard?(P.gPush>0?0:5.5):P.gold>0?24:17.5,ac=P.guard&&P.gPush>0?4:P.ground?14:5;P.v[0]+=(m[0]*S-P.v[0])*ez(ac,dt);P.v[2]+=(m[2]*S-P.v[2])*ez(ac,dt);if(ml>.15&&P.slT>.25&&!P.guard)P.yaw+=angd(P.yaw,yawOf(m))*ez(14,dt)}
   P.wcd=(P.wcd||0)-dt;if(P.wall<=0&&P.dash<=0)P.v[1]-=(P.hang>0?5:38)*dt;
   const oy=P.p[1];P.p=add(P.p,P.v,dt);clampPos(P.p);
   const w=wallAt(P.p);if(w){P.p=add(P.p,w.n,w.o);if(P.hurt>0&&Math.hypot(P.v[0],P.v[2])>16){dust(P.p,5,2,4);shake(.6);Snd.hit(.8);P.v=[w.n[0]*3,2,w.n[2]*3]}
@@ -159,16 +171,18 @@ function player(dt){const P=G.p,r=G.r;P.slT+=dt;P.inv-=dt;P.cdD-=dt;P.cdW-=dt;P.
   if(free&&P.p[1]<9){const l=rexL(P.p);for(const x of[-2.9,2.9]){const dx=l[0]-x,dz=l[2]-1,d=Math.hypot(dx,dz);if(d<2.4&&d>.01){const n=[dx/d*(2.4-d),0,dz/d*(2.4-d)],c=Math.cos(r.yaw),s=Math.sin(r.yaw);P.p[0]+=n[0]*c+n[2]*s;P.p[2]+=-n[0]*s+n[2]*c}}}
   if(P.ground)P.ph+=dt*Math.hypot(P.v[0],P.v[2])*.72}
 // ===== 恐竜 =====
-const ATK={bite:{t:.78,a:.26,r:.75,d:24,n:'巨大噛みつき'},tail:{t:.85,a:.5,r:.75,d:20,n:'尻尾旋風'},stomp:{t:.9,a:.1,r:.75,d:17,n:'地震踏みつけ'},charge:{t:1.2,a:2.7,r:.7,d:30,n:'突進'},car:{t:1.35,a:.1,r:.7,d:18,n:'自動車投げ'},roar:{t:.8,a:1.1,r:.4,d:6,n:'超音波咆哮'},shake:{t:.62,a:.5,r:.6,d:14,n:'振り落とし'},ram:{t:1.0,a:.22,r:.8,d:24,n:'ビル破壊'},bolt:{t:.9,a:1.2,r:.5,d:18,n:'雷轟'}};
-function setAtk(k,o={}){const r=G.r;r.st='atk';r.t=0;r.last=k;G.atkN++;const sp=(r.rage?.85:1)*G.L.tele;r.atk={k,ph:0,tt:ATK[k].t*sp,hit:false,n:0,...o};
-  if(k!='roar')Snd.growl(k=='charge'?1.2:.8);if(k=='charge'||k=='bite')r.atk.yaw=yawOf(sub(G.p.p,r.p));if(k=='car'){let b=null,bd=1e9;for(const c of G.bodies)if(!c.fly){const d=hx(c.p,r.p);if(d<bd&&d<60){bd=d;b=c}}if(!b){b={p:add(r.p,fwd(r.yaw),14),v:[0,0,0],q:[0,0,0,1],w:[0,0,0],sd:rnd(),r:1,car:true};G.bodies.push(b)}b.held=true;b.sleep=false;r.car=b}
+const ATK={leap:{t:.72,a:.8,r:.7,d:32,n:'飛びかかり'},bite:{t:.7,a:.3,r:.6,d:29,n:'巨大噛みつき'},tail:{t:.75,a:.5,r:.65,d:25,n:'尻尾旋風'},stomp:{t:.8,a:.1,r:.65,d:21,n:'地震踏みつけ'},charge:{t:1.0,a:2.7,r:.6,d:36,n:'突進'},car:{t:1.35,a:.1,r:.7,d:18,n:'自動車投げ'},roar:{t:.8,a:1.1,r:.4,d:6,n:'超音波咆哮'},shake:{t:.55,a:.5,r:.5,d:18,n:'振り落とし'},ram:{t:1.0,a:.22,r:.8,d:24,n:'ビル破壊'},bolt:{t:.9,a:1.2,r:.5,d:18,n:'雷轟'}};
+function setAtk(k,o={}){const r=G.r;r.st='atk';r.t=0;r.last=k;G.atkN++;const sp=(r.rage?.85:1)*G.L.tele*(r.chain>0?.8:1);r.atk={k,ph:0,tt:ATK[k].t*sp,hit:false,n:0,...o};
+  if(k!='roar')Snd.growl(k=='charge'?1.2:.8);if(k=='charge'||k=='bite'||k=='leap')r.atk.yaw=yawOf(sub(G.p.p,r.p));if(k=='car'){let b=null,bd=1e9;for(const c of G.bodies)if(!c.fly){const d=hx(c.p,r.p);if(d<bd&&d<60){bd=d;b=c}}if(!b){b={p:add(r.p,fwd(r.yaw),14),v:[0,0,0],q:[0,0,0,1],w:[0,0,0],sd:rnd(),r:1,car:true};G.bodies.push(b)}b.held=true;b.sleep=false;r.car=b}
   warn(k)}
-function choose(){const P=G.p,r=G.r,d=hx(P.p,r.p),l=rexL(P.p),fr=l[2]>0&&Math.abs(l[0])<l[2]*1.1+5,hi=P.p[1]>6.5,c=[];const on=P.on&&P.ground&&P.p[1]>8&&P.on.alive?P.on:P.wall>0?P.wb:null;
-  if(r.want&&d>20){const w=r.want;r.want=null;return setAtk(w),true}r.want=null;
+function leapOk(){ // 着地点が空いていて、間のビルが低ければ跳び越える
+  const a=G.r.p,b=G.p.p;let h=0;if(rexBlock(b,3.2))return false;for(let i=1;i<=9;i++){const q=rexBlock(lerp3(a,b,i/10),4);if(q){if(q.b.h>30)return false;h=Math.max(h,q.b.h)}}G.r.lh=Math.max(15,h?h*1.25+6:0);return true}
+function choose(){const P=G.p,r=G.r,d=hx(P.p,r.p),lp=d>20&&d<78&&P.p[1]<12&&leapOk(),l=rexL(P.p),fr=l[2]>0&&Math.abs(l[0])<l[2]*1.1+5,hi=P.p[1]>6.5,c=[];const on=P.on&&P.ground&&P.p[1]>8&&P.on.alive?P.on:P.wall>0?P.wb:null;
+  if(r.want&&d>20){const w=r.want=='leap'&&!lp?'charge':r.want;r.want=null;return setAtk(w),true}r.want=null;
   if(on&&hx(r.p,[on.x,0,on.z])<38)return setAtk('ram',{b:on});
   if(d<17){if(hi&&!P.ground)c.push('shake','bite','stomp');if(fr)c.push('bite','bite','stomp');else c.push('tail','tail','stomp')}
-  else if(d<34){c.push('charge','stomp');if(fr)c.push('bite','bite');if(G.t>18)c.push('car');if(d<25)c.push('tail')}
-  else if(d<115){c.push('charge','charge','charge');if(G.t>15)c.push('car','car')}else return false;
+  else if(d<34){c.push('charge','stomp');if(fr)c.push('bite','bite');if(lp)c.push('leap','leap');if(d<25)c.push('tail')}
+  else if(d<150){c.push('charge','charge');if(lp)c.push('leap','leap','leap');if(G.t>12)c.push('car')}else return false;
   if(r.rage)c.push('bolt');const f=c.filter(k=>k!=r.last||k=='shake'),k=f.length?f[rnd()*f.length|0]:c[0];setAtk(k);return true}
 function rexBlock(p,R){for(const b of City.bld)if(b.alive){const dx=clamp(p[0]-b.x,-b.hx,b.hx),dz=clamp(p[2]-b.z,-b.hz,b.hz),ex=p[0]-b.x-dx,ez=p[2]-b.z-dz,d=Math.hypot(ex,ez);if(d<R)return{b,n:d>.01?[ex/d,0,ez/d]:norm([p[0]-b.x,0,p[2]-b.z]),o:R-d}}return null}
 function pushCars(p,R,pow){for(const b of G.bodies)if(!b.held&&!b.fly){const d=hx(b.p,p);if(d<R&&b.p[1]<6){const n=norm([b.p[0]-p[0]+rs1(-1,1),0,b.p[2]-p[2]+rs1(-1,1)]);b.v=[n[0]*pow*rs1(.6,1.2),pow*rs1(.4,.9),n[2]*pow*rs1(.6,1.2)];b.w=[rs1(-6,6),rs1(-4,4),rs1(-6,6)];b.sleep=false;if(pow>10)Snd.metal(.4)}}
@@ -177,14 +191,16 @@ function rex(dt){const r=G.r,P=G.p,s=rexS;if(r.hp<=0){s.dead=Math.min(1,s.dead+d
   r.t+=dt;s.t+=dt;r.hurt*=1-ez(9,dt);const to=sub(P.p,r.p),d=hx(P.p,r.p),ty=yawOf(to);let sp=0,tn=0,T={bp:.05,crouch:0,neck:0,hp:.12,jaw:.12+.08*Math.sin(s.t*2),tail:Math.sin(s.t*.9)*.25,tailUp:0,footUp:0,hy:clamp(angd(r.yaw,ty),-.8,.8)},rate=6;
   // 接近中の攻撃頻度
   if(P.anchor||P.ride>0||d<14&&P.p[1]>6)r.hug+=dt;else r.hug=Math.max(0,r.hug-dt*1.5);
-  if(r.st=='idle'||r.st=='chase'){r.cd-=dt;const hugK=r.hug>3.2&&r.stun<=0;if(hugK){r.hug=0;setAtk(P.p[1]>4?'shake':rnd()<.5?'stomp':'tail')}
+  if(r.st=='idle'||r.st=='chase'){r.cd-=dt;const hugK=r.hug>1.9*G.L.cd&&r.stun<=0;if(hugK){r.hug=0;setAtk(P.p[1]>4?(rnd()<.55?'shake':rexL(P.p)[2]>2?'bite':'tail'):rnd()<.5?'stomp':'tail')}
     else if(r.cd<=0&&G.t>1){if(!choose())r.cd=.6}
-    if(r.st!='atk'){r.st='chase';tn=r.rage?1.9:1.25;if(d>13){sp=(r.rage?16:11.5)*(d>60?1.35:1)*clamp(1.25-Math.abs(angd(r.yaw,ty)),.15,1)}}}
+    if(r.st!='atk'){r.st='chase';tn=r.rage?2.9:2.2;if(d>12){sp=(r.rage?26:20.5)*G.L.sp*mix(1,1.75,clamp((d-22)/40,0,1))*clamp(1.35-Math.abs(angd(r.yaw,ty)),.2,1);T.bp=.16;T.neck=.35;T.jaw=.35+.2*Math.sin(s.t*7)}}}
+  else if(r.st=='back'){T.crouch=.3;T.jaw=.7;T.bp=-.15;const b=add(r.p,fwd(r.yaw),-46*dt),q=add(b,fwd(r.yaw),-4);if(!rexBlock(q,5.4)&&Math.abs(b[0])<BOUND-8&&Math.abs(b[2])<BOUND-8)r.p=[b[0],r.p[1],b[2]];r.p[1]=Math.sin(Math.min(1,r.t/.5)*Math.PI)*4;if(r.t>.5){r.p[1]=0;r.st='chase';r.cd=.12;shake(.7);Snd.stomp(1);dust(r.p,6,4,8)}}
   else if(r.st=='stun'){r.stun-=dt;T={...T,bp:.42,crouch:.55,neck:1,hp:.35,jaw:.55,hy:Math.sin(s.t*3)*.18,tail:Math.sin(s.t*2)*.3,tailUp:-.2};rate=5;if(rnd()<dt*14)spark(add(rexW(s.head),[rs1(-3,3),4,rs1(-3,3)]),[0,1,0],.5,C_GD,.12,0);if(r.stun<=0){r.stun=0;r.st='chase';r.cd=.7;r.hug=0}}
   else if(r.st=='smash'){T.bp=.3;T.neck=1;T.jaw=.4;if(r.t>.32&&!r.done){r.done=1;const b=r.sb;if(b.alive){const dir=norm([b.x-r.p[0],0,b.z-r.p[2]]);if(!(b.h>30&&topple(b,dir)))crumble(b,dir,false)}}if(r.t>.75){r.st='chase';r.block=0}}
   else if(r.st=='atk'){const A=r.atk,K=ATK[A.k];
     if(A.ph==0){const k=clamp(r.t/A.tt,0,1);
-      if(A.k=='bite'){if(k<.6)A.yaw=ty;tn=3;T.bp=-.16;T.crouch=.25;T.jaw=.9*k;T.neck=-.3;T.hp=-.15}
+      if(A.k=='bite'){if(k<.75)A.yaw=ty;tn=4;if(d>15)sp=19*G.L.sp;T.bp=-.16;T.crouch=.25;T.jaw=.9*k;T.neck=-.3;T.hp=-.15}
+      else if(A.k=='leap'){A.yaw=ty;tn=4.5;T.crouch=.6;T.bp=.1;T.neck=.2;T.jaw=.7*k;T.tailUp=.4;const v=mul([P.v[0],0,P.v[2]],.45);A.to=[clamp(P.p[0]+v[0],-BOUND+8,BOUND-8),0,clamp(P.p[2]+v[2],-BOUND+8,BOUND-8)]}
       else if(A.k=='tail'){T.tail=-1.5;T.crouch=.35;T.jaw=.4;T.hy=.5}
       else if(A.k=='stomp'){T.footUp=k<.8?1:1.15;T.bp=-.2;T.jaw=.6;T.hy=0}
       else if(A.k=='charge'){if(k<.72)A.yaw=ty;tn=3.4;T.bp=.24;T.crouch=.42;T.neck=.8;T.jaw=.5;T.hp=.05;T.tailUp=.35;s.ph+=dt*4*(k>.4?1:0);if(rnd()<dt*12)dust(add(r.p,fwd(r.yaw),-6),1,3,5)}
@@ -193,15 +209,17 @@ function rex(dt){const r=G.r,P=G.p,s=rexS;if(r.hp<=0){s.dead=Math.min(1,s.dead+d
       else if(A.k=='shake'){T.crouch=.5;T.jaw=.5;T.tail=.8;T.hy=.7}
       else if(A.k=='ram'){A.yaw=yawOf([A.b.x-r.p[0],0,A.b.z-r.p[2]]);tn=3;T.bp=-.12;T.crouch=.2;T.jaw=.5;T.neck=-.4;const q=rexBlock(add(r.p,fwd(r.yaw),6),5);if(!q)sp=14}
       else if(A.k=='bolt'){T.bp=-.35;T.hp=-.55;T.jaw=.9*k;T.neck=.1}
-      if(r.t>=A.tt){A.ph=1;r.t=0;if(A.k=='charge'){Snd.roar(1.2,.7)}if(A.k=='roar'){Snd.roar(1.6,1);G.ring={p:rexW(s.head),t:0};glassRain(80);shake(1.1)}if(A.k=='bolt')Snd.roar(1.3,.8)}}
+      if(r.t>=A.tt){A.ph=1;r.t=0;if(A.k=='charge'){Snd.roar(1.2,.7)}if(A.k=='leap'){A.from=r.p.slice();Snd.roar(1,.7);Snd.whoosh(.4);dust(r.p,10,5,12);shake(.6)}if(A.k=='roar'){Snd.roar(1.6,1);G.ring={p:rexW(s.head),t:0};glassRain(80);shake(1.1)}if(A.k=='bolt')Snd.roar(1.3,.8)}}
     else if(A.ph==1){rate=16;const l=rexL(P.p);
-      if(A.k=='bite'){T.neck=1.25;T.bp=.16;T.hp=P.p[1]>7?-.15:.42;T.jaw=r.t<.13?1:0;sp=r.t<.2?34:0;if(!A.hit&&r.t>.1){A.hit=true;Snd.bite();shake(.5);if(l[2]>-1&&l[2]<25&&Math.abs(l[0])<7.5&&P.p[1]<16)hurt(K.d,to,26)}}
-      else if(A.k=='tail'){const k=clamp(r.t/K.a,0,1);T.tail=1.6;tn=0;r.yaw+=dt*6.28/K.a;if(!A.w){A.w=1;Snd.whoosh(.5);G.waves.push({p:r.p.slice(),r:4,m:27,v:60,d:0,h:7});pushCars(r.p,24,20);dust(r.p,8,5,16)}if(!A.hit&&k>.15&&d<26&&P.p[1]<7){A.hit=true;hurt(K.d,to,34)}
+      if(A.k=='bite'){T.neck=1.25;T.bp=.16;T.hp=P.p[1]>7?-.15:.42;T.jaw=r.t<.13?1:0;sp=r.t<.2&&d>9?52:0;if(!A.hit&&r.t>.12){A.hit=true;Snd.bite();shake(.5);if(l[2]>-1&&l[2]<25&&Math.abs(l[0])<7.5&&P.p[1]<16)hurt(K.d,to,26)}}
+      else if(A.k=='leap'){const k=clamp(r.t/K.a,0,1),q=lerp3(A.from,A.to,k);T.bp=k<.5?-.25:.3;T.crouch=k<.7?0:.4;T.neck=.5;T.jaw=1;T.tailUp=.5;r.p=[q[0],Math.sin(k*Math.PI)*(r.lh||15),q[2]];
+        if(k>=1&&!A.w){A.w=1;r.p[1]=0;Snd.boom();Snd.bite();shake(1.6);crater(r.p[0],r.p[2],20);dust(r.p,16,7,18);pushCars(r.p,22,18);glassRain(20);G.waves.push({p:r.p.slice(),r:9,m:40,v:38,d:14,h:2.2});if(hx(P.p,r.p)<12.5&&P.p[1]<12)hurt(K.d,hx(P.p,r.p)<1?fwd(r.yaw):to,36)}}
+      else if(A.k=='tail'){const k=clamp(r.t/K.a,0,1);T.tail=1.6;tn=0;r.yaw+=dt*6.28/K.a;if(!A.w){A.w=1;Snd.whoosh(.5);G.waves.push({p:r.p.slice(),r:4,m:27,v:60,d:0,h:7});pushCars(r.p,24,20);dust(r.p,8,5,16)}if(!A.hit&&k>.15&&d<26&&P.p[1]<10){A.hit=true;hurt(K.d,to,34)}
         if(k>.4&&!A.b){A.b=1;for(const b of City.bld)if(b.alive&&!b.demo&&b.h<34&&Math.hypot(b.x-r.p[0],b.z-r.p[2])<21){crumble(b,norm([b.x-r.p[0],0,b.z-r.p[2]]),false);break}}}
       else if(A.k=='stomp'){T.footUp=0;T.crouch=.35;if(!A.w){A.w=1;const f=rexW(s.ft1||[3,0,5]);crater(f[0],f[2],17);G.waves.push({p:[f[0],0,f[2]],r:3,m:62,v:36,d:K.d,h:2.2});dust(f,12,5,14);shake(1.3);Snd.boom();pushCars(f,20,14);glassRain(20)}}
       else if(A.k=='charge'){r.yaw+=clamp(angd(r.yaw,ty),-1,1)*dt*.35;sp=r.rage?56:47;T.bp=.26;T.neck=1.1;T.jaw=.65;T.hp=.12;T.tailUp=.3;pushCars(add(r.p,fwd(r.yaw),6),11,24);if(rnd()<dt*30)dust(r.p,1,4,4);if(!A.hit&&l[2]>-6&&l[2]<20&&Math.abs(l[0])<6.5&&P.p[1]<13){A.hit=hurt(K.d,to,44)}
         A.dst=(A.dst||0)+sp*dt;const q=rexBlock(add(r.p,fwd(r.yaw),9),4.6);
-        if(q){const dir=fwd(r.yaw);shake(1.6);G.flash=.35;Snd.boom();const demo=q.b.demo;const tall=q.b.h>34&&!demo;if(!(tall&&topple(q.b,dir)))crumble(q.b,dir,true);hitRex(demo?900:600,rexW(s.head),{big:true,noG:1,raw:1});stunRex(demo?5.4:4);msg(demo?'解体ビルに激突！':'ビルに激突！',demo?'街の被害なし・長く気絶':'恐竜が気絶',1.6);slowmo(.7,.3);return}
+        if(q){const dir=fwd(r.yaw);shake(1.6);G.flash=.35;Snd.boom();const demo=q.b.demo;const tall=q.b.h>34&&!demo;if(!(tall&&topple(q.b,dir)))crumble(q.b,dir,true);hitRex(demo?2100:1500,rexW(s.head),{big:true,noG:1,raw:1});stunRex(demo?5.4:4);msg(demo?'解体ビルに激突！':'ビルに激突！',demo?'街の被害なし・長く気絶':'恐竜が気絶',1.6);slowmo(.7,.3);return}
         if(Math.abs(r.p[0])>BOUND-8||Math.abs(r.p[2])>BOUND-8||A.dst>125||r.t>K.a){A.ph=2;r.t=0;sp=0}}
       else if(A.k=='car'){T.bp=.2;T.neck=1;T.jaw=.9;const b=r.car;if(b){r.car=null;b.held=false;b.fly=1;b.ref=false;const D=len(to),tm=clamp(D/46,.7,1.7),q=add(P.p,[P.v[0]*tm*.5,1,P.v[2]*tm*.5]),v=sub(q,b.p);b.v=[v[0]/tm,v[1]/tm+4.5*tm,v[2]/tm];b.w=[6,3,5];b.ht=9;Snd.whoosh(.4);msg('斬撃で打ち返せ！','',1.1)}}
       else if(A.k=='roar'){T.bp=-.05;T.neck=.35;T.hp=-.12;T.jaw=1.05;shake(.35);if(!A.hit&&d<60){A.hit=true;const n=norm([to[0],0,to[2]]);if(P.inv<=0&&P.gold<=0){P.anchor=P.rush=null;P.v=add(P.v,[n[0]*30,8,n[2]*30]);P.ground=false}}}
@@ -209,12 +227,13 @@ function rex(dt){const r=G.r,P=G.p,s=rexS;if(r.hp<=0){s.dead=Math.min(1,s.dead+d
       else if(A.k=='ram'){T.bp=.36;T.neck=1.2;sp=r.t<.15?40:0;if(!A.w){A.w=1;const b=A.b;if(b.alive){const near=P.on==b||P.wb==b;crumble(b,fwd(r.yaw),near);if(near&&P.ground){P.ground=false;P.v=[0,13,0];P.inv=Math.max(P.inv,.6);P.wall=0;P.jumps=2}}}}
       else if(A.k=='bolt'){T.bp=-.3;T.hp=-.6;T.jaw=1;if(A.n<6&&r.t>A.n*.17){A.n++;const t=A.n%2?P.p:add(P.p,[rs1(-26,26),0,rs1(-26,26)]);G.zaps.push({p:[t[0]+P.v[0]*.5,0,t[2]+P.v[2]*.5],t:.95,m:.95,r:6.5,d:K.d})}}
       if(A.ph==1&&r.t>=K.a){A.ph=2;r.t=0}}
-    else{rate=4;if(A.k=='stomp')T.crouch=.2;if(A.k=='charge'){T.tail=.7;T.bp=-.1}if(r.t>K.r){r.st='chase';r.atk=null;r.cd=rs1(.55,1.25)*G.L.cd*(r.rage?.7:1)}}
+    else{rate=4;if(A.k=='stomp')T.crouch=.2;if(A.k=='charge'){T.tail=.7;T.bp=-.1}if(r.t>K.r*(A.cn?.45:1)){r.st='chase';r.atk=null;if(A.cn){r.chain++;r.cd=.02}else{r.chain=0;r.cd=rs1(.35,.8)*G.L.cd*(r.rage?.7:1)}}else if(A.cn==null)A.cn=r.chain<2&&d<48&&A.k!='roar'&&rnd()<G.L.ch*(r.rage?1.3:1)}
     if(A.yaw!=null&&A.ph==0)r.yaw+=clamp(angd(r.yaw,A.yaw),-tn*dt,tn*dt);tn=0}
+  if(r.st!='back'&&!(r.st=='atk'&&r.atk&&r.atk.k=='leap'&&r.atk.ph==1)&&r.p[1]>0)r.p[1]=Math.max(0,r.p[1]-40*dt);
   if(tn)r.yaw+=clamp(angd(r.yaw,ty),-tn*dt,tn*dt);
   // 移動とビルへの接触
   r.sp+=(sp-r.sp)*ez(sp>r.sp?9:12,dt);if(r.sp>.2){r.p=add(r.p,fwd(r.yaw),r.sp*dt);const M=BOUND-6;r.p[0]=clamp(r.p[0],-M,M);r.p[2]=clamp(r.p[2],-M,M)}
-  for(let i=0;i<2;i++){const q=rexBlock(r.p,5.6);if(!q)break;r.p=add(r.p,q.n,q.o);if(r.st=='chase'){r.block+=dt*(i?0:1);if(r.block>1.5){r.st='smash';r.t=0;r.sb=q.b;r.done=0}}}
+  for(let i=0;i<2;i++){const q=r.p[1]>1?null:rexBlock(r.p,5.6);if(!q)break;r.p=add(r.p,q.n,q.o);if(r.st=='chase'){r.block+=dt*(i?0:1);if(r.block>(d>26?.55:1.1)){r.st='smash';r.t=0;r.sb=q.b;r.done=0}}}
   if(r.st=='chase'&&r.block>0)r.block-=dt*.35;
   for(const l of G.leans)if(l.done&&!l.dead){for(const o of[0,8]){const c=add(r.p,fwd(r.yaw),o),h=leanTop(l,c[0],c[2]);if(h>0&&h-l.T<17){breakLean(l);if(r.st=='atk'&&r.atk.k=='charge'){stunRex(2.6);hitRex(500,rexW(s.head),{big:true,noG:1,raw:1})}break}}}
   // 足音
@@ -230,7 +249,7 @@ function world(dt){const P=G.p,r=G.r;
     if(!c.hitP&&len(sub(c.p,add(P.p,[0,1,0])))<c.r+1.2&&len(c.v)>13&&c.t>.6&&P.ground){c.hitP=1;hurt(7,sub(P.p,c.p),12)}}
   for(const b of G.bodies){if(b.held||b.sleep)continue;
     if(b.fly){b.v[1]-=9*dt;b.p=add(b.p,b.v,dt);const a=len(b.w);b.q=qmul(quat(mul(b.w,1/a),a*dt),b.q);b.ht-=dt;if(rnd()<dt*20)puffAdd(b.p,[0,1,0],1.2,2,.4,.7,rnd()<.4);
-      if(b.ref){const h=rexW(rexS.head);if(b.ht<=0||len(sub(h,b.p))<4){b.fly=0;boomAt(b.p,6);hitRex(700,h,{big:true,raw:1});stunRex(2.4);b.v=[rs1(-8,8),12,rs1(-8,8)]}}
+      if(b.ref){const h=rexW(rexS.head);if(b.ht<=0||len(sub(h,b.p))<4){b.fly=0;boomAt(b.p,6);hitRex(1600,h,{big:true,raw:1});stunRex(2.4);b.v=[rs1(-8,8),12,rs1(-8,8)]}}
       else{if(len(sub(b.p,add(P.p,[0,1,0])))<3.6){b.fly=0;hurt(ATK.car.d,b.v,24);boomAt(b.p,4)}else if(b.p[1]<.8||wallAt(b.p,0)){b.fly=0;boomAt(b.p,6);if(hx(b.p,P.p)<7)hurt(9,sub(P.p,b.p),16);b.v=[b.v[0]*.2,8,b.v[2]*.2]}}}
     else physBody(b,dt,.75)}
   for(const l of G.leans){if(l.done||l.dead)continue;l.w+=l.a*1.9*dt+.05*dt;l.a+=l.w*dt;if(rnd()<dt*22)puffAdd(add(l.piv,[rs1(-9,9),rs1(0,6),rs1(-9,9)]),[rs1(-3,3),2,rs1(-3,3)],5,3,.6,2.4);
@@ -252,7 +271,7 @@ function phases(){const r=G.r,k=r.hp/r.max;
   if(r.phase==1&&k<.36&&r.st!='stun'){r.phase=2;r.rage=.01;G.palT='rage';setAtk('roar');startCine('rage',2.0);msg('狂暴化','雷をまとい、速くなる',2.4);Snd.inten=1}
   if(r.rage>0)r.rage=Math.min(1,r.rage+.012)}
 function msg(a,b='',t=1.4){G.msg={a,b,t,id:rnd()}}
-const WARN={bite:'噛みつき',tail:'尻尾 ジャンプ！',stomp:'衝撃波 ジャンプ！',charge:'突進 横へ！',car:'車を投げる',roar:'咆哮',shake:'振り落とし',ram:'足元が崩れる',bolt:'落雷'};
+const WARN={leap:'飛びかかり 離れろ！',bite:'噛みつき ガード！',tail:'尻尾 ジャンプ！',stomp:'衝撃波 ジャンプ！',charge:'突進 横へ！',car:'車を投げる',roar:'咆哮',shake:'振り落とし',ram:'足元が崩れる',bolt:'落雷'};
 function warn(k){G.warn={k:WARN[k],t:1}}
 function startCine(k,d){G.cine={k,t:0,d}}
 function finish(){const r=G.r;r.hp=0;G.mode='fin';G.stop=0;G.p.rush=G.p.anchor=G.p.wire=G.p.dive=null;G.p.ride=0;G.p.inv=99;if(r.car){r.car.held=false;r.car=null}r.atk=null;r.st='idle';rexS.dead=0;G.lad=null;G.zaps=[];G.waves=[];G.win=true;r.p=[0,0,-10];r.yaw=0;r.sp=0;G.leans=[];G.craters=[];G.chunks=G.chunks.filter(c=>Math.hypot(c.p[0],c.p[2])>62);G.bodies=G.bodies.filter(b=>!b.fly&&Math.hypot(b.p[0],b.p[2])>46);for(const b of G.bodies)b.held=false;G.puffs=[];G.arcs=[];G.flash=1.4;G.p.p=[0,8,20];G.p.yaw=Math.PI;G.fp=[0,0,20];startCine('fin',6.2);r.hp=1;Snd.stop()}
@@ -302,7 +321,7 @@ function verlet(ch,root,dt,l,g,wind){const P=G.p;ch[0].p=root;for(let i=1;i<ch.l
   const b=fwd(P.yaw);for(let k=0;k<3;k++)for(let i=1;i<ch.length;i++){const a=ch[i-1],c=ch[i],d=sub(c.p,a.p),L=len(d)||.01;c.p=add(a.p,mul(d,l/L));const h=sub(c.p,P.p),z=dot(h,b);if(z>-.16&&Math.hypot(h[0],h[2])<.4)c.p=add(c.p,b,-(z+.16));if(c.p[1]<P.p[1]+.08)c.p[1]=P.p[1]+.08}}
 const hs={blade:1.55,gold:false,off:[0,0,0],bl:1.55};
 function heroPose(){const P=G.p,c=G.cine,v=Math.hypot(P.v[0],P.v[2]);if(G.mode=='title')return[POSE.idle,8];if(c&&c.k=='awk')return[c.t<.8?POSE.power:POSE.raise,8];if(c&&c.k=='fin')return[c.t<2.5?POSE.raise:POSE.win,c.t<2.6?14:40];if(c&&c.k=='intro')return[c.t>6.7?POSE.power:POSE.idle,7];if(G.win)return[POSE.win,6];
-  if(P.hurt>0||G.mode=='over')return[POSE.hurt,14];if(P.wire)return[POSE.wire,16];if(P.dive)return[{...POSE.raise,pit:.8},20];if(P.rush)return[POSE.dash,26];if(P.dash>0)return[POSE.dash,26];
+  if(P.hurt>0||G.mode=='over')return[POSE.hurt,14];if(P.guard)return[{...POSE.guard,hy:P.gHit>0?.72:.82},P.gHit>0?40:30];if(P.wire)return[POSE.wire,16];if(P.dive)return[{...POSE.raise,pit:.8},20];if(P.rush)return[POSE.dash,26];if(P.dash>0)return[POSE.dash,26];
   if(P.slT<.26){const a=SLASH[P.sl],k=sstep(0,.11,P.slT),A=a[0],B=a[1],base=P.ground&&!P.anchor?POSE.idle:POSE.jump;return[{...base,pit:.22,tw:mix(A.tw,B.tw,k),hr:lerp3(A.hr,B.hr,k),hl:lerp3(A.hl,B.hl,k),sd:lerp3(A.sd,B.sd,k)},50]}
   if(P.wall>0){const q=runPose(P.ph,1);q.pit=.1;return[q,20]}if(!P.ground)return[P.v[1]>0?POSE.jump:POSE.fall,11];if(v>1.5)return[runPose(P.ph,Math.min(1,v/14)),20];const b=JSON.parse(JSON.stringify(POSE.idle));b.hy+=Math.sin(G.rt*2)*.006;b.tw+=Math.sin(G.rt*1.3)*.04;return[b,9]}
 function animHero(dt,pdt){const P=G.p,[po,rt]=heroPose();mixPose(P.pose,po,ez(rt,dt));
@@ -351,6 +370,12 @@ function camera(dt){const P=G.p,r=G.r,K=G.cam,c=G.cine,por=innerHeight>innerWidt
 function project(w){const V=G.cam.V,d=sub(w,V.p),z=dot(d,V.f),t=Math.tan(V.fov/2),a=innerWidth/innerHeight;return[.5+dot(d,V.r)/(Math.max(z,.1)*t*a)*.5,.5-dot(d,V.u)/(Math.max(z,.1)*t)*.5,z]}
 // ===== 描画の登録 =====
 const CARP=[[0,.28,0,7,1.85,.72,4.5],[0,1.0,-.15,13,1.6,.52,2.3]],TRK=[[0,.45,0,7,2.4,1.1,8.4],[0,1.55,-1.0,5,2.4,2.1,6.0],[0,1.55,3.2,13,2.3,1.0,1.8]];
+// いま当たりそうな度合い（画面の縁の赤とガードボタンの点灯に使う）
+function hitIn(){const P=G.p,r=G.r,A=r.atk,d=hx(P.p,r.p);if(!A||G.stop>0||r.hp<=0)return 9;const l=rexL(P.p);
+  if(A.k=='leap')return A.ph==0?A.tt-r.t+.8:A.ph==1&&!A.w&&hx(P.p,A.to)<14?.8-r.t:9;
+  if(A.k=='charge')return A.ph==0?(Math.abs(l[0])<9&&l[2]>0?A.tt-r.t+Math.max(0,l[2]-20)/47:9):A.ph==1&&l[2]>0&&Math.abs(l[0])<8?Math.max(0,l[2]-20)/47:9;
+  if(A.k=='bite')return d<30&&A.ph==0?A.tt-r.t+.12:9;if(A.k=='tail')return d<27&&A.ph==0?A.tt-r.t+.08:9;if(A.k=='shake')return d<19&&A.ph==0?A.tt-r.t+.1:9;if(A.k=='stomp')return d<30&&A.ph==0?A.tt-r.t+Math.max(0,d-8)/36:9;return 9}
+const threat=()=>{const h=hitIn();return h>1?0:1-h};
 function draw(){const P=G.p,r=G.r,V=G.cam.V;CAMP=V.p;Rn.dyn_.n=Rn.sn=Rn.pn=Rn.rn=0;const M=RG.M;buildRex(M,rexS);rexS.headW=rexW(rexS.head);
   for(const c of G.chunks){const o=qrot(c.q,[0,-c.s[1]/2,0]);dynBox(c.p[0]+o[0],c.p[1]+o[1],c.p[2]+o[2],c.st,c.s[0],c.s[1],c.s[2],c.sd,c.q)}
   for(const b of G.bodies){if(hx(b.p,V.p)>330)continue;for(const q of b.big?TRK:CARP){const o=qrot(b.q,[q[0],q[1],q[2]]);dynBox(b.p[0]+o[0],b.p[1]+o[1],b.p[2]+o[2],q[3],q[4],q[5],q[6],b.sd,b.q)}}
@@ -363,15 +388,19 @@ function draw(){const P=G.p,r=G.r,V=G.cam.V;CAMP=V.p;Rn.dyn_.n=Rn.sn=Rn.pn=Rn.rn
   // 光剣の軌跡
   const co=P.gold>0?[1.5,.85,.2]:[.2,.85,1.4];for(let i=0;i<P.tr.length-1;i++){const a=P.tr[i],b=P.tr[i+1];if(!a.on||!b.on||len(sub(a.b,b.b))>12)continue;const x=Math.max(0,1-a.t*6),y=Math.max(0,1-b.t*6),c0=[...co,x*.15],c1=[...co,x*.8],d0=[...co,y*.15],d1=[...co,y*.8];ribTri(a.a,a.b,b.b,c0,c1,d1);ribTri(a.a,b.b,b.a,c0,d1,d0)}
   if(P.wire&&P.wire.e){const a=add(P.p,[0,2.2,0]);streak(a,P.wire.e,.05,hue(),1.4,true)}
+  // ガードの光の盾
+  if(P.guard){const B=hs.B,js=P.gT<.26&&!P.gLate,o=add(add(P.p,mul(B[1],1.3)),B[2],.95),C=js?C_GD:P.gS<35?C_RD:C_BL,h=P.gHit>0?1.8:1,R0=1.45+(P.gHit>0?.25:0);const pt=(a,q)=>add(add(o,mul(B[0],Math.cos(a)*q)),add(mul(B[1],Math.sin(a)*q),mul(B[2],-q*q*.18)));
+    for(const q of[R0,R0*.62,R0*.28])for(let i=0;i<6;i++){const a=i*1.0472+.5236;streak(pt(a,q),pt(a+1.0472,q),(q==R0?.07:.035)*h,C,(js?1.3:.75)*h,true)}for(let i=0;i<6;i++){const a=i*1.0472+.5236;streak(pt(a,R0*.28),pt(a,R0),.03*h,C,.6*h,true)}}
   // 女神の翼と光輪
   if(P.gold>0&&P.goldOn||(G.cine&&G.cine.k=='awk'&&G.cine.t>.9)){const B=hs.B,o=add(add(P.p,mul(B[1],1.75)),B[2],-.25),fl=Math.sin(G.rt*5)*.12,k=Math.min(1,P.gold*1.5);for(const e of[-1,1])for(let i=0;i<8;i++){const a=.95-i*.21+fl*(1-i*.1),L=(3.3-i*.26)*(1+.05*Math.sin(G.rt*7+i)),x=mul(B[0],e*Math.cos(a)*L),q=add(add(o,x),add(mul(B[1],Math.sin(a)*L),mul(B[2],-.5-i*.05))),s=add(o,sub(q,o),.16);streak(s,q,.13,[1.4,.75,.16],.34*k);streak(s,q,.035,[1.8,1.3,.6],.45*k)}
     let p0=null;for(let i=0;i<=16;i++){const a=i/16*6.283,q=add(add(P.p,mul(B[1],2.75)),add(mul(B[0],Math.cos(a)*.34),mul(B[2],Math.sin(a)*.34-.08)));if(p0)streak(p0,q,.025,C_GD,.9,true);p0=q}}
   // 瓦礫の足場の目印
   if(G.lad)G.lad.steps.forEach((c,i)=>{if(i<G.lad.i)return;const n=i==G.lad.i,s=c.s[0]*.62;for(let k=0;k<4;k++){const a=k*1.5708+G.rt*2,b=a+1.5708,y=c.p[1]+c.s[1]*.5+.3;streak([c.p[0]+Math.sin(a)*s*1.4,y,c.p[2]+Math.cos(a)*s*1.4],[c.p[0]+Math.sin(b)*s*1.4,y,c.p[2]+Math.cos(b)*s*1.4],n?.14:.06,C_GD,n?1.5:.5,true)}});
   // 攻撃の予告
-  const T=[],A=r.atk;if(G.mode=='play'&&A&&A.ph==0){const k=clamp(r.t/A.tt,0,1),f=fwd(A.yaw!=null?r.yaw:r.yaw);if(A.k=='bite')T.push([[r.p[0],r.p[2],25,.42],[4,k,f[0],f[2]]]);if(A.k=='tail')T.push([[r.p[0],r.p[2],26,0],[1,k,0,0]]);if(A.k=='charge')T.push([[r.p[0],r.p[2],125,6.5],[2,k,f[0],f[2]]]);if(A.k=='shake')T.push([[r.p[0],r.p[2],19,0],[1,k,0,0]]);if(A.k=='stomp')T.push([[r.p[0]+f[0]*5,r.p[2]+f[2]*5,9,0],[1,k,0,0]])}
+  const T=[],A=r.atk;if(G.mode=='play'&&A&&A.ph==0){const k=clamp(r.t/A.tt,0,1),f=fwd(A.yaw!=null?r.yaw:r.yaw);if(A.k=='bite')T.push([[r.p[0],r.p[2],25,.42],[4,k,f[0],f[2]]]);if(A.k=='leap')T.push([[A.to?A.to[0]:P.p[0],A.to?A.to[2]:P.p[2],13,0],[1,k*.5,0,0]]);if(A.k=='tail')T.push([[r.p[0],r.p[2],26,0],[1,k,0,0]]);if(A.k=='charge')T.push([[r.p[0],r.p[2],125,6.5],[2,k,f[0],f[2]]]);if(A.k=='shake')T.push([[r.p[0],r.p[2],19,0],[1,k,0,0]]);if(A.k=='stomp')T.push([[r.p[0]+f[0]*5,r.p[2]+f[2]*5,9,0],[1,k,0,0]])}
+  if(G.mode=='play'&&A&&A.k=='leap'&&A.ph==1&&!A.w)T.push([[A.to[0],A.to[2],13,0],[1,.5+.5*clamp(r.t/.8,0,1),0,0]]);
   for(const w of G.waves)if(w.d)T.push([[w.p[0],w.p[2],w.r,2.6],[3,1,0,0]]);for(const z of G.zaps)if(z.t>0)T.push([[z.p[0],z.p[2],z.r,0],[1,1-z.t/z.m,0,0]]);
   const hd=project(rexS.headW),rg=G.ring?(()=>{const q=project(G.ring.p);return q[2]>0?[q[0],1-q[1],G.ring.t*1.7,1-G.ring.t/.7]:[0,0,0,0]})():[0,0,0,0];
   const mid=lerp3(P.p,r.p,clamp(.5,0,38/Math.max(hx(P.p,r.p),1))),cd=sub(add(P.p,[0,1.2,0]),V.p),cl=len(cd);
-  render({cam:V,pal:G.pal,t:G.rt,flash:G.flash,craters:G.craters,tele:T,meshes:[{g:RG,p:r.p,yaw:r.yaw,rage:r.rage,hurt:r.hurt*.10},{g:HG,p:P.p,yaw:0,xr:G.mode=='play'&&!G.cine,gold:P.gold>0&&(P.goldOn||G.cine&&G.cine.t>.9)?1:0,hurt:P.hurt>.55?1:0}],focus:mid,shR:78,cut:G.mode=='play'&&!G.cine?cl:0,cutD:mul(cd,1/cl),
-    blur:Math.min(.16,(P.rush||P.wire||P.dive||P.dash>0?.10:0)+G.shake*.03),slowF:G.stop>0?1:G.slow>0?.25:0,hitF:Math.max(G.hitF,P.hp<25&&G.mode=='play'?.35+.15*Math.sin(G.rt*6):0),goldF:P.gold>0?1:0,ring:rg})}
+  render({cam:V,pal:G.pal,t:G.rt,flash:G.flash,craters:G.craters,tele:T,meshes:[{g:RG,p:r.p,yaw:r.yaw,rage:r.rage,hurt:r.hurt*.16},{g:HG,p:P.p,yaw:0,xr:G.mode=='play'&&!G.cine,gold:P.gold>0&&(P.goldOn||G.cine&&G.cine.t>.9)?1:0,hurt:P.hurt>.55?1:0}],focus:mid,shR:78,cut:G.mode=='play'&&!G.cine?cl:0,cutD:mul(cd,1/cl),
+    blur:Math.min(.16,(P.rush||P.wire||P.dive||P.dash>0?.10:0)+G.shake*.03),slowF:G.stop>0?1:G.slow>0?.25:0,hitF:Math.max(G.hitF,G.mode=='play'&&!G.cine?threat()*.32:0,P.hp<25&&G.mode=='play'?.35+.15*Math.sin(G.rt*6):0),goldF:P.gold>0?1:0,ring:rg})}
