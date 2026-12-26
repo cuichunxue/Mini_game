@@ -10,10 +10,11 @@ const accel = v => { for (let i = 1; i < ACC.length; i++) if (v < ACC[i][0]) { c
 const GEAR = [0, 105, 170, 235, 300, 360, 430, 520], DT = 1 / 120;
 /* ライバル: k 速さ / nk ニトロの頻度 / br 分岐を選ぶ割合 / bl 進路をふさぐ / ram 体当たり */
 const RIV = [
-  { n: 'ツバメ', t: '分岐が大好き', an: -45, k: .95, nk: 1, br: .9, bl: 0, ram: 0 }, { n: 'ゴング', t: '前をふさぐ', an: 5, k: .955, nk: .7, br: .3, bl: 1, ram: 0 }, { n: 'クロガネ', t: '体当たり', an: 60, k: .965, nk: .8, br: .4, bl: 0, ram: 1 },
-  { n: 'ハヤテ', t: 'ニトロ乱発', an: 125, k: .975, nk: 1.9, br: .5, bl: 0, ram: 0 }, { n: 'ゼロ', t: '無敗の王者', an: 200, k: 1, nk: 1.4, br: .6, bl: .5, ram: 0 },
+  { n: 'ツバメ', t: '分岐が大好き', an: -45, k: .91, cu: .45, nk: 1, br: .9, bl: 0, ram: 0 }, { n: 'ゴング', t: '前をふさぐ', an: 5, k: .93, cu: .6, nk: .7, br: .3, bl: 1, ram: 0 }, { n: 'クロガネ', t: '体当たり', an: 60, k: .955, cu: .75, nk: .8, br: .4, bl: 0, ram: 1 },
+  { n: 'ハヤテ', t: 'ニトロ乱発', an: 125, k: .98, cu: .9, nk: 1.9, br: .5, bl: 0, ram: 0 }, { n: 'ゼロ', t: '無敗の王者', an: 200, k: 1.01, cu: 1.1, nk: 1.4, br: .6, bl: .5, ram: 0 },
 ];
-const DIF = [.77, .935, 1.03], PLACE = [0, 8000, 5500, 4000, 2500, 1500, 500];
+/* 難易度: 巡航の速さ / 追い上げの上限 / 前を走る時にどこまで待つか / 抜かれた後にニトロで追う強さ */
+const DIF = [.8, 1, 1.08], CUP = [1.2, 1.65, 1.8], WAIT = [.72, .86, .93], HUNT = [0, 2.2, 4], PLACE = [0, 8000, 5500, 4000, 2500, 1500, 500];
 
 class Sim {
   constructor(si, seed, dif = 1) { this.si = si; this.st = STAGES[si]; this.seed = seed; this.dif = dif; this.tr = new Track(this.st, seed); this.reset(); }
@@ -69,14 +70,15 @@ class Sim {
     for (let l = lo; l < this.st.lanes; l++) { if (f && l < 0 !== c.x < tr.mid) continue; let g = look, sd = 0; const X = tr.laneX(l); for (let i = -1; i < cars.length; i++) { const o = i < 0 ? this.p : cars[i]; if (o === c || Math.abs(o.x - X) > (o.W + c.W) / 2 + .35) continue; const d = o.s - c.s - (o.L + c.L) / 2; if (d > 0) g = Math.min(g, d + (o.v - c.v) * .7 + Math.max(0, o.v - 20) * 1.3); else if (d > -(o.L + c.L) - 3) sd = 1; } const sc = g - Math.abs(X - c.x) * 5 - sd * 200 + (bias ? bias(X, l) : 0); if (sc > bs) { bs = sc; b = l; } } return b; }
   drive(c, vt, up, dt, look, bias) {
     c.lt -= dt; if (c.lt < 0) { c.lt = .14; c.to = this.pick(c, look, bias); }
+    const hb = Math.min(1, (c.hu || 0) * .5); /* 追う時はすり抜けも鋭い */
     let g = 1e9, o = null; for (const q of this.cars) if (q !== c && q.s > c.s && Math.abs(q.x - c.x) < (q.W + c.W) / 2 + .15) { const d = q.s - c.s - (q.L + c.L) / 2; if (d < g) { g = d; o = q; } }
     if (this.p.s > c.s && Math.abs(this.p.x - c.x) < 2.1) { const d = this.p.s - c.s - 4.9; if (d < g) { g = d; o = this.p; } }
-    if (o) vt = Math.min(vt, o.v + Math.sqrt(Math.max(0, g - 2) * 30));
-    c.a = clamp((vt - c.v) * 2.2, -20, Math.min(up, accel(c.v) * 1.1 + .3 + (c.nos > 0 ? 11 : 0))); c.brake = c.a < -2 ? 1 : 0; c.lane = this.tr.laneOf(c.x, c.s);
+    if (o) vt = Math.min(vt, o.v + Math.sqrt(Math.max(0, g - 2) * (30 + hb * 40)));
+    c.a = clamp((vt - c.v) * 2.2, -20 - hb * 18, Math.min(up, accel(c.v) * 1.1 + .3 + (c.hu || 0) * 1.1 + (c.nos > 0 ? 11 : 0))); c.brake = c.a < -2 ? 1 : 0; c.lane = this.tr.laneOf(c.x, c.s);
   }
   race(c, dt) {
-    const p = this.p, tr = this.tr, q = c.q, d = c.s - p.s, k = Math.abs(tr.at(c.s + 80, this.ta || (this.ta = {})).k); const e = d - q.an * (1 - .8 * clamp(p.s / tr.len, 0, 1)); /* それぞれの持ち場。終盤ほど接戦になる */ let v = c.v0 * (e > 0 ? lerp(1, .72, clamp((e - 15) / 330, 0, 1)) : lerp(1, 1.2, clamp((-e - 25) / 260, 0, 1)));
-    c.nt -= dt; if (c.nos > 0) { c.nos -= dt; v = Math.max(v, c.v0) + 21; if (c.nos <= 0) c.nt = (8 + this.r() * 9) / q.nk; } else if (c.nt < 0 && !c.spun && c.v > 55 && e < 40 && d > -700 && k < .0006 && this.leader(c, c.lane)[1] > (d < -100 ? 90 : 150)) { c.nos = 1.8 + this.r() * 1.4; if (Math.abs(d) < 90 && !this.over) this.emit('rnos', { c }); }
+    const p = this.p, tr = this.tr, q = c.q, d = c.s - p.s, k = Math.abs(tr.at(c.s + 80, this.ta || (this.ta = {})).k); const e = d - q.an * (1 - .8 * clamp(p.s / tr.len, 0, 1)); /* それぞれの持ち場。終盤ほど接戦になる */ let v = c.v0 * (e > 0 ? lerp(1, WAIT[this.dif], clamp((e - 15) / 330, 0, 1)) : lerp(1, 1 + (CUP[this.dif] - 1) * q.cu, clamp((-e - 25) / 260, 0, 1)));
+    const hu = HUNT[this.dif] * q.cu * clamp((-d - 5) / 60, 0, 1); /* 抜かれると、ニトロをためて追ってくる */ c.hu = hu; c.nt -= dt * (1 + hu); if (c.nos > 0) { c.nos -= dt; v = Math.max(v, c.v0) + 21; if (c.nos <= 0) c.nt = (8 + this.r() * 9) / q.nk; } else if (c.nt < 0 && !c.spun && c.v > 55 && e < 40 && d > -700 && k < .0006 && this.leader(c, c.lane)[1] > (d < -100 ? 90 : 150) - hu * 14) { c.nos = 1.8 + this.r() * 1.4; if (Math.abs(d) < 90 && !this.over) this.emit('rnos', { c }); }
     v = Math.min(v, 137, Math.sqrt(33 * this.st.grip ** .5 / Math.max(1e-5, k))); if (c.s > tr.len) { v = 60; c.nos = 0; if (!c.fin) c.fin = ++this.fin; } if (c.spun > 0) { c.spun = Math.max(0, c.spun - dt); v = 38; c.nos = 0; }
     const z = tr.zone(c.s), want = z && c.bz[z.i] && c.s < z.b, hunt = !this.over && !c.spun, bias = (X, l) => (z && !tr.fork(c.s) ? (want === l < 0 ? 170 : c.s > z.b ? -Math.abs(l) * 60 : 0) : 0) + (hunt && q.bl && d > 6 && d < 75 ? -Math.abs(X - p.x) * 9 * q.bl : 0) + (hunt && q.ram && Math.abs(d) < 9 ? -Math.abs(X - p.x) * 16 + (Math.abs(X - p.x) < 2 ? 200 : 0) : 0);
     this.drive(c, v, 20, dt, 340, bias);
