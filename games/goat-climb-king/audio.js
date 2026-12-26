@@ -53,6 +53,7 @@ class Audio {
       case 'pick': this.o('triangle', f(86), t, .13, .08); this.o('triangle', f(93), t + .05, .2, .08, { rev: 1 }); break;
       case 'gold': [0, 7, 12, 16, 19, 24].forEach((n, i) => this.o('sawtooth', f(62 + n), t + i * .055, .9, .075, { lp: 3000, rev: 1 })); this.o('sine', 60, t, .8, .5, { to: 30 }); this.n(t, 1, .2, 'highpass', 3000, { at: .3 }); break;
       case 'gust': this.n(t, 2.2, .42, 'bandpass', 420, { to: 900, at: .5 }); break;
+      case 'beat': this.o('sine', 62, t, .13, .5, { to: 38 }); this.o('sine', 54, t + .15, .14, .36, { to: 34 }); break;
       case 'slip': this.n(t, .7, .24, 'bandpass', 2600, { to: 900, q: 2 }); break;
       case 'save': this.o('sine', 100, t, .2, .4, { to: 50 }); this.n(t, .12, .3, 'bandpass', 1900); break;
       case 'check': [0, 5, 9].forEach((n, i) => this.o('sine', f(76 + n), t + i * .07, .3, .08, { rev: 1 })); break;

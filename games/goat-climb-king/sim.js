@@ -3,16 +3,18 @@
 (function (G) {
 'use strict';
 const { clamp, lerp, sm, rng, surf, frame, lane, laneOf, inChasm, iceAt, areaAt, SLABS, PICK, CHECK, VTOP, ALT, DEAD } = G.W;
+const DR = 9.4;
 const T = { run: 11.1, wall: 22.2, gold: 55.5, cling: 6, jumpN: 12, jumpH: 24, magnet: 22, slip: 2.3 };
-const PTS = { perfect: 300, wallkick: 500, rock: 1000, near: 500, miracle: 2000, gold: 3000, summit: 10000 };
+const PTS = { perfect: 300, wallkick: 500, rock: 1000, near: 500, hold: 400, miracle: 2000, gold: 3000, summit: 10000 };
 
+const v0ok = v => { if (v < 340) return false; for (const [c] of G.W.CHASM) if (v > c - 50 && v < c + 60) return false; return true; };
 class Sim {
   constructor(o = {}) { this.on = o.on || (() => { }); this.nomiss = !!o.nomiss; this.R = rng(o.seed || (Math.random() * 1e9)); this.reset(); }
   reset() {
     Object.assign(this, { mode: 'ground', t: 0, u: 0, v: 0, su: 0, sv: 0, sh: 0, head: 0, grip: 100, gauge: 0, goldT: 0, charge: -1, boost: 0, inv: 0,
       score: 0, combo: 0, comboT: 0, maxCombo: 0, best: 0, maxSpeed: 0, maxJump: 0, miss: 0, miraCd: 0, slipT: 0, fallT: 0, deadT: 0, wallT: 0, wallDir: 0, buf: 0,
       slow: 1, gripAge: 9, cp: 0, area: 0, rockT: 3, rocks: [], bolts: [], boltT: 2.5, wind: { t: 0, dir: 1, f: 0, warn: 0 }, laneM: [0, 0, 0], done: false, rescue: null, rescueCd: 0, speed: 0, jumpFrom: null, n: [0, 1, 0], perfN: 0, kickN: 0 });
-    this.slabs = SLABS.map(s => ({ ...s, t: -1, off: 0, gone: false })); this.picks = PICK.map(() => 0);
+    this.stT = 0; this.stN = 6; this.clingT = 0; this.slabs = SLABS.map(s => ({ ...s, t: -1, off: 0, gone: false })); this.picks = PICK.map(() => 0);
     this.h = surf(0, 0); this.normal(this.n, 1);
   }
   get alt() { return Math.max(0, frame(this.v).y * ALT); }
@@ -37,18 +39,18 @@ class Sim {
   jump(c, x, y) {
     const m = Math.hypot(x, y), g = this.goldT > 0 ? 1.35 : 1; let dx = 0, dy = 1; if (m > .3) { dx = x / m; dy = y / m; }
     const steep = clamp(frame(this.v).s), sp = lerp(25, 47, c) * lerp(.7, 1, steep) * g;
-    this.su = dx * sp * .8; this.sv = dy * sp; this.sh = lerp(T.jumpN, T.jumpH, c); this.mode = 'air'; this.airT = 0; this.big = c; this.jumpFrom = [this.u, this.v]; this.charge = -1; this.h += .3; if (this.goldT <= 0 && steep > .8) this.grip = Math.max(2, this.grip - lerp(3, 11, c));
+    this.su = dx * sp * .8; this.sv = dy * sp; this.sh = lerp(T.jumpN, T.jumpH, c); this.mode = 'air'; this.stT = 0; this.airT = 0; this.big = c; this.jumpFrom = [this.u, this.v]; this.charge = -1; this.h += .3; if (this.goldT <= 0 && steep > .8) this.grip = Math.max(2, this.grip - lerp(3, 11, c));
     this.on('jump', { c });
   }
   knock(why) {
     if (this.inv > 0 || this.goldT > 0 || this.mode === 'fall' || this.mode === 'dead' || this.done) return;
-    this.mode = 'fall'; this.fallT = 0; this.sh = 13; this.sv = Math.min(this.sv * .2, 0) - 5; this.su *= .3; this.charge = -1; this.kicked = false; this.combo = 0; this.why = why;
+    this.mode = 'fall'; this.fallT = 0; this.stT = 0; this.sh = 13; this.sv = Math.min(this.sv * .2, 0) - 5; this.su *= .3; this.charge = -1; this.kicked = false; this.combo = 0; this.why = why;
     this.rescue = this.rescueCd <= 0 ? { need: 1.0 } : null; this.rescueCd = 9;
     this.on('fall', { why, rescue: !!this.rescue });
   }
   die() { this.mode = 'dead'; this.deadT = 0; this.miss++; this.combo = 0; this.rescue = null; this.on('miss', {}); }
   respawn() {
-    const c = CHECK[this.cp], l = this.cpLane ?? 1; this.v = c.v; this.u = lane(l, c.v); this.su = this.sv = this.sh = 0; this.h = this.ground(this.u, this.v); this.mode = 'ground'; this.grip = 100; this.inv = 2; this.head = 0; this.rocks = this.rocks.filter(r => Math.abs(r.v - this.v) > 60); this.bolts = [];
+    const c = CHECK[this.cp], l = this.cpLane ?? 1; this.v = c.v; this.u = lane(l, c.v); this.su = this.sv = this.sh = 0; this.h = this.ground(this.u, this.v); this.mode = 'ground'; this.stT = 0; this.clingT = 0; this.stN = 5; this.grip = 100; this.inv = 2; this.head = 0; this.rocks = this.rocks.filter(r => Math.abs(r.v - this.v) > 60); this.bolts = [];
     this.slabs.forEach(s => { s.gone = false; s.t = -1; s.off = 0; }); this.wind.t = 0; this.normal(this.n, 1); this.on('respawn', {});
   }
   step(dt, I) {
@@ -79,9 +81,13 @@ class Sim {
       else if (!steep) this.grip += 45 * dt;
       else {
         let dr; if (cling) dr = lerp(-15, 3.5, Math.max(ice, sm(0, .15, over)));
-        else dr = lerp(7.2, 9.6, ice) * (.45 + .55 * Math.min(1, m)) * [.72, 1, 1.18][L] + sm(0, .2, over) * 3 + Math.abs(wind) * 6;
+        else dr = lerp(DR, DR + 2.4, ice) * (.45 + .55 * Math.min(1, m)) * [.72, 1, 1.18][L] + sm(0, .2, over) * 3 + Math.abs(wind) * 6;
         this.grip -= dr * dt;
       }
+      this.clingT = cling ? this.clingT + dt : 0;
+      // 足場が欠ける：GRIPでこらえれば無傷、間に合わないと少しずり落ちて握力を失う
+      if (steep && !gold && !cling && this.inv <= 0 && this.charge < 0 && m > .3 && this.stT <= 0 && v0ok(this.v)) { this.stN -= dt; if (this.stN <= 0) { this.stN = 9 + this.R() * 7; this.stT = .8; this.on('stumble', {}); } }
+      if (this.stT > 0) { this.stT -= dt; if (I.gripPress) { this.stT = 0; this.grip += 10; this.add('hold', 'ふんばった', 6); this.on('hold', {}); } else { const k = 1 - Math.exp(-7 * dt); this.sv = lerp(this.sv, -7, k); this.su *= 1 - k * .6; this.grip -= 15 * dt; } }
       this.grip = clamp(this.grip, 0, 100);
       if (this.grip <= 0) { this.mode = 'slip'; this.slipT = 0; this.charge = -1; this.on('slip', {}); }
       this.move(dt, f);
@@ -114,8 +120,8 @@ class Sim {
         if (this.mode === 'fall' && d > .27) this.die();
       } else if (this.fallT > .7) this.die();
     } else if (this.mode === 'dead') {
-      this.deadT += dt; this.sv = Math.max(-34, this.sv - 20 * dt); this.v = Math.max(2, this.v + this.sv * dt); this.h += 3 * dt;
-      if (this.deadT > .75) { if (this.nomiss) { this.mode = 'over'; this.done = true; this.on('over', {}); } else this.respawn(); }
+      this.deadT += dt; this.sv = Math.max(-95, this.sv - 62 * dt); this.v = Math.max(2, this.v + this.sv * dt); this.h = Math.max(this.h + 3 * dt, surf(this.u, this.v, true) + 3);
+      if (this.deadT > 1.45) { if (this.nomiss) { this.mode = 'over'; this.done = true; this.on('over', {}); } else this.respawn(); }
     } else if (this.mode === 'goal') {
       const d = VTOP + 14 - this.v, k = 1 - Math.exp(-2 * dt); this.sv = lerp(this.sv, clamp(d * 1.2, 0, 11), k); this.su = lerp(this.su, clamp((3 - this.u) * .8, -11, 11), k); if (d < .8) { this.sv *= .8; this.su *= .8; }
       this.u += this.su * dt; this.v += this.sv * dt; const g = this.ground(this.u, this.v); this.sh -= 22 * dt; this.h = Math.max(g, this.h + this.sh * dt); if (this.h <= g) this.sh = 0;
