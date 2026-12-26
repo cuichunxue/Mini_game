@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "268";
+window.GAMES_VERSION = "269";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -186,11 +186,12 @@ window.GAMES = [
   {
     id: "kangaroo-fight-king",
     title: "Kangaroo Fight King",
-    description: "カンガルーとボクシング対決！パンチ・キック・ガード・回避を親指で操れ。",
+    description: "ふさふさ3Dカンガルーのボクシング！パンチ・キック・見切り・必殺RUSHで王座へ。場外KOもリプレイも。",
     path: "games/kangaroo-fight-king/index.html",
     emoji: "🦘",
     color: "#8a4b1f",
-    accent: "#ffc078"
+    accent: "#ffc078",
+    noAudioHelper: true
   },
   {
     id: "hanataba-darts",
