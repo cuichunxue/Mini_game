@@ -8,6 +8,11 @@
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
+  /* 名前を変えた・1本にまとめたゲーム。古いリンクは新しいほうへ */
+  const MOVED = { "spring-run-stages": "spring-run-king", "tokyo-highway-police-king": "tokyo-police-chase-king-2" };
+  /* 名前を変えたゲームの、お気に入りと遊んだ記録を引き継ぐ */
+  for (const k of ["favs", "hist", "votes", "days", "noask"]) try { const a = localStorage.getItem("arcade." + k), b = a && a.replaceAll('"tokyo-highway-police-king"', '"tokyo-police-chase-king-2"'); if (b !== a) localStorage.setItem("arcade." + k, b); } catch {}
+
   // IndexedDB for uploaded HTML files (can be larger than localStorage allows)
   const idb = (() => {
     let p;
@@ -746,7 +751,7 @@
     const h = location.hash;
     if (player.hidden && viewKey) scrollPos[viewKey] = lastY;
     const m = h.match(/^#\/play\/(.+)$/);
-    if (m) { let id = m[1]; try { id = decodeURIComponent(id); } catch {} if (id === "spring-run-stages") return location.replace("#/play/spring-run-king"); /* 1本にまとめた */ return openGame(id); }
+    if (m) { let id = m[1]; try { id = decodeURIComponent(id); } catch {} if (MOVED[id]) return location.replace("#/play/" + MOVED[id]); return openGame(id); }
     if (sheet.open) sheet.close();
     const fromGame = !player.hidden, ask = fromGame ? closeGame() : null;
     const key = h.startsWith("#/find") ? "find" : h.startsWith("#/my") ? "my" : "home";

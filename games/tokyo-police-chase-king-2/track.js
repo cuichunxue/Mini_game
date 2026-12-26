@@ -1,4 +1,4 @@
-/* TOKYO HIGHWAY POLICE KING — 任務の定義とコース生成 (分岐ルートつき) */
+/* TOKYO POLICE CHASE KING 2 — 任務の定義とコース生成 (分岐ルートつき) */
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const RNG = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
