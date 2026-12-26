@@ -1,0 +1,60 @@
+# 第三者の素材
+
+次の素材には、`LICENSE` ではなく、それぞれのライセンスが適用されます。
+
+下のファイルの場所は、サイトを公開しているブランチ [`add-game-portal`](https://github.com/cuichunxue/mini_game/tree/add-game-portal) のものです。
+
+## Three.js（MIT License）
+
+https://github.com/mrdoob/three.js
+
+- `games/shared/three.min.js`（r128）
+- `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`（r149）
+- `games/sky-pedal/js/vendor/three.min.js`、`games/sky-pedal/js/vendor/three-extras.js`（r147）
+- `games/rugby-king/index.html` に埋め込んだもの
+
+```
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## フォント（SIL Open Font License 1.1）
+
+ライセンスの本文は `fonts/OFL.txt` にあります。
+
+| フォント | 著作権表示 | 使っている場所 |
+|---|---|---|
+| Dela Gothic One | Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic) | `fonts/dela.woff2` |
+| Barlow、Barlow Condensed | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | `games/shuriken-king/`、`games/snow-drift-king/`、`games/scooter-luge-king/` |
+| Yuji Syuku | Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji) | `games/shuriken-king/` |
+| Archivo Black | Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack) | `games/snow-drift-king/` |
+| Anton | Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git) | `games/rugby-king/` |
+
+このほか、一部のゲームは Google Fonts のフォントを読み込んでいます（ファイルはこのリポジトリに含みません）。
+
+## MakeHuman（CC0）
+
+- `games/long-curve-king/keeper.glb`、`games/long-curve-king/kicker.glb`: 体の形は MakeHuman のベースメッシュ（CC0）を元にしています。
+
+## Natural Earth（パブリックドメイン）
+
+- `games/tokyo-sky-king/earth/`: 国境と海岸線は [Natural Earth](https://www.naturalearthdata.com/)（1:50m）のデータを、[world-atlas](https://github.com/topojson/world-atlas) 経由で使って描いています。
