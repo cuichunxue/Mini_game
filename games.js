@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "258";
+window.GAMES_VERSION = "259";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1254,5 +1254,14 @@ window.GAMES = [
     emoji: "🐐",
     color: "#7a6a55",
     accent: "#e23a24",
+  },
+  {
+    id: "goat-fight-king",
+    title: "GOAT FIGHT KING",
+    description: "体重50kgの白ヤギで、500kgの巨大黒ヤギを崖から落とせ！頭突き、溜めて突進、空からの天空頭突き。引きつけてかわせばカウンター、角と角がぶつかれば力比べ。足場は外側から崩れ、落ちても一度だけ壁を蹴って戻れる。3本先取、強さは4段階、決着はリプレイで見られる3D格闘アクション",
+    path: "games/goat-fight-king/index.html",
+    emoji: "🐐",
+    color: "#5a4335",
+    accent: "#d8321c",
   },
 ];
