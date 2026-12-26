@@ -71,7 +71,7 @@ function ik(h, t, l1, l2, pole) { let d = sub(t, h), L = len(d); const mxl = (l1
 class Rig {
   constructor() { this.bones = new Float32Array(NB * 12); this.ph = 0; this.sw = [0, 0]; this.sv = [0, 0]; this.ps = [0, 0]; this.cr = 0; this.squ = 0; this.squV = 0; this.tw = 0; this.arm = 0; this.air = 0; this.scale = 1.22; this.vh = null; this.roll = 0; this.eye = 1; this.mo = .4; }
   update(s, dt, t, o = {}) {
-    const f = { ...frame(s.v) }, air = s.mode === 'air', fall = s.mode === 'fall' || s.mode === 'dead', slip = s.mode === 'slip', spd = Math.hypot(s.su, s.sv);
+    const f = { ...frame(s.v) }, air = s.mode === 'air', fall = s.mode === 'fall' || s.mode === 'dead', slip = s.mode === 'slip' || s.stT > 0, spd = Math.hypot(s.su, s.sv);
     if (this.vh == null || dt > .2 || Math.abs(this.vh - s.h) > 6 || air || fall) this.vh = s.h; else this.vh = lerp(this.vh, s.h, 1 - Math.exp(-26 * dt));
     const K = (a, b, r) => lerp(a, b, 1 - Math.exp(-r * dt));
     const cling = o.cling && !air && !fall; this.air = K(this.air, air ? 1 : 0, 12); this.cr = K(this.cr, s.charge > .12 ? Math.min(1, s.charge * 1.4) : cling ? .55 : 0, 12);

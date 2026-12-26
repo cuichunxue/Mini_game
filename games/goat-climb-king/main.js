@@ -65,10 +65,12 @@ function ev(n, d) {
     case 'wallkick': A.fx('kick'); dust(p, 10, .6, 5, N); shake = .35; break;
     case 'bump': A.fx('land', .5); dust(p, 3, .4, 2, N); break;
     case 'slip': A.fx('slip'); A.yell('scare'); msg('GRIP!', 2.4, 1); break;
+    case 'stumble': A.fx('crumble'); A.fx('slip'); A.bleat(.4, 1.35); chips(add(p, rig.Fw || N, .6), 14, .16, 5, dustC(S.v).map(x => x * .7)); dust(p, 6, .5, 3, N); shake = Math.max(shake, .45); msg('足場が崩れた！ GRIP!', .8, 1); break;
+    case 'hold': A.fx('save'); dust(p, 6, .4, 3, N); msgT = 0; msgHot = 0; $('msg').style.opacity = 0; break;
     case 'save': A.fx('save'); dust(p, 10, .5, 4, N); msgT = 0; msgHot = 0; hitStop = .06; break;
-    case 'fall': A.yell('scare'); A.bleat(1, 1.3); shake = .7; if (d.why === 'rock') A.fx('kick'); dust(p, 12, .8, 6, N); break;
-    case 'miss': A.bleat(1.2, .75); msg(S.nomiss ? 'ここまで！' : 'メェ〜。すぐ再挑戦！', 1.4); break;
-    case 'respawn': dust(wp(S.u, S.v, S.h), 14, .7, 4); cam.init = false; trail = []; rig.vh = null; rig.tw = 0; break;
+    case 'fall': fallV = S.alt; A.yell('scare'); A.bleat(1, 1.3); shake = .7; if (d.why === 'rock') A.fx('kick'); dust(p, 12, .8, 6, N); break;
+    case 'miss': A.bleat(1.2, .75); A.fx('gust'); msg('メェ〜〜〜！', 1.6, 1); break;
+    case 'respawn': R.flash = .4; msgT = 0; msgHot = 0; msg('すぐ再挑戦！', 1.4); dust(wp(S.u, S.v, S.h), 14, .7, 4); cam.init = false; trail = []; rig.vh = null; rig.tw = 0; break;
     case 'gold': A.fx('gold'); A.gold = 1; A.bleat(1.3, 1.35); A.yell('yeah'); shake = .9; hitStop = .16; R.flash = .5; ring(p, nrm(sub(cam.p, p)), 1, 26, 1, [2.4, 1.5, .3]); spark(add(p, N), 40, 16, [2.4, 1.5, .4], .25, 1); break;
     case 'goldEnd': A.gold = 0; break;
     case 'pick': A.fx('pick'); spark(wp(d.q.u, d.q.v, d.q.h), 8, 4, [1.8, 1.3, .3]); break;
@@ -100,21 +102,31 @@ function finish(win) {
 // ---- カメラ ----
 // ヤギ a からカメラ b までの線が岩にどれだけ埋まるか（0より大きいと隠れる）。first=true なら、ふさがる手前までの割合を返す
 function blocked(a, b, f, p, first) { let m = -9; for (let i = 1; i <= 8; i++) { const k = i / 8, q = [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * k - p[j]), d = surf(clamp(p[0] + q[0], -75, 75), S.v + q[1] * f.s - q[2] * f.c) + .35 - (S.h + q[1] * f.c + q[2] * f.s); if (d > m) m = d; if (first && d > 0) return (i - 1) / 8; } return first ? 1 : m; }
-const av = { y: 0, e: 0, k: 1, pick: 0 };
+// ヤギが画面の端やボタンの下へ行かないように、見る向きを直す
+function keepIn(e, t, g, fov, port, st) {
+  for (let i = 0; i < 2; i++) {
+    const d = sub(t, e), L = len(d), F = nrm(d), X = nrm(cross(F, [0, 1, 0])), U = cross(X, F), q = sub(g, e), z = dot(q, F), k = Math.tan(fov / 2), ka = k * innerWidth / innerHeight; if (z < .3 * len(q)) { t = [...g]; continue; }
+    const sx = dot(q, X) / z / ka, sy = dot(q, U) / z / k, cx = clamp(sx, port ? -.36 : -.4, port ? .22 : .3), cy = clamp(sy, port ? -.32 : -.45, port ? .3 : .16); t = add(add(t, X, (sx - cx) * ka * L * st), U, (sy - cy) * k * L * st);
+  } return t;
+}
+const av = { y: 0, e: 0, k: 1, pick: 0 }; let peek = 0, beatT = 0, fallV = 0, pebT = 0;
 function camera(dt, port) {
   const f = { ...frame(S.v) }, N = [0, f.c, f.s], TT = [0, f.s, -f.c], th = f.th, st = sm(.6, 1.45, th), p = rig.pos, fall = S.mode === 'fall' || S.mode === 'dead', gold = S.goldT > 0 ? 1 : 0;
   const spd = clamp(S.speed / 200), big = S.mode === 'air' ? clamp(S.big || 0) : 0; if (camHold > 0) camHold -= dt; else { camYaw *= Math.exp(-2.5 * dt); camPit *= Math.exp(-2.5 * dt); }
-  const tgSide = (Math.sin(S.v / 260 + .9) > 0 ? 1 : -1) * (port ? .92 : .8); side = lerp(side, tgSide, 1 - Math.exp(-.7 * dt)); const yaw0 = side * st + camYaw, dist = lerp(6.6, 8.6, st) + big * 4 + gold * 1.5 + (fall ? 5 : 0) + (port ? 1.2 : 0) + spd * 1.6;
-  // 平地：背後の低い位置／絶壁：谷側に離れ、斜め下から見上げる
-  const el0 = lerp(.30, .98, st) + camPit, ce = add(p, N, 1.4), off = (yaw, el) => { const back = Math.cos(el), out = Math.sin(el); const d = add(TT.map(x => -x * back * dist), N, out * dist); return add(d.map(x => x * Math.cos(yaw)), [1, 0, 0], Math.sin(yaw) * dist); };
+  const tgSide = (Math.sin(S.v / 260 + .9) > 0 ? 1 : -1) * (port ? 1.12 : .95); side = lerp(side, tgSide, 1 - Math.exp(-.7 * dt)); const yaw0 = side * st + camYaw, dist = lerp(6.6, port ? 9.8 : 10.4, st) + big * 3 + gold * 1.5 + (fall ? 2 : 0) + (port ? 1.4 : 0) + spd * 1.6;
+  // のぞき込み：しがみつき・滑り・落下のあいだは、上から谷底を見下ろす
+  const pk = st > .5 ? (fall ? 1 : S.mode === 'slip' ? .8 : S.stT > 0 ? .3 : S.clingT > .35 || S.mode === 'ground' && S.speed < 6 && S.t > 1 ? .85 : 0) : 0; peek = lerp(peek, pk, 1 - Math.exp(-(fall || S.mode === 'slip' ? 5 : 2.6) * dt));
+  // 平地：背後の低い位置／絶壁：壁の外の真横寄りに出て、上の道と足元の谷を同時に見せる
+  const el0 = lerp(.30, port ? 1.05 : 1.15, st) + peek * (fall ? 1.0 : .72) + camPit, ce = add(p, N, 1.4), off = (yaw, el) => { const back = Math.cos(el), out = Math.sin(el); const d = add(TT.map(x => -x * back * dist), N, out * dist); return add(d.map(x => x * Math.cos(yaw)), [1, 0, 0], Math.sin(yaw) * dist); };
   // 岩でヤギが隠れるときは、見える側へ回り込む
-  let ty = 0, te = 0; if (st > .3 && !fall) { const C = [[0, 0], [-yaw0 * .7, .1], [-yaw0 * 1.5, .1], [-yaw0 * 2, 0], [-yaw0, .5]]; let bi = 0, bm = 1e9; for (const i of [0, av.pick, 1, 2, 3, 4]) { const m = blocked(ce, add(ce, off(yaw0 + C[i][0], el0 + C[i][1])), f, p); if (m < bm - .05) { bm = m; bi = i; } if (m <= -.3) break; } av.pick = bi; [ty, te] = C[bi]; } else av.pick = 0;
-  { const a = 1 - Math.exp(-(av.pick ? 9 : 2.5) * dt); av.y = lerp(av.y, ty, a); av.e = lerp(av.e, te, a); } const d = off(yaw0 + av.y, el0 + av.e);
-  const lead = lerp(3.2, 2.2 + clamp(S.sv * .05, -1, 1.8), st), tg = add(add(ce, TT, fall ? -1 : lead), [1, 0, 0], S.su * .05); let ep = add(ce, d); // 岩へのめり込み防止
+  let ty = 0, te = 0; if (st > .3 && !fall) { const C = [[0, 0], [-yaw0 * .35, 0], [-yaw0 * 1.65, 0], [-yaw0 * 2, 0], [-yaw0, .1]]; let bi = 0, bm = 1e9; for (const i of [0, av.pick, 1, 2, 3, 4]) { const m = blocked(ce, add(ce, off(yaw0 + C[i][0], el0 + C[i][1])), f, p); if (m < bm - .05) { bm = m; bi = i; } if (m <= -.3) break; } av.pick = bi; [ty, te] = C[bi]; } else av.pick = 0;
+  { const a = 1 - Math.exp(-(av.pick ? 5 : 2) * dt); av.y = lerp(av.y, ty, a); av.e = lerp(av.e, te, a); } const d = off(yaw0 + av.y, el0 + av.e);
+  const lead = lerp(3.2, (port ? 3.8 : 3.5) + clamp(S.sv * .05, -1, 1.2), st) - peek * (fall ? 7 : 5.5), tg = add(add(add(ce, TT, lead), N, st * (port ? 2.2 : 1.6) * (1 - peek * .5)), [1, 0, 0], S.su * .05); let ep = add(ce, d); // 岩へのめり込み防止
   { const du = ep[0], dz = sub(ep, p), v2 = S.v + dz[1] * f.s - dz[2] * f.c, h2 = S.h + dz[1] * f.c + dz[2] * f.s, g = surf(clamp(du, -75, 75), v2) + 1.5; if (h2 < g) ep = add(ep, N, g - h2); }
   if (!cam.init) { cam.p = ep; cam.t = tg; cam.init = true; cam.pp = p; } else { const mv = sub(p, cam.pp); if (len(mv) < 30) { cam.p = add(cam.p, mv, .93); cam.t = add(cam.t, mv, .96); } cam.pp = p; const a = 1 - Math.exp(-(fall ? 3 : 6.5) * dt), b = 1 - Math.exp(-9 * dt); cam.p = cam.p.map((x, i) => lerp(x, ep[i], a)); cam.t = cam.t.map((x, i) => lerp(x, tg[i], b)); }
   fovK = lerp(fovK, spd * .5 + big * .22 + gold * .28, 1 - Math.exp(-4 * dt)); { const k = st > .3 && !fall ? Math.max(.3, blocked(ce, cam.p, f, p, true)) : 1; av.k = k < av.k ? k : lerp(av.k, k, 1 - Math.exp(-3 * dt)); } // それでも隠れるなら近づく
-  return { eye: cam.p.map((x, i) => lerp(ce[i], x, av.k)), target: [...cam.t], fov: (port ? 66 : 56) * Math.PI / 180 * (1 + fovK * .38) };
+  const eye = cam.p.map((x, i) => lerp(ce[i], x, av.k)), fov = lerp(port ? 66 : 56, port ? 87 : 76, st) * Math.PI / 180 * (1 + fovK * .28);
+  return { eye, target: keepIn(eye, [...cam.t], ce, fov, port, st), fov };
 }
 
 // ---- 毎フレーム ----
@@ -142,14 +154,17 @@ function tick(dt) {
   if (shake > .005) { const s = shake * shake * .5 * opt.shake / 60; view.eye = add(view.eye, [rn(-s, s), rn(-s, s), rn(-s, s)]); shake *= Math.exp(-6 * dt); }
   if (mode === 'result' && !port) { const r = nrm(cross(sub(view.target, view.eye), [0, 1, 0])); view.target = add(view.target, r, len(sub(view.target, view.eye)) * .42); }
   Object.assign(view, { v: S.v, focus: rig.pos, bones: rig.bones, tint: SKINS[opt.skin][1], furLen: .062 }); danger = lerp(danger, S.mode === 'slip' ? .9 : S.mode === 'fall' ? 1 : mode === 'play' && S.grip < 25 && S.mode === 'ground' && !S.done ? .4 : 0, 1 - Math.exp(-8 * Math.max(dt, .001)));
-  view.danger = danger; view.gold = S.goldT > 0 ? Math.min(1, S.goldT * 2) : 0; view.blur = mode === 'play' ? clamp((S.speed - 110) / 130) * .6 + (S.goldT > 0 ? .3 : 0) : 0; view.weather = weather(); view.ghosts = []; view.decals = [];
+  { const hb = mode === 'play' && !S.done && (S.mode === 'slip' || S.mode === 'ground' && S.grip < 35 && S.n[1] < .56); if (hb && dt > 0) { if ((beatT -= dt) < 0) { beatT = S.mode === 'slip' ? .36 : lerp(.42, .85, S.grip / 35); A.fx('beat'); } } else beatT = 0; }
+  if (S.v > 300 && !S.done) view.fogMul = .62; view.danger = danger; view.gold = S.goldT > 0 ? Math.min(1, S.goldT * 2) : 0; view.blur = mode === 'play' ? clamp((S.speed - 110) / 130) * .6 + (S.goldT > 0 ? .3 : 0) : 0; view.weather = weather(); view.ghosts = []; view.decals = [];
   if (S.goldT > 0 && trail.length) for (let i = 1; i < 4; i++) { const b = trail[trail.length - 1 - i * 2]; if (b) view.ghosts.push({ b, c: [2, 1.15, .25, .55 / i] }); }
   if (mode === 'play' && opt.ghost === '1' && ghostBest && !S.done && intro <= 0) { const k = S.t * 8, i = Math.floor(k) * 3, g = ghostBest; if (i + 5 < g.length) { const q = k % 1, o = { u: lerp(g[i], g[i + 3], q), v: lerp(g[i + 1], g[i + 4], q), h: lerp(g[i + 2], g[i + 5], q), su: (g[i + 3] - g[i]) * 8, sv: (g[i + 4] - g[i + 1]) * 8, sh: 0, mode: 'ground', charge: -1, impact: 0, n: [0, 0, 0], ground: S.ground, slabs: [] }; o.ground = (u, v) => surf(u, v); o.mode = o.h > surf(o.u, o.v) + .8 ? 'air' : 'ground'; const f = frame(o.v); o.n = [0, f.c, f.s]; o.head = Math.atan2(o.su, Math.max(.1, o.sv)); if (Math.abs(o.v - S.v) < 220) { grig.update(o, Math.max(dt, 1e-3), T, {}); view.ghosts.push({ b: grig.bones, c: [.5, .9, 1.6, .55] }); } } }
-  scene(view); hud(dt, port, view); A.wind(mode === 'play' ? S.speed : 0, S.wind.f + (mode === 'play' ? sm(1500, 2300, S.v) * .25 : 0)); A.danger = danger; return view;
+  scene(view); hud(dt, port, view); A.wind(mode === 'play' ? S.mode === 'fall' || S.mode === 'dead' ? 260 : S.speed : 0, S.wind.f + (mode === 'play' ? sm(280, 2300, S.v) * .3 : 0)); A.danger = danger; return view;
 }
 function effects(dt, I) {
   if (dt <= 0) return; const p = rig.pos, run = S.mode === 'ground' && Math.hypot(S.su, S.sv) > 5; if (rig.stepSound && mode === 'play') { A.fx(iceAt(S.v) > .5 ? 'ice' : 'hoof', run ? 1 : .5); if (run) dust(add(p, rig.Fw, -.5), 2, .32, 1.6, S.n); }
-  if (S.mode === 'slip') dust(add(p, rig.Fw, .5), 2, .4, 2.5, S.n); if (S.goldT > 0) { trail.push(new Float32Array(rig.bones)); if (trail.length > 9) trail.shift(); for (let i = 0; i < 3; i++) R.part(add(add(p, rig.U, rn(.2, 2)), [rn(-.6, .6), 0, 0]), [rn(-1, 1), rn(-1, 2), rn(0, 2)], rn(.12, .4), [2.2, 1.35, .3, .9], rn(.4, .9), 1, { gr: .5 }); }
+  if (S.mode === 'slip') { dust(add(p, rig.Fw, .5), 2, .4, 2.5, S.n); if (Math.random() < dt * 14) chips(p, 2, .13, 3, dustC(S.v).map(x => x * .6)); }
+  // 蹴った小石が谷へ落ちていく
+  if (run && mode === 'play' && S.n[1] < .5 && (pebT -= dt) < 0) { pebT = rn(.25, .7); chips(add(p, rig.Fw, -.7), 2, .11, 2.2, dustC(S.v).map(x => x * .65)); } if (S.goldT > 0) { trail.push(new Float32Array(rig.bones)); if (trail.length > 9) trail.shift(); for (let i = 0; i < 3; i++) R.part(add(add(p, rig.U, rn(.2, 2)), [rn(-.6, .6), 0, 0]), [rn(-1, 1), rn(-1, 2), rn(0, 2)], rn(.12, .4), [2.2, 1.35, .3, .9], rn(.4, .9), 1, { gr: .5 }); }
   if (I && S.charge > .2) { const c = clamp((S.charge - .16) / .75); if (Math.random() < .7) R.part(add(add(p, S.n, .2), [rn(-1.2, 1.2), rn(-1, 1), rn(0, .6)]), S.n.map(x => x * 3), .12 + c * .14, [1.6, 1.2 - c * .4, .5, .9], .4, 1); if (c >= 1 && !tut.full) { tut.full = 1; A.fx('pick'); ring(add(p, S.n, .2), S.n, 4, 1, .25, [1.8, 1.2, .3]); } } else tut.full = 0;
   for (const r of S.rocks) if (r.warn > 0) { if (Math.random() < dt * 22) dust(wp(r.u + rn(-2, 2), r.v, r.h), 1, .9, 3); } else if (Math.random() < dt * 14 && Math.abs(r.v - S.v) < 90) dust(wp(r.u, r.v, r.h), 1, .5 * r.r, 1); if (S.wind.f > .2) for (let i = 0; i < 2; i++) { const q = wp(S.u + rn(-16, 16) - S.wind.dir * 8, S.v + rn(-9, 14), S.h + rn(.5, 7)); R.part(q, [S.wind.dir * rn(26, 42), rn(-1, 1), 0], rn(.07, .13), [.9, .95, 1, .55], .5, 2, { w: 9 }); }
   if (S.mode === 'goal' && goalT < 7 && Math.random() < dt * 26) R.part(add(p, [rn(-7, 7), rn(5, 9), rn(-7, 7)]), [rn(-1, 1), -1.5, rn(-1, 1)], .075, [[1.2, .16, .1, 1], [1.2, .85, .1, 1], [.2, .55, 1.1, 1], [1, 1, .95, 1]][Math.random() * 4 | 0], 3.2, 2, { g: .6, dr: .8, w: 1.7 });
@@ -170,7 +185,7 @@ function scene(view) {
 const arc = k => { const a0 = 2.36, a1 = lerp(a0, a0 + 1.57, k), r = 40; return `M${Math.cos(a0) * r} ${Math.sin(a0) * r}A${r} ${r} 0 0 1 ${Math.cos(a1) * r} ${Math.sin(a1) * r}`; }; $('gB').setAttribute('d', arc(1)); let last = {}; const txt = (id, t) => { if (last[id] !== t) { last[id] = t; $(id).textContent = t; } };
 const proj = p => { const m = R.VP; if (!m) return null; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return w > 0 ? [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * innerWidth, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * innerHeight] : null; };
 function hud(dt, port, view) {
-  if (msgT > 0 && (msgT -= dt) <= 0) { $('msg').style.opacity = 0; msgHot = 0; } if (mode !== 'play') return; const a = Math.min(3000, S.alt); txt('hA', num(a) + 'm'); txt('hR', S.done ? '登頂！' : `山頂まで ${num(3000 - S.best)}m`); txt('hS', `${num(S.speed)} km/h`); txt('hP', num(S.score)); txt('hT', fmt(S.t));
+  if (msgT > 0 && (msgT -= dt) <= 0) { $('msg').style.opacity = 0; msgHot = 0; } if (mode !== 'play') return; const a = Math.min(3000, S.alt); txt('hA', num(a) + 'm'); const dn = S.mode === 'dead' || S.mode === 'fall'; $('hA').style.color = dn ? '#ff6a50' : ''; txt('hR', dn ? `▼ ${num(Math.max(0, fallV - a))}m 落下中` : S.done ? '登頂！' : `山頂まで ${num(3000 - S.best)}m`); txt('hS', `${num(S.speed)} km/h`); txt('hP', num(S.score)); txt('hT', fmt(S.t));
   $('hud').style.opacity = intro > 0 ? 0 : S.done ? 0 : 1; $('ctl').style.pointerEvents = S.done ? 'none' : ''; $('combo').style.opacity = S.combo > 1 ? 1 : 0; if (S.combo > 1) { txt('hC', '×' + S.mult); $('hCb').style.width = S.comboT / 7 * 90 + 'px'; }
   const q = proj(add(rig.pos, rig.U || [0, 1, 0], 1.2)); if (q) $('grip').style.transform = `translate(${q[0] - 34}px,${q[1]}px)`; const g = S.grip / 100; $('grip').style.opacity = S.mode === 'ground' && g >= 1 || S.goldT > 0 || S.mode === 'fall' || S.mode === 'dead' ? 0 : 1; $('gF').setAttribute('d', arc(Math.max(.01, g))); $('gF').setAttribute('stroke', g < .25 ? '#ff4a33' : g < .5 ? '#ffc21f' : '#fff');
   $('eF').setAttribute('stroke-dashoffset', 207 * (1 - (S.goldT > 0 ? S.goldT / 5 : S.gauge / 100))); const full = S.gauge >= 100; $('bE').classList.toggle('full', full); $('eI').setAttribute('fill', full || S.goldT > 0 ? '#ffc21f' : '#ffffff80'); if (full && !tut.gold) { tut.gold = 1; msg(touch ? '雷ボタンで黄金覚醒！' : 'Eキーで黄金覚醒！', 3.5); } if (!full) tut.gold = tut.gold && S.goldT > 0;
