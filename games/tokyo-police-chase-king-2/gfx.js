@@ -67,7 +67,7 @@ else if(k==1)c=mix(vec3(.02),uAcc,uOn);else if(k==2)c=vec3(.8,.85,.9);else if(k=
 if(k==11){c=vec3(.2,.004,.002);cG=vec3(3.4,.05,.02)*(.12+uLamp*.5+2.6*uBrake);}if(k==9){c=vec3(.8);cG=vec3(3.2,3.8,4.6)*uLamp;}diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cG;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=cC;')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;clearcoatSpecular*=smoothstep(0.,.75,cAO);{vec3 rw=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);vec3 lr=lampRef(rw,uLs-vP.z,vec2(sin(uTh),-cos(uTh)),uTun,uLc);totalEmissiveRadiance+=lr*(.05+.95*pow(1.-nv,4.))*cC*smoothstep(0.,.6,cAO)*1.5+uCopL*(.03+.4*pow(1.-nv,3.))*cAO;}');
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;clearcoatSpecular*=smoothstep(0.,.75,cAO);{vec3 rw=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);vec3 lr=lampRef(rw,uLs-vP.z,vec2(sin(uTh),-cos(uTh)),uTun,uLc);totalEmissiveRadiance+=lr*(.05+.95*pow(1.-nv,4.))*cC*smoothstep(0.,.6,cAO)*mix(1.5,.75,step(.5,uPol))+uCopL*(.03+.4*pow(1.-nv,3.))*cAO;}');
   };
   m.customProgramCacheKey = () => 'car' + (m.wheel ? 1 : 0); return m;
 }

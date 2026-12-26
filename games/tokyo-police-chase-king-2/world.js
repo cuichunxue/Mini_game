@@ -5,8 +5,8 @@ const NS = NOISE.replace(/h21/g, 'h2').replace(/float h2\(vec2 p\)/, 'float h2(v
 const COM = NS + `uniform vec3 uFog,uAmb,uTop,uHor;uniform float uFd,uT,uHalf,uSk,uFlash;uniform vec4 uCop,uHead;
 vec3 fogit(vec3 c,vec3 v){float d=length(v)*uFd;return mix(c,uFog+uFlash*.12,1.-exp(-d*d));}
 vec3 lampL(vec3 L,float s,float x,float y,float tun){float d=mod(s+20.,40.)-20.,X=uHalf-1.4,h=max(1.,9.2-y);h*=h;vec2 q=vec2(x-X,x+X);vec2 f=1./(1.+(q*q+d*d)/h);f*=f;return L*mix(.1+(f.x+f.y)*2.1,1.+.35*cos(s*.7854),tun);}
-vec3 copL(vec3 w){vec3 d=w-uCop.xyz;return vec3(1.,.025,.015)*uCop.w/(1.+dot(d,d)*.018);}
-float headL(vec3 w){vec2 d=w.xz-uHead.xy,f=vec2(sin(uHead.z),-cos(uHead.z));float a=dot(d,f),b=d.y*f.x-d.x*f.y,k=2.1+max(a,0.)*.15;return uHead.w*exp(-b*b/(k*k))*smoothstep(1.5,9.,a)/(1.+a*a*.0011)*exp(-max(0.,w.y-.6)*.5);}`;
+vec3 copL(vec3 w){vec3 d=w-uCop.xyz;float a=dot(d.xz,vec2(sin(uHead.z),-cos(uHead.z)));return vec3(1.,.025,.015)*uCop.w/(1.+dot(d,d)*.018)*(1.-.88*smoothstep(-1.,7.,a));}
+float headL(vec3 w){vec2 d=w.xz-uHead.xy,f=vec2(sin(uHead.z),-cos(uHead.z));float a=dot(d,f),b=d.y*f.x-d.x*f.y,k=2.1+max(a,0.)*.15;return uHead.w*exp(-b*b/(k*k))*smoothstep(1.5,9.,a)/(1.+a*a*.00032)*exp(-max(0.,w.y-.6)*.5);}`;
 /* 夜空と遠景の摩天楼。水面と車体の映り込みにも同じ関数を使う */
 const SKYF = `vec3 skyC(vec3 d){float y=d.y;vec3 c=mix(uHor,uTop,pow(clamp(y*1.6,0.,1.),.45));if(y>.0){vec2 p=d.xz/(y+.16)*1.1;float f=fbm(p+uT*.006);c+=uHor*.55*smoothstep(.42,.8,f)*smoothstep(.0,.12,y)*(1.-smoothstep(.3,1.,y)*.6);c+=uFlash*vec3(.5,.55,.75)*smoothstep(.35,.75,f);}
 float az=atan(d.x,-d.z);if(uSk>0.)for(int i=0;i<2;i++){float n=float(i)*46.+74.,q=az*n+float(i)*3.7,id=floor(q),fr=fract(q),h=(.02+.115*pow(h2(vec2(id,7.+float(i))),2.6))*(1.-float(i)*.35)*(.55+.6*vn(vec2(az*2.4+4.,1.)));float w=.42+.4*h2(vec2(id,3.));
