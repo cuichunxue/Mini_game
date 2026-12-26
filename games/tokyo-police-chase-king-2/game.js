@@ -90,7 +90,7 @@ function replayFrame(dt) { rp.t += dt * (rp.t > rp.d - 1.1 ? .32 : 1); const x =
 /* 集中スロー: 進路上の車に迫ったら自動で時間を遅くし、車線変更の余裕を作る */
 function focus(dt) {
   /* 前の車に迫ると時間を1/4まで遅くし、かわす先を選ぶ余裕を作る。続けて使えるのは約5秒 */
-  hitSlow = Math.max(0, hitSlow - dt); focT += dt; lk = S.look(); const t = lk ? lk.t : 9, near = lk && t < (foc ? 1.3 : 1), w = sv.slow && S.p.v > 22 && S.t > 3 && fuel > (foc ? 0 : fdry ? .4 : .12) && (near || foc && focT < .45);
+  hitSlow = Math.max(0, hitSlow - dt); focT += dt; lk = S.look(); const t = lk ? lk.t : 9, near = lk && t < (foc ? .68 : .5), w = sv.slow && S.p.v > 22 && S.t > 3 && fuel > (foc ? 0 : fdry ? .4 : .12) && (near || foc && focT < .45);
   if (w !== !!foc) { foc = w ? 1 : 0; focT = 0; if (w) { fdry = 0; fpul = .6; buzz(18); if (!focN++) pop('空いている側へかわせ', 'hot'); } else { boom = 1; if (fuel <= 0) fdry = 1; } Snd.slow(w); }
   fuel = clamp(fuel + (foc ? -dt / 5 : dt / 1.8), 0, 1); S.focus = foc; tsT = hitSlow ? .35 : foc ? lerp(.22, .38, clamp((t - .25) / .85, 0, 1)) : 1; if (foc && (beat -= dt) < 0) { beat = .62; Snd.beat(); } document.body.classList.toggle('foc', !!foc);
   const n = Math.floor(S.p.s / 40); if (n !== postN) { postN = n; const k = clamp((S.p.v - 35) / 60, 0, 1); if (k > 0 && S.tr.kind(S.p.s, S.p.x) !== 'tunnel') { Snd.post(-.7, k); Snd.post(.7, k * .8); } }
