@@ -82,6 +82,9 @@ class Sim {
     this.drive(c, v, 20, dt, 340, bias);
   }
   end(why) { if (this.over || this.god && why !== 'clear') return; this.over = why; this.emit('over', { why }); }
+  /* 接近の見張り: このまま進むとぶつかる車と、左右の逃げ道を返す。横から入ってくる車も先読みする */
+  look() { const p = this.p, tr = this.tr; let b = null; for (const c of this.cars) { const d = c.s - p.s - (c.L + p.L) / 2, r = p.v - c.v; if (d < -.5 || d > 190 || r < (c.rival ? 14 : 11)) continue; const w = (c.W + p.W) / 2 + .15, x0 = c.x - p.x, x1 = x0 + c.vx * .35 - p.vx * .15; if (Math.abs(x1) > w || Math.abs(x0) > w && c.vx * x0 >= 0 && p.vx * x0 <= 0) continue; const g = Math.max(0, d), t = g / Math.max(r, 6); if (!b || t < b.t) b = { t, d: g, c, r }; }
+    if (b) { const l = tr.laneOf(p.x, p.s), wd = tr.wide(p.s), on = !!tr.on(p.s, p.x), free = n => { if (n < (wd ? -BL : 0) || n >= this.st.lanes || on && n >= 0) return false; const X = tr.laneX(n), f = tr.fork(p.s + 40) || tr.fork(p.s), B = tr.bounds(p.s + Math.min(b.d + 20, 90), X); if (f && (X < tr.mid) !== (p.x < tr.mid) || X < B[0] + 1 || X > B[1] - 1) return false; for (const c of this.cars) { const x = Math.abs(c.x + c.vx * .35 - X), L = (c.L + p.L) / 2 + 1.5; if (x > (c.W + p.W) / 2 + .2) continue; const q = c.s - p.s, q2 = q - (p.v - c.v) * .8; if (Math.min(q, q2) < L && Math.max(q, q2) > -L) return false; } return true; }; b.l = free(l - 1); b.r_ = free(l + 1); } return b; }
   hurt(d) { const p = this.p; if (this.over || this.god) return; p.hp = Math.max(0, p.hp - d); if (d > .5) { this.combo = 0; this.hits++; } if (p.hp <= 0) this.end('crash'); }
   charge(v) { this.p.fuel = Math.min(1, this.p.fuel + v * 1.2); }
   step(i) {
