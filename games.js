@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "267";
+window.GAMES_VERSION = "268";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1301,5 +1301,15 @@ window.GAMES = [
     emoji: "🐎",
     color: "#4a7a2e",
     accent: "#f0a83a"
+  },
+  {
+    id: "traffic-police-king",
+    title: "TRAFFIC POLICE KING 3D",
+    description: "信号が故障した大型交差点のど真ん中に立ち、STOP・GO・警笛で車と歩行者をさばけ。逃走車の追跡、ビル火災と消防車隊、救急車、子供の集団横断、突然の豪雨。180秒を事故ゼロで守り抜いてSSSを狙え",
+    path: "games/traffic-police-king/index.html",
+    noAudioHelper: true,
+    emoji: "🚦",
+    color: "#0b4ea2",
+    accent: "#ffd400"
   }
 ];
