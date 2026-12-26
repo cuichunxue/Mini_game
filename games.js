@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "260";
+window.GAMES_VERSION = "261";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1263,5 +1263,14 @@ window.GAMES = [
     emoji: "🐐",
     color: "#5a4335",
     accent: "#d8321c",
+  },
+  {
+    id: "dolphin-surf-king",
+    title: "DOLPHIN SURF KING",
+    description: "イルカの背に乗って、5,000m先の夕日の島へ。後ろから迫る巨大波、サメの群れ、波のトンネル、海底洞窟、そしてメガロドン。もぐって、飛んで、100mの巨大波の頂上から黄金ジャンプで突き抜けろ！",
+    path: "games/dolphin-surf-king/index.html",
+    emoji: "🐬",
+    color: "#04324f",
+    accent: "#ff5a1f",
   },
 ];
