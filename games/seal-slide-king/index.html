@@ -5,7 +5,7 @@
 <meta name="copyright" content="(c) 2026 Sai. All rights reserved.">
 <link rel="license" href="https://cuichunxue.github.io/Mini_game/terms.html">
 <title>SEAL SLIDE KING</title>
-<meta name="claude:search" content="SEAL SLIDE KING は、赤い防寒着の子供が白いアザラシに乗って3,000mの雪山をすべり降りる3Dアクションゲーム。小型・高速・巨大の変形、おならジェット、雪崩サーフィン、黄金覚醒を使い、4つのルートでタイムとスコアを競う。スマホはスライドとタップ、PCはキーボードで遊ぶ。snow sliding racing game with a seal.">
+<meta name="claude:search" content="SEAL SLIDE KING は、赤い防寒着の子供がゴマフアザラシに乗って3,000mの雪山をすべり降りる3Dアクションゲーム。小型・高速・巨大の変形、おならジェット、雪崩サーフィン、黄金覚醒を使い、4つのルートでタイムとスコアを競う。スマホはスライドとタップ、PCはキーボードで遊ぶ。snow sliding racing game with a seal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -222,8 +222,12 @@ const VS_FULL=`out vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexI
 
 /* 地形 */
 const VS_TERR=`layout(location=0)in vec3 pos;layout(location=1)in vec3 nor;layout(location=2)in vec4 aux;
-uniform mat4 uVP;out vec3 P,N;out vec4 A;void main(){P=pos;N=nor;A=aux;gl_Position=uVP*vec4(pos,1.);}`;
-const FS_TERR=GL_COMMON+`in vec3 P,N;in vec4 A;out vec4 o;
+uniform mat4 uVP;out vec3 P,N;out vec4 A;out float Wd;
+#define SS smoothstep
+void main(){P=pos;N=nor;A=aux;float s=-pos.z;/* コースの半幅（Wk と同じ） */
+ Wd=13.+2.*SS(0.,290.,s)+9.*SS(290.,360.,s)-13.*SS(640.,700.,s)+31.*SS(1022.,1085.,s)-15.*SS(1470.,1540.,s)-2.*SS(1980.,2050.,s)-3.*SS(2460.,2540.,s)-2.*SS(2540.,2860.,s)+2.*SS(2860.,2960.,s)+24.*SS(2960.,3010.,s);
+ gl_Position=uVP*vec4(pos,1.);}`;
+const FS_TERR=GL_COMMON+`in vec3 P,N;in vec4 A;in float Wd;out vec4 o;
 float cxS(float s){return smoothstep(20.,170.,s)*(1.-smoothstep(2700.,2900.,s))*(1.-.45*smoothstep(1080.,1180.,s)*(1.-smoothstep(1450.,1520.,s)))*(sin(s/95.)*14.+sin(s/57.+1.)*5.);}
 void main(){vec3 n=normalize(N);vec3 Vv=uCam-P;float dist=length(Vv);Vv/=dist;
  float steep=1.-n.y;vec2 uvw=P.xz;
@@ -245,7 +249,13 @@ void main(){vec3 n=normalize(N);vec3 Vv=uCam-P;float dist=length(Vv);Vv/=dist;
  float sh=shadowAt(P,n)*smoothstep(-.02,.10,dot(n,uSun))*(1.-cave);
  float ndl=dot(nn,uSun);
  /* 雪: 青い透過光 + きらめき */
- vec3 snow=vec3(.93,.95,.985);
+ float off=smoothstep(-1.,5.,abs(uu)-Wd+(t1.r-.5)*3.)*(1.-cave);
+ float day=1.-uNight;
+ vec3 snow=mix(vec3(.33,.495,.80),vec3(.15,.29,.57),off);snow=mix(snow,vec3(.93,.95,.985),uNight*.8);
+ snow*=mix(1.,.86+.14*smoothstep(-.25,.25,sin(uu*1.05+.8)),gm*day);
+ snow*=1.-(.34*smoothstep(.60,.40,t1.r)*(1.-gm*.6)+.16*smoothstep(.56,.44,t3.r))*day;
+ float ln=smoothstep(.30+dist*.004,.20,abs(abs(uu)-Wd+.2))*(1.-ice)*(1.-cave)*(1.-deep)*(1.-smoothstep(.35,.5,steep))*step(20.,-P.z)*step(-P.z,2960.);
+ snow=mix(snow,uu>0.?vec3(.90,.10,.06):vec3(.03,.16,.80),ln*.85);
  vec3 amb=mix(ambient(nn),caveLight(P,nn),cave);
  float wrap=max((ndl+.12)/1.12,0.);
  vec3 col=snow*(uSunC*mix(max(ndl,0.),wrap,.5)*sh+amb);
@@ -280,7 +290,7 @@ void main(){vec3 n=normalize(N);vec3 Vv=uCam-P;float dist=length(Vv);Vv/=dist;
  float m=C.a;vec3 alb=C.rgb*T.rgb;float cave=caveS(P.z);
  vec4 t=texture(uNoise,P.xz*.13+P.y*.09);
  float snow=0.;
- if(m<.5){snow=smoothstep(.36,.62,n.y+(t.r-.5)*.55);alb*=.72+.55*t.r;n=normalize(n+vec3(t.b-.5,0.,t.a-.5)*.5);alb=mix(alb,vec3(.93,.95,.985),snow);}
+ if(m<.5){snow=smoothstep(.36,.62,n.y+(t.r-.5)*.55);alb*=.72+.55*t.r;n=normalize(n+vec3(t.b-.5,0.,t.a-.5)*.5);alb=mix(alb,mix(vec3(.50,.66,.92),vec3(.93,.95,.985),uNight),snow);}
  float sh=shadowAt(P,n)*smoothstep(-.02,.10,dot(n,uSun))*(1.-cave);float ndl=dot(n,uSun);
  vec3 amb=mix(ambient(n),caveLight(P,n)*.9+.05,cave);
  vec3 col=alb*(uSunC*max((ndl+.15)/1.15,0.)*sh+amb);
@@ -379,7 +389,7 @@ void main(){float r=dot(uv,uv);if(r>1.)discard;float a;vec3 c=C.rgb;float cave=c
   vec3 N=normalize(uR*uv.x+uU*uv.y+cross(uR,uU)*sqrt(max(s,0.))+(n-.5)*.5);
   float w=max(dot(N,uSun)*.6+.4,0.);vec3 l=(uSunC*w*1.05+ambient(N)*.95)*(.72+.28*N.y+(n-.5)*.35);l=mix(l,caveLight(P,N)*1.3,cave);
   l+=uSunC*pow(max(dot(normalize(P-uCam),uSun),0.),6.)*.5*(1.-a*.6);c*=l;c=fogIt(c,P);
-  a*=smoothstep(.6,3.2,length(P-uCam));}
+  a*=smoothstep(2.,11.,length(P-uCam));}
  else if(K<1.5){a=pow(1.-r,2.)*C.a;c*=2.2;o=vec4(c*a,0.);return;}
  else if(K<2.5){a=(1.-r)*C.a;c*=1.6;o=vec4(c*a,a*.35);return;}
  else{float w=smoothstep(.62,.9,r)*smoothstep(1.,.93,r);a=w*C.a;c*=2.;o=vec4(c*a,0.);return;}
@@ -640,11 +650,11 @@ function buildModels(){
   /* ---- アザラシ ---- 骨 0体 1左ひれ 2右ひれ 3尾 4目 5口 6閉じ目 */
   {const w=[.93,.94,.95],b=new Build();b.col([1,1,1],0,0);
     const pr=[E([0,.56,.12],[.64,.55,.92],w,.2),E([0,.80,-.78],[.50,.45,.46],w,.42),E([.14,.66,-1.16],[.17,.13,.14],w,.14),E([-.14,.66,-1.16],[.17,.13,.14],w,.14),E([0,.60,-1.10],[.13,.09,.12],w,.1),E([0,.40,.98],[.30,.24,.48],w,.4)];
-    sdfAdd(b,pr,[-.85,-.12,-1.5],[.85,1.42,1.62],.062,(p,c)=>{let k=[...c];const g=sstep(.7,1.15,p[1])*sstep(-.55,.1,p[2])*(1-sstep(.7,1.3,p[2]));const sp=noise(p[0]*4.5+20,p[2]*4.5+9);k=V.mix(k,[.72,.74,.79],g*(.22+.5*sstep(.62,.72,sp)));
+    sdfAdd(b,pr,[-.85,-.12,-1.5],[.85,1.42,1.62],.062,(p,c)=>{let k=[...c];const g=sstep(.52,.86,p[1]+.18*sstep(.9,1.4,p[2]))*sstep(-.98,-.62,p[2]);const sp=noise(p[0]*5.2+20,p[2]*5.2+9);k=V.mix(k,[.40,.48,.60],g*.92);k=V.mix(k,[.075,.095,.15],sstep(.56,.66,sp)*sstep(.40,.62,p[1])*sstep(-.95,-.7,p[2])*.92);
       const ch=Math.exp(-(((Math.abs(p[0])-.36)/.10)**2+((p[1]-.70)/.075)**2))*sstep(-.8,-1,p[2]);k=V.mix(k,[1,.50,.52],ch*.75);
       const br=Math.exp(-(((Math.abs(p[0])-.17)/.045)**2+((p[1]-1.06)/.030)**2))*sstep(-.8,-.95,p[2]);k=V.mix(k,[.25,.25,.30],br*.8);const ey=Math.hypot((Math.abs(p[0])-.235)*1.0,(p[1]-.865)*.95,(p[2]+1.12)*.8),ms=Math.hypot(p[0]*.9,p[1]-.68,(p[2]+1.24)*.8);k[3]=.47*Math.max(1-sstep(.13,.24,ey),1-sstep(.16,.32,ms),.55*sstep(-.7,-1,p[2]));return k});
-    for(const[s,B]of[[-1,1],[1,2]]){b.col([1,1,1],3,B);sdfAdd(b,[E([s*.70,.24,-.18],[.30,.075,.17],[.80,.82,.86],.05,[0,s*.45,s*-.32]),E([s*.52,.33,-.20],[.17,.13,.17],[.9,.91,.93],.1)],[-1.1,0,-.5],[1.1,.55,.15],.045)}
-    b.col([1,1,1],3,3);sdfAdd(b,[E([.21,.38,1.56],[.13,.05,.30],[.72,.75,.80],.06,[0,.42,0]),E([-.21,.38,1.56],[.13,.05,.30],[.72,.75,.80],.06,[0,-.42,0]),E([0,.38,1.34],[.14,.10,.18],[.88,.89,.92],.1)],[-.5,.2,1.05],[.5,.56,1.95],.042);
+    for(const[s,B]of[[-1,1],[1,2]]){b.col([1,1,1],3,B);sdfAdd(b,[E([s*.70,.24,-.18],[.30,.075,.17],[.30,.37,.48],.05,[0,s*.45,s*-.32]),E([s*.52,.33,-.20],[.17,.13,.17],[.9,.91,.93],.1)],[-1.1,0,-.5],[1.1,.55,.15],.045)}
+    b.col([1,1,1],3,3);sdfAdd(b,[E([.21,.38,1.56],[.13,.05,.30],[.26,.32,.43],.06,[0,.42,0]),E([-.21,.38,1.56],[.13,.05,.30],[.26,.32,.43],.06,[0,-.42,0]),E([0,.38,1.34],[.14,.10,.18],[.88,.89,.92],.1)],[-.5,.2,1.05],[.5,.56,1.95],.042);
     for(const s of[-1,1]){b.col([.01,.01,.015],1,4).at(M.tr(s*.235,.865,-1.135)).sphere(.115,.128,.085,20);
       /* 閉じた目（アーチ） */b.col([.10,.09,.12],3,6);for(let i=0;i<9;i++){const a=PI*(.12+.76*i/8);b.at(M.tr(s*.235+Math.cos(a)*.105,.835+Math.sin(a)*.07,-1.175-.02*Math.sin(a))).sphere(.024,.024,.024,8)}}
     b.col([.02,.02,.03],4,0).at(M.tr(0,.775,-1.285)).sphere(.075,.050,.045,14);
@@ -678,7 +688,7 @@ function buildModels(){
     const p=new Build();p.col([.40,.78,.95],2).lathe([[1.75,-.6],[1.45,.8],[1.05,2.6],[.86,5],[.95,8],[1.4,11.5],[2.4,16]],11,true);p.col([.70,.92,1],2);for(let i=0;i<6;i++){const a=i*1.05;p.at(M.chain(M.tr(Math.cos(a)*1.3,-.2,Math.sin(a)*1.3),M.rz(-Math.cos(a)*.35),M.rx(Math.sin(a)*.35))).lathe([[.34,0],[.25,.9],[0,1.5+i%3*.5]],5,true)}MESH.pillar=p.mesh();
     const q=new Build();q.col([.55,.85,1],2).lathe([[.32,0],[.2,-1.1],[0,-3.1]],6,true);MESH.icicle=q.mesh()}
   /* ---- 魚 ---- */
-  {const b=new Build(),s=[.45,.72,.95];b.col([1,1,1],4);sdfAdd(b,[E([0,0,0],[.15,.25,.55],s,.05),E([0,.0,.60],[.035,.26,.13],[1,.45,.25],.16),E([0,.25,.02],[.03,.13,.2],[1,.45,.25],.08)],[-.3,-.42,-.72],[.3,.5,.86],.048,(p,c)=>V.mix(c,[1,1,1],sstep(.02,-.14,p[1])*(p[2]<.45?1:0)));b.col([.02,.02,.03],4);for(const e of[-1,1])b.at(M.tr(e*.115,.06,-.36)).sphere(.045,.05,.05,10);MESH.fish=b.mesh()}
+  {const b=new Build(),s=[.02,.30,.85];b.col([1,1,1],4);sdfAdd(b,[E([0,0,0],[.15,.25,.55],s,.05),E([0,.0,.60],[.035,.26,.13],[1,.26,.03],.16),E([0,.25,.02],[.03,.13,.2],[1,.26,.03],.08)],[-.3,-.42,-.72],[.3,.5,.86],.048,(p,c)=>V.mix(c,[.75,.9,1],sstep(-.04,-.18,p[1])*(p[2]<.45?1:0)));b.col([.02,.02,.03],4);for(const e of[-1,1])b.at(M.tr(e*.115,.06,-.36)).sphere(.045,.05,.05,10);MESH.fish=b.mesh()}
   /* ---- ペンギン ---- */
   {const K=[.05,.06,.11],W=[.95,.95,.96],b=new Build();b.col([1,1,1],3);sdfAdd(b,[E([0,.46,0],[.33,.44,.30],K,.05),E([0,.94,-.02],[.26,.24,.25],K,.18),E([.35,.5,.02],[.06,.25,.13],K,.04,[0,0,.35]),E([-.35,.5,.02],[.06,.25,.13],K,.04,[0,0,-.35])],[-.6,-.05,-.45],[.6,1.3,.45],.05,(p,c)=>{const e=((p[0]/.26)**2+((p[1]-.42)/.36)**2)<1&&p[2]<-.08;const f=(((Math.abs(p[0])-.09)/.11)**2+((p[1]-.93)/.13)**2)<1&&p[2]<-.08;return e||f?W:c});
     b.col([1,.52,.05],3).at(M.tr(0,.88,-.28)).sphere(.075,.045,.11,10);for(const s of[-1,1])b.at(M.tr(s*.14,.03,-.08)).sphere(.11,.045,.16,10);b.col([.01,.01,.02],4);for(const s of[-1,1])b.at(M.tr(s*.10,.98,-.235)).sphere(.036,.045,.03,8);MESH.penguin=b.mesh()}
