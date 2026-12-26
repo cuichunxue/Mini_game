@@ -88,7 +88,7 @@ function subView(p) {
   if (m) { const q = Math.min(1, pip.t / 2.4), sd = m.x > 0 ? -1 : 1; c.fov = 25; c.position.copy(place(m.s + 10 - q * 2, m.x + sd * (2.8 - q), 1.15)); c.lookAt(place(m.s, m.x, 1.1)); } else { c.fov = 21; c.position.copy(place(p.s - 2.7, p.x, 1.35)); c.lookAt(place(p.s - 40, p.x * .96, .9)); } c.updateProjectionMatrix(); return { x: b.left, y: b.top, ww: b.width, hh: b.height, w: gfx.cv.clientWidth, flip: m ? 0 : 1 };
 }
 /* ---------- 毎フレーム ---------- */
-let cdn = 4, perf = { t: 0, n: 0 };
+let cdn = 4, perf = { t: 0, n: 0, w: [] };
 function tick(dt) {
   T += dt; let D = null; const rdt = dt;
   if (mode === 'count') { cd -= dt; const n = Math.ceil(cd); if (n !== cdn) { cdn = n; const e = $('count'); e.hidden = n > 3; e.textContent = n > 0 ? n : 'GO'; e.classList.remove('z'); void e.offsetWidth; e.classList.add('z'); if (n <= 3 && n >= 0) Snd.count(n <= 0); } S.p.rpm = clamp(.3 + (control().th ? .5 : 0) + Math.sin(T * 30) * .03, 0, 1); if (cd <= 0) { mode = 'play'; setTimeout(() => $('count').hidden = true, 600); $('tip').hidden = true; $('hint').hidden = true; } }
@@ -113,7 +113,7 @@ function tick(dt) {
   const live = mode === 'play' || mode === 'count' || mode === 'over' || rp; Snd.set({ rpm: D ? .8 : p.rpm, load: mode === 'over' ? 0 : D ? .8 : inp.th || inp.ni ? 1 : .15, slip: D ? 0 : clamp(p.slip - .25, 0, 1) * (p.v > 15 ? 1 : 0), eng: live ? 1 : 0, v: mode === 'count' ? 0 : p.v, rain: S.st.rain, nos: p.nos ? 1 : 0, scr: p.scr && !D ? 1 : 0, tun: S.tr.sec(p.s).k === 'tunnel' ? 1 : S.tr.sec(p.s).k === 'deck' ? .4 : 0, siren: (mode === 'play' || mode === 'over' || rp) && SH.uCop.value.w > 0 ? clamp(1.15 - Math.abs((S.dist || 60)) / 190, .12, 1) : 0, t: T, ts: foc ? Math.max(ts, .8) : ts });
   Snd.tick(mode === 'menu' || mode === 'result' ? 1 : mode === 'play' ? (S.level > 3 ? 3 : S.level > 1 ? 2 : 1) : 0); hud();
 }
-function loop(now) { requestAnimationFrame(loop); if (window.MANUAL) return; const raw = (now - last) / 1000; last = now; if (document.hidden || raw <= 0) return; tick(Math.min(raw, .05)); if (sv.q === 'auto' && mode === 'play' && raw < .3) { perf.t += raw; perf.n++; if (perf.t > 1.4) { const ms = perf.t / perf.n * 1000; if (ms > 23) { if (gfx.scale > .72) gfx.scale -= .1; else if (gfx.tier > 0) { gfx.tier--; gfx.scale = .95; } } else if (ms < 17.5 && gfx.scale < 1) gfx.scale = Math.min(1, gfx.scale + .05); perf.t = perf.n = 0; } } }
+function loop(now) { requestAnimationFrame(loop); if (window.MANUAL) return; if (perf.w.length < 16) { /* 起動直後は描かずに画面の更新間隔を測る。描かなくても毎秒30回なら省電力の上限 */ if (!document.hidden) perf.w.push(now - last); last = now; if (perf.w.length === 16) { const m = [...perf.w].sort((a, b) => a - b)[8]; if (m > 30 && m < 36) perf.cap = m; } return; } const raw = (now - last) / 1000; last = now; if (document.hidden || raw <= 0) return; tick(Math.min(raw, .05)); if (sv.q === 'auto' && mode === 'play' && raw < .3) { perf.t += raw; perf.n++; if (perf.t > 1.4) { const ms = perf.t / perf.n * 1000, hz = perf.cap || 16.7; if (ms < 25) perf.cap = 0; if (ms > Math.max(23, hz * 1.2)) { if (gfx.scale > .72) gfx.scale -= .1; else if (gfx.tier > 0) { gfx.tier--; gfx.scale = .95; } else if (!perf.cap && ms > 31 && ms < 35.5) { /* 画質を下げても毎秒30回のまま = 省電力の上限なので戻す */ perf.cap = 33.4; quality(); } } else if (ms < hz * 1.05 && gfx.scale < 1) gfx.scale = Math.min(1, gfx.scale + .05); perf.t = perf.n = 0; } } }
 function quality() { const m = matchMedia('(pointer:coarse)').matches; gfx.tier = sv.q === 'auto' ? (m ? 1 : 2) : +sv.q; gfx.scale = 1; }
 
 /* ---------- HUD ---------- */
