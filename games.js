@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "256";
+window.GAMES_VERSION = "257";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1236,5 +1236,14 @@ window.GAMES = [
     emoji: "🏜️",
     color: "#d9822b",
     accent: "#f0441c",
+  },
+  {
+    id: "seal-slide-king",
+    title: "SEAL SLIDE KING",
+    description: "白いアザラシの背中に乗って、3,000mの雪山を一気にすべり降りる3Dアクション。小型・高速・巨大に変形し、着地の瞬間のジャンプでぽよんと大跳躍。魚を5匹食べればおならジェット、追ってくる雪崩には波乗り、黄金覚醒で最高500km/h。安全・高速・超危険の3つの道と、隠しルートがある",
+    path: "games/seal-slide-king/index.html",
+    emoji: "🦭",
+    color: "#2f6fb5",
+    accent: "#ffc91f",
   },
 ];
