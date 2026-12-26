@@ -13,8 +13,9 @@ const RIV = [
   { n: 'ツバメ', t: '分岐が大好き', an: -45, k: .91, cu: .45, du: .93, nk: 1, br: .9, bl: 0, ram: 0 }, { n: 'ゴング', t: '前をふさぐ', an: 5, k: .93, cu: .6, du: .945, nk: .7, br: .3, bl: 1, ram: 0 }, { n: 'クロガネ', t: '体当たり', an: 60, k: .955, cu: .75, du: .96, nk: .8, br: .4, bl: 0, ram: 1 },
   { n: 'ハヤテ', t: 'ニトロ乱発', an: 125, k: .98, cu: .9, du: .985, nk: 1.9, br: .5, bl: 0, ram: 0 }, { n: 'ゼロ', t: '無敗の王者', an: 200, k: 1.01, cu: 1.1, du: 1, nk: 1.4, br: .6, bl: .5, ram: 0 },
 ];
+/* POW 車の馬力 / VTOP ニトロの最高速 m/s / RATE ニトロのたまる速さ */
 /* 難易度: 巡航の速さ / 追い上げの上限 / 前を走る時にどこまで待つか / 抜かれた後にニトロで追う強さ */
-const DIF = [.8, 1, 1.08], CUP = [1.2, 1.65, 1.8], WAIT = [.72, .86, .93], HUNT = [0, 2.2, 4], DUEL = [0, 1, 1.05], DCAP = [0, 110, 122], LEAD = [.2, .4, .7], LAST = [0, 3, 4], PLACE = [0, 8000, 5500, 4000, 2500, 1500, 500];
+const DIF = [.8, .94, 1.08], CUP = [1.2, 1.65, 1.8], WAIT = [.72, .86, .93], HUNT = [0, 2.2, 4], DUEL = [0, 1.1, 1.15], DCAP = [0, 134, 145], LEAD = [.2, .9, 1.2], LAST = [0, 5, 7], POW = [1, 1.2, 1.3], VTOP = [137, 148, 156], RATE = [1, 2.2, 3], PLACE = [0, 8000, 5500, 4000, 2500, 1500, 500];
 
 class Sim {
   constructor(si, seed, dif = 1) { this.si = si; this.st = STAGES[si]; this.seed = seed; this.dif = dif; this.tr = new Track(this.st, seed); this.reset(); }
@@ -75,13 +76,13 @@ class Sim {
     let g = 1e9, o = null; for (const q of this.cars) if (q !== c && q.s > c.s && Math.abs(q.x - c.x) < (q.W + c.W) / 2 + .15) { const d = q.s - c.s - (q.L + c.L) / 2; if (d < g) { g = d; o = q; } }
     if (this.p.s > c.s && Math.abs(this.p.x - c.x) < 2.1) { const d = this.p.s - c.s - 4.9; if (d < g) { g = d; o = this.p; } }
     if (o) vt = Math.min(vt, o.v + Math.sqrt(Math.max(0, g - 2) * (30 + hb * 40)));
-    c.a = clamp((vt - c.v) * 2.2, -20 - hb * 18, Math.min(up, accel(c.v / (1 + .08 * hb)) * 1.1 + .3 + (c.hu || 0) * 1.1 + (c.nos > 0 ? 11 : 0))); c.brake = c.a < -2 ? 1 : 0; c.lane = this.tr.laneOf(c.x, c.s);
+    c.a = clamp((vt - c.v) * 2.2, -20 - hb * 18, Math.min(up, accel(c.v / (POW[this.dif] + .08 * hb)) * 1.1 * POW[this.dif] ** 2 + .3 + (c.hu || 0) * 1.1 + (c.nos > 0 ? 11 * POW[this.dif] : 0))); c.brake = c.a < -2 ? 1 : 0; c.lane = this.tr.laneOf(c.x, c.s);
   }
   race(c, dt) {
-    const p = this.p, tr = this.tr, q = c.q, D = this.dif, b0 = Math.max(c.v0, Math.min(DCAP[D], this.pace * DUEL[D]) * q.du), /* 速い相手には、同じ速さで張り合って前を取りに来る */ d = c.s - p.s, k = Math.abs(tr.at(c.s + 80, this.ta || (this.ta = {})).k); const e = d - q.an * (1 - (1 - LEAD[D]) * clamp(p.s / tr.len, 0, 1)); /* それぞれの持ち場。終盤ほど接戦になる */ let v = b0 * (e > 0 ? lerp(1, WAIT[this.dif], clamp((e - 15) / 330, 0, 1)) : lerp(1, 1 + (CUP[this.dif] - 1) * q.cu, clamp((-e - 25) / 260, 0, 1)));
-    const hu = HUNT[this.dif] * q.cu * clamp((-d - 5) / 60, 0, 1); /* 抜かれると、ニトロをためて追ってくる */ c.hu = hu; c.nt -= dt * (1 + hu); if (c.nos > 0) { c.nos -= dt; v = Math.max(v, b0) + 21; if (c.nos <= 0) c.nt = (8 + this.r() * 9) / q.nk; } else if (c.nt < 0 && !c.spun && c.v > 55 && e < 40 && d > -700 && k < .0006 && this.leader(c, c.lane)[1] > (d < -100 ? 90 : 150) - hu * 14) { c.nos = 1.8 + this.r() * 1.4; if (Math.abs(d) < 90 && !this.over) this.emit('rnos', { c }); }
+    const p = this.p, tr = this.tr, q = c.q, D = this.dif, sr = D === 1 ? clamp((this.pace - 90) / 20, 0, 1) : 1, /* ふつう: 速く走る相手にほど本気を出す */ b0 = Math.max(c.v0, Math.min(DCAP[D], this.pace * lerp(D === 1 ? .95 : DUEL[D], DUEL[D], sr)) * q.du), /* 速い相手には、同じ速さで張り合って前を取りに来る */ d = c.s - p.s, k = Math.abs(tr.at(c.s + 80, this.ta || (this.ta = {})).k); const e = d - q.an * (1 - (1 - LEAD[D] * lerp(.35, 1, sr)) * clamp(p.s / tr.len, 0, 1)); /* それぞれの持ち場。終盤ほど接戦になる */ let v = b0 * (e > 0 ? lerp(1, WAIT[this.dif], clamp((e - 15) / 330, 0, 1)) : lerp(1, 1 + (CUP[this.dif] - 1) * q.cu, clamp((-e - 25) / 260, 0, 1)));
+    const hu = lerp(.4, 1, sr) * HUNT[D] * q.cu * clamp((-d - 5) / 60, 0, 1); /* 抜かれると、ニトロをためて追ってくる */ c.hu = hu; c.nt -= dt * (1 + hu) * RATE[D]; if (c.nos > 0) { c.nos -= dt; v = Math.max(v, b0) + 21; if (c.nos <= 0) c.nt = (8 + this.r() * 9) / q.nk; } else if (c.nt < 0 && !c.spun && c.v > 55 && e < 40 && d > -700 && k < .0006 && this.leader(c, c.lane)[1] > (d < -100 ? 90 : 150) - hu * 14) { c.nos = 1.8 + this.r() * 1.4; if (Math.abs(d) < 90 && !this.over) this.emit('rnos', { c }); }
     if (LAST[D] && !c.last && q.du > .98 && !c.spun && d < 130 && tr.len - c.s < 1300 && k < .0008) { c.last = 1; c.nos = Math.max(c.nos, LAST[D]); if (Math.abs(d) < 90 && !this.over) this.emit('rnos', { c }); } /* 強い2台は、最後の直線にニトロを残している */
-    v = Math.min(v, 137, Math.sqrt(33 * this.st.grip ** .5 / Math.max(1e-5, k))); if (c.s > tr.len) { v = 60; c.nos = 0; if (!c.fin) c.fin = ++this.fin; } if (c.spun > 0) { c.spun = Math.max(0, c.spun - dt); v = 38; c.nos = 0; }
+    v = Math.min(v, VTOP[D], Math.sqrt(33 * this.st.grip ** .5 / Math.max(1e-5, k))); if (c.s > tr.len) { v = 60; c.nos = 0; if (!c.fin) c.fin = ++this.fin; } if (c.spun > 0) { c.spun = Math.max(0, c.spun - dt); v = 38; c.nos = 0; }
     const z = tr.zone(c.s), want = z && c.bz[z.i] && c.s < z.b, hunt = !this.over && !c.spun, bias = (X, l) => (z && !tr.fork(c.s) ? (want === l < 0 ? 170 : c.s > z.b ? -Math.abs(l) * 60 : 0) : 0) + (hunt && q.bl && d > 6 && d < 75 ? -Math.abs(X - p.x) * 9 * q.bl : 0) + (hunt && q.ram && Math.abs(d) < 9 ? -Math.abs(X - p.x) * 16 + (Math.abs(X - p.x) < 2 ? 200 : 0) : 0);
     this.drive(c, v, 20, dt, 340, bias);
   }
