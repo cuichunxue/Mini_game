@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "262";
+window.GAMES_VERSION = "263";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1272,5 +1272,14 @@ window.GAMES = [
     emoji: "🐬",
     color: "#04324f",
     accent: "#ff5a1f",
+  },
+  {
+    id: "year-end-cleaning-king",
+    title: "YEAR END CLEANING KING",
+    description: "年末の一軒家を120秒でピカピカに。約600個のゴミを吸うほど掃除機が進化し、最後はブラックホールに！ ただし強くしすぎると、こたつやテレビまで吸い込んでしまう。猫のいたずら、ゴミ雪崩、一年分のホコリ大魔王。家具を守りきって新年を迎えろ",
+    path: "games/year-end-cleaning-king/index.html",
+    emoji: "🧹",
+    color: "#d92f21",
+    accent: "#ffc72e",
   },
 ];
