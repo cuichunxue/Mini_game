@@ -45,6 +45,11 @@ const ORG = { x: 0, y: 0, z: 0 }; /* 浮動原点: 描画座標は常に自車�
 const SH = { uCopL: { value: new T3.Color(0, 0, 0) } };
 
 async function loadCar(buf) { const parts = parseCar(buf); carGeo.apex = { tex: new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) }; carGeo.apex.tex.needsUpdate = true; }
+/* 追加の車4台。形は SNOW DRIFT KING と共用し、塗装はこのゲーム用 (車名なし)。あとから読み込み、間に合わない間は APEX 37 で走る */
+async function loadExtra(type, file, livery) {
+  const [buf, tex] = await Promise.all([fetch(file).then(r => { if (!r.ok) throw Error(file); return r.arrayBuffer(); }), new T3.TextureLoader().loadAsync(livery)]); const parts = parseCar(buf); await new Promise(r => setTimeout(r, 30)); tex.anisotropy = 4;
+  carGeo[type] = { tex, body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) };
+}
 function carMat(type, paint, accent, livery) {
   const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uLs: { value: 0 }, uLc: { value: new T3.Color(1, .8, .5) }, uTh: { value: 0 }, uTun: { value: 0 }, uCopL: SH.uCopL, uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
   const m = new T3.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .035, side: T3.DoubleSide, envMapIntensity: 1 }); m.u = u;
@@ -72,6 +77,7 @@ if(k==11){c=vec3(.2,.004,.002);cG=vec3(3.4,.05,.02)*(.12+uLamp*.5+2.6*uBrake);}i
   m.customProgramCacheKey = () => 'car' + (m.wheel ? 1 : 0); return m;
 }
 function makeCar(type, paint, accent, livery, player) {
+  if (!carGeo[type]) type = 'apex'; if (type !== 'apex') { const m = Math.max(...paint); if (m > .42) paint = paint.map(v => v * (.42 + (m - .42) * .12) / m); } /* 塗装面が広いので、街灯の下で白飛びしない明るさにおさえる */
   const G = carGeo[type], root = new T3.Group(), tilt = new T3.Group(), full = new T3.Group(); root.add(tilt); tilt.add(full);
   const mat = carMat(type, paint, accent, livery), wm = carMat(type, paint, accent, livery); wm.wheel = true; wm.u.uBrake = mat.u.uBrake;
   const body = new T3.Mesh(G.body, mat); full.add(body); 
@@ -79,7 +85,7 @@ function makeCar(type, paint, accent, livery, player) {
   const lod = new T3.Mesh(G.lod, mat);  tilt.add(lod); 
   const sh = new T3.Mesh(new T3.PlaneGeometry(3.5, 6.3), new T3.MeshBasicMaterial({ map: blobTex, color: 0, transparent: true, depthWrite: false, opacity: .9, polygonOffset: true, polygonOffsetFactor: -2 })); sh.rotation.x = -PI / 2; sh.position.y = .015; sh.renderOrder = 2; root.add(sh);
   const lamps = []; for (const s of [-1, 1]) for (const [z, col, sz] of [[-2.25, 0xcfe4ff, .8], [2.33, 0xff2412, .55]]) { const l = new T3.Sprite(new T3.SpriteMaterial({ map: glowTex, color: col, blending: T3.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); l.position.set(s * .72, .66, z); l.scale.set(sz * 1.5, sz * .6, 1); l.back = z > 0; tilt.add(l); lamps.push(l); }
-  return { root, tilt, full, lod, body, wheels, mat, wm, sh, lamps, player, roll: 0,
+  return { type, root, tilt, full, lod, body, wheels, mat, wm, sh, lamps, player, roll: 0,
     dents(d) { for (let i = 0; i < 4; i++) d[i] ? mat.u.uDent.value[i].set(d[i][1], -d[i][0], d[i][2] * 1.5, 0) : mat.u.uDent.value[i].set(0, 0, 0, 0); },
     light(on, brake) { mat.u.uLamp.value = on; mat.u.uBrake.value = brake; for (const l of lamps) l.material.opacity = l.back ? on * .2 + brake * .7 : on * .34; },
     dispose() { mat.dispose(); wm.dispose(); sh.material.dispose(); } };
