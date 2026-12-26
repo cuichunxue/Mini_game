@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "270";
+window.GAMES_VERSION = "271";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1051,6 +1051,16 @@ window.GAMES = [
     emoji: "🥋",
     color: "#5a1410",
     accent: "#ffb52e"
+  },
+  {
+    id: "tokyo-highway-king-2",
+    title: "TOKYO HIGHWAY KING 2",
+    description: "最高時速500km！ 夜の東京で、クセの強いライバル5台と競争だ。一般車をすれすれでかわしてニトロをため、一気に加速して抜き去れ。暗くて狭い地下の近道か、ニトロゲートが並ぶ空中ルートか。分岐の選び方が勝負を分ける。体当たりではじき出すのもアリ。トンネル、海上大橋、豪雨など全6ステージ。6つの王冠を集めて王になれ！",
+    path: "games/tokyo-highway-king-2/index.html",
+    noAudioHelper: true,
+    emoji: "🏎️",
+    color: "#0a2a70",
+    accent: "#38e0ff"
   },
   {
     id: "tokyo-highway-king",
