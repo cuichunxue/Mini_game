@@ -3,11 +3,11 @@
 'use strict';
 const { clamp, lerp, sm, frame, toWorld, surf, AREAS, LANES, PICK, SLABS, VTOP, iceAt } = W, { add, sub, nrm, len, cross, dot } = V3, $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gck.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gck.' + k, JSON.stringify(v)); } catch { } } };
-const opt = Object.assign({ bgm: 70, se: 90, shake: 60, nomiss: '0', q: 'auto', ghost: '1', skin: 0 }, store.get('opt', {}));
+const opt = Object.assign({ bgm: 70, se: 90, shake: 60, nomiss: '0', q: 'auto', ghost: '1', rv: '1', skin: 0 }, store.get('opt', {}));
 const best = Object.assign({ score: 0, time: 0, alt: 0, jump: 0, speed: 0, combo: 0, clears: 0, nomiss: 0, plays: 0 }, store.get('best', {}));
 const SKINS = [['白', [1, 1, 1], () => true, 'はじめから'], ['黒', [.13, .12, .13], b => b.clears >= 1, '1回登頂'], ['夕焼け', [1.15, .58, .28], b => b.combo >= 10, 'コンボ10倍'], ['氷河', [.55, .85, 1.25], b => b.time && b.time <= 150, '2分30秒以内に登頂'], ['王者の金', [1.5, 1.02, .28], b => b.nomiss >= 1, 'ノーミス登頂']];
 const save = () => { store.set('opt', opt); };
-let R, A = new GameAudio(), S, rig = new GoatRig(), grig = new GoatRig(), mode = 'load', prev, T = 0, slow = 1, pausedFrom = null, intro = 0, goalT = 0, shake = 0, hitStop = 0, ghostRec = [], ghostBest = store.get('ghost', null), trail = [], fovK = 0, camYaw = 0, camPit = 0, camHold = 0, side = .5, bleatT = 0, tut = {}, danger = 0, look = 0;
+let RV = null, rrig = [], rkFl = 0; let R, A = new GameAudio(), S, rig = new GoatRig(), grig = new GoatRig(), mode = 'load', prev, T = 0, slow = 1, pausedFrom = null, intro = 0, goalT = 0, shake = 0, hitStop = 0, ghostRec = [], ghostBest = store.get('ghost', null), trail = [], fovK = 0, camYaw = 0, camPit = 0, camHold = 0, side = .5, bleatT = 0, tut = {}, danger = 0, look = 0;
 const cam = { p: [0, 3, 10], t: [0, 0, 0], u: 0 };
 
 // ---- 入力 ----
@@ -32,14 +32,14 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
 function drawSet() { for (const [id, k] of [['sB', 'bgm'], ['sE', 'se'], ['sK', 'shake']]) { $(id).value = opt[k]; $(id).nextElementSibling.textContent = opt[k]; } document.querySelectorAll('[data-k]').forEach(d => [...d.children].forEach(b => b.setAttribute('aria-pressed', String(opt[d.dataset.k]) === b.dataset.v))); A.bgm = opt.bgm / 100; A.se = opt.se / 100; A.vol(); }
 for (const [id, k] of [['sB', 'bgm'], ['sE', 'se'], ['sK', 'shake']]) $(id).addEventListener('input', e => { opt[k] = +e.target.value; save(); drawSet(); });
 const rows = l => l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-function drawRec() { $('recs').innerHTML = rows([['最高スコア', num(best.score)], ['最速登頂', best.time ? fmt(best.time) : 'まだなし'], ['最高到達', num(best.alt) + 'm'], ['最大ジャンプ', num(best.jump) + 'm'], ['最高速度', num(best.speed) + 'km/h'], ['最大コンボ', '×' + best.combo], ['登頂回数', best.clears + '回'], ['ノーミス登頂', best.nomiss + '回']]); $('skins').innerHTML = SKINS.map(([n, , ok], i) => `<button data-skin="${i}" aria-pressed="${opt.skin === i}" ${ok(best) ? '' : 'disabled'}>${n}</button>`).join(''); const l = SKINS.filter(s => !s[2](best)); $('skh').textContent = l.length ? '未解放：' + l.map(s => `${s[0]}（${s[3]}）`).join('、') : 'すべて解放しました。'; }
+function drawRec() { $('recs').innerHTML = rows([['最高スコア', num(best.score)], ['最速登頂', best.time ? fmt(best.time) : 'まだなし'], ['最高到達', num(best.alt) + 'm'], ['最大ジャンプ', num(best.jump) + 'm'], ['最高速度', num(best.speed) + 'km/h'], ['最大コンボ', '×' + best.combo], ['登頂回数', best.clears + '回'], ['ノーミス登頂', best.nomiss + '回'], ['優勝', (best.wins || 0) + '回'], ['最高順位', best.rank ? best.rank + '位' : 'まだなし']]); $('skins').innerHTML = SKINS.map(([n, , ok], i) => `<button data-skin="${i}" aria-pressed="${opt.skin === i}" ${ok(best) ? '' : 'disabled'}>${n}</button>`).join(''); const l = SKINS.filter(s => !s[2](best)); $('skh').textContent = l.length ? '未解放：' + l.map(s => `${s[0]}（${s[3]}）`).join('、') : 'すべて解放しました。'; }
 $('bPlay').onclick = () => start(); $('pause').onclick = () => pause(); $('zR').onclick = () => resume(); $('zT').onclick = $('rR').onclick = () => start(true); $('zH').onclick = $('rH').onclick = () => title();
 $('rC').onclick = async () => { const t = shareText; try { await navigator.clipboard.writeText(t); $('rC').textContent = 'コピーしました'; } catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { } a.remove(); $('rC').textContent = ok ? 'コピーしました' : 'コピーできません'; } setTimeout(() => $('rC').textContent = '結果をコピー', 1800); }; let shareText = '';
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); if (A.c) document.hidden ? A.c.suspend() : A.c.resume(); });
 function pause() { if (mode !== 'play' || S.done) return; mode = 'pause'; show('pz'); } function resume() { mode = 'play'; show(''); }
-function title() { mode = 'title'; S = new Sim({ seed: 3 }); S.v = -22; S.u = 3; S.h = S.ground(S.u, S.v); S.normal(S.n, 1); rig = new GoatRig(); A.music('title'); A.wind(0, 0); R.parts = []; R.fx = []; T = 0; show('title'); }
+function title() { mode = 'title'; RV = null; S = new Sim({ seed: 3 }); S.v = -22; S.u = 3; S.h = S.ground(S.u, S.v); S.normal(S.n, 1); rig = new GoatRig(); A.music('title'); A.wind(0, 0); R.parts = []; R.fx = []; T = 0; show('title'); }
 function start(quick) {
-  A.init(); mode = 'play'; S = new Sim({ on: ev, nomiss: opt.nomiss === '1' }); rig = new GoatRig(); grig = new GoatRig(); intro = quick ? 0 : 2.8; goalT = 0; trail = []; ghostRec = []; R.parts = []; R.fx = []; shake = hitStop = 0; camYaw = camPit = 0; cam.init = false; In.jp = In.gp = In.gold = false; best.plays++; tut = {}; ended = false; gi = 0; A.music('play'); A.int = 0; A.gold = 0; show(''); $('pop').innerHTML = ''; if (quick) area(0); else A.yell('wow');
+  A.init(); mode = 'play'; S = new Sim({ on: ev, nomiss: opt.nomiss === '1' }); RV = opt.rv === 'off' ? null : new Rivals({ lv: +opt.rv, on: rev }); rrig = RIVAL_DEF.map(() => new GoatRig()); rkFl = 0; last.mt = 0; $('rk').className = ''; $('rk').hidden = !RV; $('hud').classList.toggle('rv', !!RV); if (RV) S.u = 0; rig = new GoatRig(); grig = new GoatRig(); intro = quick ? 0 : 2.8; goalT = 0; trail = []; ghostRec = []; R.parts = []; R.fx = []; shake = hitStop = 0; camYaw = camPit = 0; cam.init = false; In.jp = In.gp = In.gold = false; best.plays++; tut = {}; ended = false; gi = 0; A.music('play'); A.int = 0; A.gold = 0; show(''); $('pop').innerHTML = ''; if (quick) { if (!RV) area(0); } else A.yell('wow');
   if (best.plays <= 3) msg(touch ? 'スティックを上へ。山頂をめざせ！' : 'Wで前進。山頂をめざせ！', 4);
 }
 let msgT = 0, msgHot = 0; function msg(t, d = 2.6, hot) { if (msgHot && !hot && msgT > 0) return; $('mT').textContent = t; $('msg').style.opacity = 1; $('msg').classList.toggle('hot', !!hot); msgHot = hot; msgT = d; }
@@ -75,7 +75,7 @@ function ev(n, d) {
     case 'goldEnd': A.gold = 0; break;
     case 'pick': A.fx('pick'); spark(wp(d.q.u, d.q.v, d.q.h), 8, 4, [1.8, 1.3, .3]); break;
     case 'check': if (S.cp) { A.fx('check'); pop('チェックポイント'); } break;
-    case 'area': area(d.i); A.int = d.i; break;
+    case 'area': area(d.i); A.int = d.i; if (RV) $('aS').textContent = `${RV.rank}位で到達`; if (RV && d.i === 4) msg('ここから最後の勝負！', 2.4); break;
     case 'rockwarn': A.fx('rumble'); if (d.r.r > 1.9) A.fx('warn'); break;
     case 'rockhit': { const q = wp(d.r.u, d.r.v, d.r.h - d.r.r); if (Math.abs(d.r.v - S.v) < 60) { dust(q, 3, .8 * d.r.r, 3); } break; }
     case 'smash': { const q = wp(d.r.u, d.r.v, d.r.h); A.fx('kick'); chips(q, 20, .3, 13, [.6, .5, .4]); spark(q, 12, 12, [2, 1.4, .4]); shake = .5; break; }
@@ -89,14 +89,27 @@ function ev(n, d) {
     case 'over': setTimeout(() => finish(false), 700); break;
   }
 }
+// ライバルの出来事
+function rev(n, d) {
+  const r = d.r, p = r && r.q ? wp(r.u, r.v, r.h) : null, nr = p && Math.abs(r.v - S.v) < 70;
+  switch (n) {
+    case 'rank': rkFl = d.up ? .9 : -.9; if (d.up) A.fx(d.r === 1 ? 'perfect' : 'pick'); else A.fx('warn'); break;
+    case 'rfall': if (d.why) { A.fx('kick'); A.bleat(.8, .8); hitStop = .08; shake = .6; ring(add(p, S.n, 1), nrm(sub(cam.p, p)), 1, 9, .45, [1.5, 1.1, .6]); chips(p, 14, .18, 9, dustC(S.v).map(x => x * .7)); } else if (nr) { A.fx('crumble'); A.bleat(.4, .9); } if (nr) dust(p, 12, .8, 6, r.n); break;
+    case 'rland': if (nr) dust(p, 5, .5, 3, r.n); break;
+    case 'butted': A.fx('land', 1.2); A.bleat(.6, 1.3); shake = .7; dust(rig.pos, 10, .6, 5, S.n); msg('体当たりされた！', 1, 1); break;
+    case 'rgold': A.fx('gold'); msg(`${r.q.n}が黄金覚醒！`, 1.8); break;
+    case 'rgoal': A.fx('gust'); msg(d.r.fin === 1 ? `${r.q.n}が一番乗り… まだ${d.r.fin + 1}位をねらえる！` : `${r.q.n}が${d.r.fin}位で到着`, 2.4); break;
+  }
+}
 function ghostSave() { if (!best.time || S.t < best.time) { ghostBest = ghostRec; store.set('ghost', ghostRec); } }
 let ended = false;
 function finish(win) {
   if (ended) return; ended = true; mode = 'result'; const nb = S.score > best.score, nt = win && (!best.time || S.t < best.time); const pre = SKINS.map(s => s[2](best));
   best.score = Math.max(best.score, S.score); best.alt = Math.max(best.alt, S.best); best.jump = Math.max(best.jump, S.maxJump); best.speed = Math.max(best.speed, S.maxSpeed); best.combo = Math.max(best.combo, S.maxCombo); if (win) { best.clears++; if (nt) best.time = S.t; if (S.miss === 0) best.nomiss++; } store.set('best', best); const un = SKINS.filter((s, i) => !pre[i] && s[2](best)).map(s => s[0]);
   const l = S.laneM.indexOf(Math.max(...S.laneM)); $('rN').textContent = (win ? '登頂成功' : '登頂失敗') + (nb ? '・自己ベスト更新' : '') + (un.length ? `・毛色「${un.join('」「')}」を解放` : ''); $('rS').textContent = num(S.score);
-  $('rL').innerHTML = rows([[win ? 'クリアタイム' : '到達高度', win ? fmt(S.t) : num(S.best) + 'm'], ['主なルート', LANES[l].name], ['最高速度', num(S.maxSpeed) + 'km/h'], ['最大ジャンプ', num(S.maxJump) + 'm'], ['最大コンボ', '×' + S.maxCombo], ['落石キック', S.kickN + '回'], ['完璧な着地', S.perfN + '回'], ['ミス', S.miss + '回']]);
-  shareText = `GOAT CLIMB KING ${win ? '登頂成功 ' + fmt(S.t) : '到達 ' + num(S.best) + 'm'}\nスコア ${num(S.score)}／最大ジャンプ ${num(S.maxJump)}m／コンボ ×${S.maxCombo}\n人間には絶壁。ヤギには道路。\nhttps://cuichunxue.github.io/Mini_game/#/play/goat-climb-king`; show('res');
+  const rk = RV && win ? RV.rank : 0; if (rk) { best.wins = (best.wins || 0) + (rk === 1 ? 1 : 0); best.rank = Math.min(best.rank || 9, rk); store.set('best', best); $('rS').textContent = rk === 1 ? '優勝！' : rk + '位'; $('rN').textContent = ['', '山の王者になった', 'あと一歩', '表彰台に入った', '次は勝てる', '次は勝てる'][rk] + (nb ? '・自己ベスト更新' : '') + (un.length ? `・毛色「${un.join('」「')}」を解放` : ''); }
+  $('rL').innerHTML = rows([...(rk ? [['スコア', num(S.score)]] : []), [win ? 'クリアタイム' : '到達高度', win ? fmt(S.t) : num(S.best) + 'm'], ['主なルート', LANES[l].name], ['最高速度', num(S.maxSpeed) + 'km/h'], ['最大ジャンプ', num(S.maxJump) + 'm'], ['最大コンボ', '×' + S.maxCombo], ['落石キック', S.kickN + '回'], ['完璧な着地', S.perfN + '回'], ['ミス', S.miss + '回']]);
+  shareText = `GOAT CLIMB KING ${win ? '登頂成功 ' + fmt(S.t) + (rk ? `／5頭中${rk}位` : '') : '到達 ' + num(S.best) + 'm'}\nスコア ${num(S.score)}／最大ジャンプ ${num(S.maxJump)}m／コンボ ×${S.maxCombo}\n人間には絶壁。ヤギには道路。\nhttps://cuichunxue.github.io/Mini_game/#/play/goat-climb-king`; show('res');
 }
 
 // ---- カメラ ----
@@ -135,11 +148,12 @@ function tick(dt) {
   T += dt; let I = null, sdt = dt; const port = innerHeight > innerWidth; let view; const hasS = !!S;
   if (hitStop > 0) { hitStop -= dt; sdt = dt * .06; }
   if (mode === 'play') {
-    if (intro > 0) { intro -= dt; if (In.jp || In.jump || K.Space) intro = Math.min(intro, .5); if (intro <= 0) area(0); In.jp = In.gp = In.gold = false; }
+    if (intro > 0) { intro -= dt; if (In.jp || In.jump || K.Space) intro = Math.min(intro, .5); if (intro <= 0 && !RV) area(0); In.jp = In.gp = In.gold = false; }
     else { I = globalThis.__bot ? globalThis.__bot.input(S, dt) : input(); let q = sdt * slow, n = Math.max(1, Math.ceil(q / .0167)); for (let i = 0; i < n; i++) { slow = lerp(slow, S.step(q / n, i ? { ...I, jumpPress: false, gripPress: false, gold: false } : I), .35); if (!S || mode !== 'play') break; } if (hitStop <= 0 || I.jumpPress) In.jp = In.gp = In.gold = false; }
+    if (RV && intro <= 0) { RV.step(sdt * slow, S); if (S.t > 3 && !tut.go) { tut.go = 1; if (!S.area) { area(0); $('aS').textContent = '山頂へ一番乗りをめざせ！'; } } }
     if (!S.done && intro <= 0) { const k = Math.floor(S.t * 8); if (ghostRec.length / 3 <= k) ghostRec.push(+S.u.toFixed(1), +S.v.toFixed(1), +S.h.toFixed(1)); }
     if (S.mode === 'goal') { goalT += dt; if (goalT > 9.5) finish(true); if (goalT > 1.2 && (In.jp || In.gp)) { finish(true); } In.jp = In.gp = false; }
-  } else if (mode === 'result') { goalT += dt; if (S.mode === 'goal') S.step(dt, { x: 0, y: 0 }); }
+  } else if (mode === 'result') { goalT += dt; if (S.mode === 'goal') { S.step(dt, { x: 0, y: 0 }); if (RV) RV.step(dt, S); } }
   if (mode === 'pause') dt = sdt = 0;
   const ga = mode === 'result' && S.mode === 'goal' || S.mode === 'goal', eat = ga ? sm(3.2, 4.2, goalT) : mode === 'title' ? sm(.3, .8, Math.sin(T * .4)) : 0;
   if (mode === 'title' && (bleatT -= dt) < 0) { bleatT = 7; } look = lerp(look, mode === 'title' ? Math.sin(T * .5) * .5 * (1 - eat) : clamp(S.su * .02, -.3, .3), 1 - Math.exp(-4 * dt));
@@ -158,6 +172,7 @@ function tick(dt) {
   if (S.v > 300 && !S.done) view.fogMul = .62; view.danger = danger; view.gold = S.goldT > 0 ? Math.min(1, S.goldT * 2) : 0; view.blur = mode === 'play' ? clamp((S.speed - 110) / 130) * .6 + (S.goldT > 0 ? .3 : 0) : 0; view.weather = weather(); view.ghosts = []; view.decals = [];
   if (S.goldT > 0 && trail.length) for (let i = 1; i < 4; i++) { const b = trail[trail.length - 1 - i * 2]; if (b) view.ghosts.push({ b, c: [2, 1.15, .25, .55 / i] }); }
   if (mode === 'play' && opt.ghost === '1' && ghostBest && !S.done && intro <= 0) { const k = S.t * 8, i = Math.floor(k) * 3, g = ghostBest; if (i + 5 < g.length) { const q = k % 1, o = { u: lerp(g[i], g[i + 3], q), v: lerp(g[i + 1], g[i + 4], q), h: lerp(g[i + 2], g[i + 5], q), su: (g[i + 3] - g[i]) * 8, sv: (g[i + 4] - g[i + 1]) * 8, sh: 0, mode: 'ground', charge: -1, impact: 0, n: [0, 0, 0], ground: S.ground, slabs: [] }; o.ground = (u, v) => surf(u, v); o.mode = o.h > surf(o.u, o.v) + .8 ? 'air' : 'ground'; const f = frame(o.v); o.n = [0, f.c, f.s]; o.head = Math.atan2(o.su, Math.max(.1, o.sv)); if (Math.abs(o.v - S.v) < 220) { grig.update(o, Math.max(dt, 1e-3), T, {}); view.ghosts.push({ b: grig.bones, c: [.5, .9, 1.6, .55] }); } } }
+  view.rivals = []; if (RV) RV.list.forEach((r, i) => { const dv = r.v - S.v; if (dv < -90 || dv > 300) return; const g = rrig[i]; g.update(r, Math.max(1e-4, sdt * slow), T + i * 3, { cheer: r.fin === 1 ? 1 : 0 }); const d = len(sub(g.pos, view.eye)); if (d > 3) view.rivals.push({ b: g.bones, tint: r.q.c, gold: r.goldT > 0 ? Math.min(1, r.goldT * 2) : 0, p: g.pos, d }); if (r.goldT > 0 && dt > 0) R.part(add(g.pos, g.U, rn(.2, 2)), [rn(-1, 1), rn(-1, 2), rn(0, 2)], rn(.15, .5), [2.2, 1.35, .3, .9], rn(.4, .9), 1, { gr: .5 }); });
   scene(view); hud(dt, port, view); A.wind(mode === 'play' ? S.mode === 'fall' || S.mode === 'dead' ? 260 : S.speed : 0, S.wind.f + (mode === 'play' ? sm(280, 2300, S.v) * .3 : 0)); A.danger = danger; return view;
 }
 function effects(dt, I) {
@@ -184,15 +199,24 @@ function scene(view) {
 // ---- HUD ----
 const arc = k => { const a0 = 2.36, a1 = lerp(a0, a0 + 1.57, k), r = 40; return `M${Math.cos(a0) * r} ${Math.sin(a0) * r}A${r} ${r} 0 0 1 ${Math.cos(a1) * r} ${Math.sin(a1) * r}`; }; $('gB').setAttribute('d', arc(1)); let last = {}; const txt = (id, t) => { if (last[id] !== t) { last[id] = t; $(id).textContent = t; } };
 const proj = p => { const m = R.VP; if (!m) return null; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return w > 0 ? [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * innerWidth, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * innerHeight] : null; };
+const RC = RIVAL_DEF.map(q => { const i = document.createElement('i'), u = document.createElement('u'); i.style.setProperty('--c', q.hex); u.textContent = q.n; i.append(u); i.hidden = true; $('tags').append(i); return i; });
+function race(dt) { // 順位と、前後の相手。走行中は名前を出さず、色の三角だけ
+  const nm = S.t < 3; $('tags').classList.toggle('nm', nm); const W0 = innerWidth, H0 = innerHeight;
+  RC.forEach((e, i) => { const r = RV && RV.list[i], g = rrig[i], d = r ? Math.abs(r.v - S.v) : 0; let q = null; if (r && !S.done && !r.fin && intro <= 0 && d < 260 && r.v > S.v - 60 && (nm || d > 3) && g.pos) q = proj(add(g.pos, [0, 3.1, 0])); if (!q || q[0] < 12 || q[0] > W0 - 12 || q[1] < 70 || q[1] > H0 - 40) { if (!e.hidden) e.hidden = true; return; } e.hidden = false; e.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; });
+  if (!RV) return; txt('rkN', String(RV.rank)); let a = null, b = null; for (const r of RV.list) { if (r.fin) continue; const d = r.v - S.v; if (d > 0 && (!a || d < a.v - S.v)) a = r; if (d <= 0 && (!b || d > b.v - S.v)) b = r; }
+  for (const [id, r, t] of [['rkA', a, '前'], ['rkB', b, '後']]) { const s = r ? `${r.q.n} ${Math.abs(Math.round(r.v - S.v))}m` : '−', key = id + (r ? r.i : ''); if (last[id] !== s) { last[id] = s; $(id).innerHTML = `${t} ${r ? `<em style="background:${r.q.hex}"></em>` : ''}${s}`; } }
+  if (rkFl) { $('rk').className = rkFl > 0 ? 'up' : 'dn'; rkFl = Math.abs(rkFl) <= dt ? 0 : rkFl - Math.sign(rkFl) * dt; if (!rkFl) $('rk').className = ''; }
+  RV.list.forEach((r, i) => { const m = $('mr' + i); if (m) m.setAttribute('transform', `translate(13 ${$('mt').clientHeight * (1 - Math.min(3000, frame(r.v).y * W.ALT) / 3000)})`); });
+}
 function hud(dt, port, view) {
   if (msgT > 0 && (msgT -= dt) <= 0) { $('msg').style.opacity = 0; msgHot = 0; } if (mode !== 'play') return; const a = Math.min(3000, S.alt); txt('hA', num(a) + 'm'); const dn = S.mode === 'dead' || S.mode === 'fall'; $('hA').style.color = dn ? '#ff6a50' : ''; txt('hR', dn ? `▼ ${num(Math.max(0, fallV - a))}m 落下中` : S.done ? '登頂！' : `山頂まで ${num(3000 - S.best)}m`); txt('hS', `${num(S.speed)} km/h`); txt('hP', num(S.score)); txt('hT', fmt(S.t));
-  $('hud').style.opacity = intro > 0 ? 0 : S.done ? 0 : 1; $('ctl').style.pointerEvents = S.done ? 'none' : ''; $('combo').style.opacity = S.combo > 1 ? 1 : 0; if (S.combo > 1) { txt('hC', '×' + S.mult); $('hCb').style.width = S.comboT / 7 * 90 + 'px'; }
+  race(dt); $('hud').style.opacity = intro > 0 ? 0 : S.done ? 0 : 1; $('ctl').style.pointerEvents = S.done ? 'none' : ''; $('combo').style.opacity = S.combo > 1 ? 1 : 0; if (S.combo > 1) { txt('hC', '×' + S.mult); $('hCb').style.width = S.comboT / 7 * 90 + 'px'; }
   const q = proj(add(rig.pos, rig.U || [0, 1, 0], 1.2)); if (q) $('grip').style.transform = `translate(${q[0] - 34}px,${q[1]}px)`; const g = S.grip / 100; $('grip').style.opacity = S.mode === 'ground' && g >= 1 || S.goldT > 0 || S.mode === 'fall' || S.mode === 'dead' ? 0 : 1; $('gF').setAttribute('d', arc(Math.max(.01, g))); $('gF').setAttribute('stroke', g < .25 ? '#ff4a33' : g < .5 ? '#ffc21f' : '#fff');
   $('eF').setAttribute('stroke-dashoffset', 207 * (1 - (S.goldT > 0 ? S.goldT / 5 : S.gauge / 100))); const full = S.gauge >= 100; $('bE').classList.toggle('full', full); $('eI').setAttribute('fill', full || S.goldT > 0 ? '#ffc21f' : '#ffffff80'); if (full && !tut.gold) { tut.gold = 1; msg(touch ? '雷ボタンで黄金覚醒！' : 'Eキーで黄金覚醒！', 3.5); } if (!full) tut.gold = tut.gold && S.goldT > 0;
   const c = $('cue'); if (S.mode === 'fall' && S.rescue && view.rq) { const r = proj(rig.pos) || [innerWidth / 2, innerHeight / 2]; c.style.display = 'block'; c.style.transform = `translate(${clamp(r[0], 90, innerWidth - 90)}px,${clamp(r[1], 120, innerHeight - 240)}px)`; const k = S.fallT / S.rescue.need; $('cR').setAttribute('r', Math.max(20, lerp(90, 36, k))); $('cR').setAttribute('stroke', S.kicked ? '#889' : Math.abs(S.fallT - S.rescue.need) < .26 ? '#fff' : '#ffc21f'); } else c.style.display = 'none';
   const w = S.wind, wn = w.warn || w.f > .3; $('wind').style.display = wn && !S.done ? 'block' : 'none'; if (wn) txt('wT', (w.dir > 0 ? '強風 →→' : '←← 強風') + (w.f > .3 ? ' GRIPで耐えろ' : ''));
   if (best.plays <= 3 && S.mode !== 'fall') { if (S.v > 95 && !tut.j) { tut.j = 1; msg(touch ? 'JUMP長押しで大ジャンプ' : 'Space長押しで大ジャンプ', 3); } if (S.v > 300 && !tut.g) { tut.g = 1; msg('壁ではグリップが減る。黄金の草で回復', 3.4); } if (S.grip < 35 && S.mode === 'ground' && S.n[1] < .56 && !tut.r) { tut.r = 1; msg('GRIP長押しで休める', 3); } if (S.v > 1060 && !tut.k) { tut.k = 1; msg('空中で岩に近づいたらJUMP', 3.4); } } for (const [v] of W.DEAD) if (Math.abs(S.u - W.lane(1, v)) < 16 && S.v > v - 75 && S.v < v - 8) msg('行き止まり！ 左右の尾根へ壁キック', .4); for (const [v] of W.CHASM) if (S.v > v - 95 && S.v < v - 40 && S.mode !== 'fall' && S.mode !== 'dead' && W.laneOf(S.u, S.v) > 0) msg('巨大な亀裂！ 溜めジャンプ', .4);
-  if (!last.mt || last.mth !== innerHeight) { last.mth = innerHeight; last.mt = 1; const h = $('mt').clientHeight; if (h > 40) { let s = `<path d="M0 ${h}L13 0L26 ${h}Z" fill="#17222e73"/>`; AREAS.forEach((e, i) => { if (i) { const y = h * (1 - frame(e.v).y * W.ALT / 3000); s += `<path d="M4 ${y}H22" stroke="#fff9" stroke-width="2"/>`; } }); $('mts').innerHTML = s + `<g id="mg"><path d="M22 0l13-8v16z" fill="#e23a24" stroke="#fff" stroke-width="2"/></g>`; } } const mg = $('mg'); if (mg) mg.setAttribute('transform', `translate(0 ${$('mt').clientHeight * (1 - a / 3000)})`);
+  if (!last.mt || last.mth !== innerHeight) { last.mth = innerHeight; last.mt = 1; const h = $('mt').clientHeight; if (h > 40) { let s = `<path d="M0 ${h}L13 0L26 ${h}Z" fill="#17222e73"/>`; AREAS.forEach((e, i) => { if (i) { const y = h * (1 - frame(e.v).y * W.ALT / 3000); s += `<path d="M4 ${y}H22" stroke="#fff9" stroke-width="2"/>`; } }); $('mts').innerHTML = s + RIVAL_DEF.map((q, i) => RV ? `<g id="mr${i}"><circle r="5" fill="${q.hex}" stroke="#fff" stroke-width="1.5"/></g>` : '').join('') + `<g id="mg"><path d="M22 0l13-8v16z" fill="#e23a24" stroke="#fff" stroke-width="2"/></g>`; } } const mg = $('mg'); if (mg) mg.setAttribute('transform', `translate(0 ${$('mt').clientHeight * (1 - a / 3000)})`);
 }
 // ---- 画質の自動調整 ----
 function quality(force) { const low = opt.q === 'low' || (opt.q === 'auto' && R.auto < .75), dpr = Math.min(devicePixelRatio || 1, opt.q === 'high' ? 2 : low ? 1.15 : 1.7) * (opt.q === 'auto' ? lerp(.72, 1, clamp(R.auto)) : opt.q === 'low' ? .8 : 1); const q = low ? 0 : 1; if (R.q !== q) { R.q = q; R.w = 0; } R.resize(innerWidth * dpr, innerHeight * dpr); }
