@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "266";
+window.GAMES_VERSION = "267";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1292,4 +1292,14 @@ window.GAMES = [
     color: "#0a1024",
     accent: "#e8141c",
   },
+  {
+    id: "grassland-horse-king",
+    title: "GRASSLAND HORSE KING",
+    description: "広大な草原を馬で駆け、野生馬と並んで走って仲間にする。ムチの拍を合わせて時速100km超、峡谷は大ジャンプで越えろ。オオカミ、激流、雷雨を抜け、100頭の群れを率いて夕日の丘へ。敵なしの自由走行もあり",
+    path: "games/grassland-horse-king/index.html",
+    noAudioHelper: true,
+    emoji: "🐎",
+    color: "#4a7a2e",
+    accent: "#f0a83a"
+  }
 ];
