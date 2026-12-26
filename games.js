@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "254";
+window.GAMES_VERSION = "255";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -697,7 +697,7 @@ window.GAMES = [
   {
     id: "spring-run-king",
     title: "SPRING RUN KING バネ人間爆走王",
-    description: "両足がバネの男が全10コースを爆走！長押しでバネをちぢめ、黄色い道ではなせば大ジャンプ。ハードル・大あな・ハンマーを左右スライドでかわし、ライバルをぬいて音速をこえろ。",
+    description: "両足がバネの男が全10コースを爆走！長押しでちぢめて大ジャンプ、着地の瞬間に押せばさらに加速。みどりのカベを蹴り、連続成功でハイパースプリング。最後は町をまるごと飛びこえてゴール！",
     path: "games/spring-run-king/index.html",
     noAudioHelper: true, // pointer/space input: game unlocks its own audio
     emoji: "🌀",

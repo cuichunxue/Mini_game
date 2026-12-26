@@ -100,7 +100,7 @@ window.CATALOG = {
 "thumb-wrestling-king":["battle","ls","親指たちの大一番","指相撲 親指 ゆびずもう 相撲 すもう 土俵 横綱 対戦 きせかえ"],
 "tsunami-shot-king":["battle","s","魔球で津波を撃退","津波 波 サッカー シュート 魔球 必殺"],
 "air-slash-king":["sky","vs","斬撃に乗って80km","空斬王 くうざんおう 刀 剣 侍 飛ぶ 空 宇宙 スワイプ 斬る"],
-"spring-run-king":["race","ve","バネ足で とびこえろ","バネ ばね 走る ジャンプ 障害物 コース レース ライバル"],
+"spring-run-king":["race","ve","町を飛びこえるバネ足","バネ ばね 走る ジャンプ 障害物 コース レース ライバル"],
 "sky-ring-king":["sky","e","上空1,000mの吊り輪","吊り輪 つり輪 空 飛ぶ"],
 "water-ski-king":["race","vs","滝を飛び出す水上スキー","水上スキー 海 滝 ボート"],
 "zombie-panic-king":["chaos","s","1体から街ぜんぶ感染","ゾンビ ホラー 街 感染"],
