@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "264";
+window.GAMES_VERSION = "265";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1281,5 +1281,15 @@ window.GAMES = [
     emoji: "🧹",
     color: "#d92f21",
     accent: "#ffc72e",
+  },
+  {
+    id: "tokyo-police-chase-king",
+    title: "TOKYO POLICE CHASE KING",
+    description: "白バイで夜の湾岸高速へ緊急出動。急減速、フェイント、トラックの陰。動きを覚えて逃げる暴走車を、時速250km超で追い詰めろ。暗いトンネルと豪雨を抜け、応援部隊と挟んで3分で確保。一般車を巻き込まずに100点のSSSを狙え",
+    path: "games/tokyo-police-chase-king/index.html",
+    noAudioHelper: true,
+    emoji: "🏍️",
+    color: "#0a1024",
+    accent: "#e8141c",
   },
 ];

@@ -7,7 +7,7 @@
 https://github.com/mrdoob/three.js
 
 - `games/shared/three.min.js`（r128）
-- `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`（r149）
+- `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`、`games/tokyo-police-chase-king/three.min.js`（r149）
 - `games/sky-pedal/js/vendor/three.min.js`、`games/sky-pedal/js/vendor/three-extras.js`（r147）
 - `games/rugby-king/index.html` に埋め込んだもの
 
@@ -52,6 +52,13 @@ THE SOFTWARE.
 ## MakeHuman（CC0）
 
 - `games/long-curve-king/keeper.glb`、`games/long-curve-king/kicker.glb`: 体の形は MakeHuman のベースメッシュ（CC0）を元にしています。
+- `games/tokyo-police-chase-king/bike-model.js`: ライダーの体の形は MakeHuman のベースメッシュ（CC0）を元にしています。
+
+## HTS Voice "Mei"（CC BY 3.0）
+
+- `games/tokyo-police-chase-king/voice.mp3`: 無線の声は、[HTS Voice "Mei"](https://www.mmdagent.jp/) で合成し、無線らしい音に加工しています。
+- Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
+- ライセンス: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ## Natural Earth（パブリックドメイン）
 
