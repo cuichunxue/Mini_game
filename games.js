@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "257";
+window.GAMES_VERSION = "258";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1245,5 +1245,14 @@ window.GAMES = [
     emoji: "🦭",
     color: "#2f6fb5",
     accent: "#ffc91f",
+  },
+  {
+    id: "goat-climb-king",
+    title: "GOAT CLIMB KING",
+    description: "ヤギの背中に乗って、標高3,000mの絶壁を駆け上がる3Dクライミングアクション。長押しの溜めジャンプで最大100m、落ちてくる岩は蹴って足場に。グリップが切れる前に黄金の草で回復し、雷ボタンの黄金覚醒で時速200km。安全・技術・最短の3つのルートと、草原から氷の絶壁まで5つのエリアがある",
+    path: "games/goat-climb-king/index.html",
+    emoji: "🐐",
+    color: "#7a6a55",
+    accent: "#e23a24",
   },
 ];
