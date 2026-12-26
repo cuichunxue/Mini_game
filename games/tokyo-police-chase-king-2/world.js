@@ -32,7 +32,7 @@ c=mix(c,mc*.62,m);float jt=ln(mod(s,40.)-20.,0.,.16)*(1.-tun);c=mix(c,vec3(.02),
 float pud=smoothstep(.95-uWet*.55,1.05-uWet*.5,vn(p*vec2(.42,.09)+3.)*.6+vn(p*vec2(1.3,.3))*.4+.12);float wet=clamp(uWet*.6+pud*uWet*.7,0.,1.);c*=1.-.45*wet;
 vec3 cl=copL(vW);float hd=headL(vW);vec3 l=uAmb+lampL(vL,s,x,0.,tun)+cl*1.2+hd*vec3(2.1,2.35,2.6)+uFlash*.8;vec3 col=c*l+m*hd*vec3(.5,.5,.45)*1.2;{float sd=mod(s,10.)-5.;float bl=abs(bd);float st=smoothstep(.13,.05,bl)*smoothstep(.42,.2,abs(sd))*max(step(abs(lx),hW+.1),wid);col+=st*vec3(1.5,1.25,.75)*(.55+2.*hd);}
 vec3 nv=normalize(-V);float F=.035+.965*pow(1.-nv.y,5.);
-if(uAmt>0.){vec4 q=uTM*vec4(vW,1.);vec2 uv=q.xy/q.w;float ro=mix(1.,.16,wet);vec2 jit=(vec2(vn(p*vec2(6.,2.)+uT*2.*uWet),vn(p*vec2(5.,2.4)+40.))-.5)*(.006+.008*ro+.016*wet)*fx;float dz=h2(gl_FragCoord.xy+fract(uT))-.5;vec3 R=vec3(0.);float ws=0.;for(int i=-3;i<=3;i++){float k=(float(i)+dz)/3.;float w=exp(-k*k*1.6);R+=min(texture2D(uRef,uv+jit+vec2(k*.0015*ro,k*(.006+.055*ro))).rgb,vec3(14.))*w;ws+=w;}R/=ws;col=mix(col,R,clamp(F*mix(.42,1.12,smoothstep(.15,.75,wet))*uAmt,0.,.93)*(1.-jt*.6));}
+if(uAmt>0.){vec4 q=uTM*vec4(vW,1.);vec2 uv=q.xy/q.w;float ro=mix(1.,.16,wet);vec2 jit=(vec2(vn(p*vec2(2.6,.9)+uT*2.*uWet),vn(p*vec2(2.2,1.)+40.))-.5)*(.006+.008*ro+.016*wet)*fx;vec3 R=vec3(0.);float ws=0.;for(int i=-3;i<=3;i++){float k=float(i)/3.;float w=exp(-k*k*1.6);R+=min(texture2D(uRef,uv+jit+vec2(k*.0015*ro,k*(.006+.055*ro))).rgb,vec3(14.))*w;ws+=w;}R/=ws;col=mix(col,R,clamp(F*mix(.42,1.12,smoothstep(.15,.75,wet))*uAmt,0.,.93)*(1.-jt*.6));}
 else col+=vL*F*(.25+wet*.5)*exp(-pow((abs(x)-uHalf+1.4)*.55,2.))*(.4+.6*mix(exp(-pow((mod(s+20.,40.)-20.)*.12,2.)),1.,tun));
 gl_FragColor=vec4(fogit(col,V),1.);}`, { extensions: { derivatives: true } });
 
