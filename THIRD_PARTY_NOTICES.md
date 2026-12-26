@@ -7,7 +7,7 @@
 https://github.com/mrdoob/three.js
 
 - `games/shared/three.min.js`（r128）
-- `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`（TOKYO HIGHWAY KING 2 も同じファイルを使用）、`games/tokyo-police-chase-king/three.min.js`、`games/kangaroo-fight-king/three.min.js`（r149）
+- `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`（TOKYO HIGHWAY KING 2 と TOKYO HIGHWAY POLICE KING も同じファイルを使用）、`games/tokyo-police-chase-king/three.min.js`、`games/kangaroo-fight-king/three.min.js`（r149）
 - `games/sky-pedal/js/vendor/three.min.js`、`games/sky-pedal/js/vendor/three-extras.js`（r147）
 - `games/rugby-king/index.html` に埋め込んだもの
 
@@ -57,6 +57,7 @@ THE SOFTWARE.
 ## HTS Voice "Mei"（CC BY 3.0）
 
 - `games/tokyo-police-chase-king/voice.mp3`: 無線の声は、[HTS Voice "Mei"](https://www.mmdagent.jp/) で合成し、無線らしい音に加工しています。
+- `games/tokyo-highway-police-king/voice.mp3`: 無線の声も、同じ HTS Voice "Mei" で合成し、無線らしい音に加工しています。
 - `games/kangaroo-fight-king/voice.mp3`: 実況の声も、同じ HTS Voice "Mei" で合成し、会場の放送らしく加工しています。
 - Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
 - ライセンス: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)

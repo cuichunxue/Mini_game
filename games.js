@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "274";
+window.GAMES_VERSION = "275";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1051,6 +1051,16 @@ window.GAMES = [
     emoji: "🥋",
     color: "#5a1410",
     accent: "#ffb52e"
+  },
+  {
+    id: "tokyo-highway-police-king",
+    title: "TOKYO HIGHWAY POLICE KING",
+    description: "今度は追う側だ！ パトカーで夜の高速道路を走り、暴走車を県境までに確保せよ。後ろからの体当たり、横から押してスピン、壁への押しつけで弱らせる。ヘリ、スパイク、封鎖の応援も呼べる。急ブレーキのハリネズミ、荷物を落とすトラックのクマなど、暴走車は6種類。一般車にぶつけると始末書が増えるぞ。サイレンと無線の声つき、全6任務。",
+    path: "games/tokyo-highway-police-king/index.html",
+    noAudioHelper: true,
+    emoji: "🚓",
+    color: "#12306e",
+    accent: "#ff4436"
   },
   {
     id: "tokyo-highway-king-2",
