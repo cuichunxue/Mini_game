@@ -5,7 +5,7 @@ const RULE={
   breathDelay:.5, breathRate:20, exhaustExit:45,
   pgWindow:.15, pgFresh:.2, tapGap:.115, rapidGap:.34,
   chargeStart:.2, chargeSteps:[[.32,'c'],[.7,'d'],[1.1,'e'],[1.6,'f']],
-  clashMax:.95, gap:.62, maxLetters:100
+  clashMax:1.3, gap:.62, maxLetters:100
 };
 // size:文字の高さ v:速度 cost:呼吸 dmg:全文字直撃時の威力 dur:1文字の耐久
 const WORDS={
@@ -43,7 +43,7 @@ class Sim{
   }
   // ── 入力（人もCPUも同じ関数を使う）
   press(side){const f=this.f[side];if(this.over)return;
-    if(this.clash){f.press=false;this.clash.push[side]+=1.6;this.emit('push',{side});return}
+    if(this.clash){f.press=false;this.clash.push[side]+=this.clash.ez&&side?.7:1.6;this.emit('push',{side});return}
     f.press=true;f.pressT=0;this.tap(side)}
   release(side){const f=this.f[side];if(!f.press)return;f.press=false;const k=f.charge;f.charge=null;if(k&&!this.over)this.fire(side,k)}
   tap(side){const f=this.f[side];if(this.t-f.lastFire<RULE.tapGap)return;
@@ -66,13 +66,15 @@ class Sim{
       // 左右どちらへ飛んでも画面では左から右に読める順で口から出す
       const lead=side?ci:cols-1-ci;
       const oy=rows.length>1?(ri?-1:1)*(size+gp)/2:(w.k==='M'?((ci%2)?-1:1)*size*.17:0);
-      const l={id:this.id++,g,ch,side,s:-lead*pitch,hp:w.dur,max:w.dur,size,oy,x:0,y:0,vis:.2,px:null,
+      const l={id:this.id++,g,ch,side,ld:lead*pitch,s:-lead*pitch,hp:w.dur,max:w.dur,size,oy,x:0,y:0,vis:.2,px:null,
         spin:(this.rand()-.5)*2,ph:this.rand()*6.28,flash:0};
       this.posOf(l);l.px=l.x;this.letters.push(l);
     }));
     this.groups.push(g);f.st.shots++;f.st.letters+=w.n;if(w.big)f.st.big++;else if(w.k==='S')f.kSmall++;
     this.emit('fire',{side,g,key});return g;
   }
+  // 開幕：両者が同時に「何だと！」。記録や息には数えない
+  opening(){for(const f of this.f){this.easy=1;const st={...f.st},b=f.breath;f.aim=0;const g=this.fire(f.side,"e");if(g)g.ace=false;f.st=st;f.breath=b;f.lastFire=-9}}
   kill(l,how){if(l.dead)return;l.dead=true;l.g.alive--;this.emit('break',{l,how,x:l.x,y:l.y})}
   cancelBy(side,l,n=1){const f=this.f[side];f.st.cancel+=n;f.combo+=n;f.st.maxCombo=Math.max(f.st.maxCombo,f.combo);f.rage=Math.min(100,f.rage+1*n)}
   remain(l){return (RULE.dist-.3-l.s)/(l.g.v*Math.max(.3,l.g.mul))}
@@ -128,7 +130,7 @@ class Sim{
     this.letters=L.filter(l=>!l.dead);this.groups=this.groups.filter(g=>g.alive>0);
     if(!this.over&&this.t>=RULE.time){this.t=RULE.time;const [p,c]=this.f;this.over={win:p.hp>=c.hp?0:1,ko:false,t:this.t};this.emit('timeup',{win:this.over.win})}
   }
-  startClash(a,b){this.clash={a:a.g,b:b.g,t:0,push:[0,0],x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  startClash(a,b){const ez=this.easy;this.easy=0;this.clash={ez,a:a.g,b:b.g,t:0,push:[0,0],x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     for(const f of this.f){f.press=false;f.charge=null}
     this.emit('clash',{x:this.clash.x,y:this.clash.y})}
   force(g){let s=0;for(const l of this.letters)if(l.g===g&&!l.dead)s+=l.hp*l.size;return s*(g.w.k==='X'?1.5:1)}
@@ -136,7 +138,7 @@ class Sim{
     const c=this.clash;c.t+=dt;
     if(!c.a.alive||!c.b.alive){c.a.mul=c.b.mul=1;c.a.back=c.b.back=0;this.clash=null;return}
     const fa=this.force(c.a)+c.push[0]*2,fb=this.force(c.b)+c.push[1]*2,bias=clamp((fa-fb)/(fa+fb),-1,1);c.bias=bias;
-    c.a.mul=c.b.mul=0;c.a.back=bias*2.2;c.b.back=-bias*2.2;c.x+=bias*2.2*dt;
+    c.a.mul=c.b.mul=0;c.a.back=bias*2.2;c.b.back=-bias*2.2;c.x+=bias*2.2*dt;c.k=c.t/RULE.clashMax;
     if(c.t>=RULE.clashMax){
       const lose=Math.abs(bias)<.05?[c.a,c.b]:bias>0?[c.b]:[c.a];
       c.a.mul=c.b.mul=1;c.a.back=c.b.back=0;this.clash=null;

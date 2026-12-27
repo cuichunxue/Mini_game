@@ -2,7 +2,7 @@
 const TOWN_MAX={holes:12,debris:150};
 class Town{
   constructor(world,fx){this.w=world;this.fx=fx;this.bayTex=new Uint8Array(512);this.q=1;this.reset()}
-  reset(){this.t=0;this.yen=0;this.holes=[];this.deb=[];this.jobs=[];this.wave=null;this.sound=[];this.quake=0;this.last=0;
+  reset(){this.t=0;this.yen=0;this.holes=[];this.deb=[];this.jobs=[];this.wave=null;this.sound=[];this.quake=0;this.sway=0;this.last=0;
     for(const b of this.w.bays){b.s=0;b.waved=false}this.bayTex=new Uint8Array(512);this.dirty=false;
     for(const p of this.w.parts)Object.assign(p,{st:0,hp:1,p:[...p.c],r:[0,0,0],v:[0,0,0],wv:[0,0,0],shake:0,ang:0,av:0,hang:0,waved:false,ph:Math.random()*6})}
   pay(man){this.yen+=man} // 単位は万円
@@ -34,13 +34,14 @@ class Town{
     else if(k==='L'&&nth>1){const b=this.near(p);if(b)this.breakBay(b,.22)}
     else if(k==='X'&&nth%2===0)this.shock(p,5,.45);
     else if(k==='L'){this.later(.05,()=>{this.hole(p,n,.42+R()*.2);this.quake=Math.max(this.quake,.22)});this.shock(p,5.5,.5)}
-    else{this.later(.04+R()*.15,()=>{this.hole(p,n,.8+R()*.45);this.quake=Math.max(this.quake,.4)});this.shock(p,9,.75)}}
+    else{this.later(.04+R()*.15,()=>{this.hole(p,n,.95+R()*.55);this.quake=Math.max(this.quake,.4);this.sway=Math.max(this.sway,1.2)});this.shock(p,9,.75)}}
   near(p){let m=9,o=null;for(const b of this.w.bays){const d=V.len(V.sub(b.c,p));if(d<m){m=d;o=b}}return o}
-  clash(x){this.hole([x,0,0],[0,1,0],.75);this.shock([x,3,-3],15,.6);this.quake=.3}
-  shout(side,k){const x=side?4.2:-4.2;if(k==='X'){this.shock([x,2.5,-1],13,.42)}else if(k==='L')for(const p of this.w.parts){const d=V.len(V.sub(p.p,[x,2.5,-1]));if(d<11)p.shake=Math.min(1,p.shake+.35*(1-d/11))}}
+  clashStart(x){this.hole([x,0,0],[0,1,0],.3);this.sway=Math.max(this.sway,.35);for(const p of this.w.parts)p.shake=Math.max(p.shake,.35)}
+  clash(x){this.hole([x,0,0],[0,1,0],1);this.shock([x,3,-3],16,.7);this.quake=.45;this.sway=1}
+  shout(side,k){const x=side?4.2:-4.2;if(k==='X'){this.shock([x,2.5,-1],14,.45);this.sway=1.3;for(const p of this.w.parts)p.shake=Math.max(p.shake,.7)}else if(k==='L')for(const p of this.w.parts){const d=V.len(V.sub(p.p,[x,2.5,-1]));if(d<11)p.shake=Math.min(1,p.shake+.35*(1-d/11))}}
   // KO：飛んでいく体を追って、街の奥へ壊れていく
   ko(k,x){const i={S:0,M:1,L:2,X:3}[k];this.wave={range:[9,20,42,95][i],pw:[.35,.6,.85,1.25][i],z:0};if(i>1)this.hole([x*.8,0,-.6],[0,1,0],i>2?1.25:.8);this.quake=[.05,.15,.35,.6][i]}
-  step(dt,koZ){this.t+=dt;if(this.jobs.length){const now=this.jobs.filter(j=>j[0]<=this.t);if(now.length){this.jobs=this.jobs.filter(j=>j[0]>this.t);for(const j of now)j[1]()}}
+  step(dt,koZ){this.t+=dt;this.sway*=Math.exp(-dt*1.9);if(this.jobs.length){const now=this.jobs.filter(j=>j[0]<=this.t);if(now.length){this.jobs=this.jobs.filter(j=>j[0]>this.t);for(const j of now)j[1]()}}
     const w=this.wave;if(w&&koZ!=null){w.z=Math.min(w.z,koZ-5,w.z-dt*14);for(const b of this.w.bays)if(!b.waved&&b.c[2]>w.z){b.waved=true;const f=w.pw*(1+b.c[2]/w.range);if(f>.1)this.breakBay(b,f*(.5+Math.random()*.8))}
       for(const p of this.w.parts)if(!p.waved&&p.p[2]>w.z){p.waved=true;const f=w.pw*(1+p.c[2]/w.range);if(f>0)this.push(p,f*(.6+Math.random()*.7))}}
     for(const p of this.w.parts){p.shake*=Math.exp(-dt*2.6);if(p.shake<.004)p.shake=0;
@@ -59,7 +60,7 @@ class Town{
       else if(p.st===0){r=[Math.sin(t)*.05*s,0,Math.cos(t*1.13)*.05*s];q=[p.c[0],p.c[1]+(p.k==='truck'?Math.abs(Math.sin(t*.4))*.22*s:0),p.c[2]]}
       const m=M4.trs(q,r[0],r[1],r[2],1),c=p.c;for(const i of [0,1,2])m[12+i]-=m[i]*c[0]+m[4+i]*c[1]+m[8+i]*c[2];o.push(m)}
     return o}
-  snap(){if(this.dirty){this.bayTex=this.bayTex.slice();this.dirty=false}return{m:this.mats(),h:this.holes.map(h=>[...h]),b:this.bayTex}}
+  snap(){if(this.dirty){this.bayTex=this.bayTex.slice();this.dirty=false}return{m:this.mats(),h:this.holes.map(h=>[...h]),b:this.bayTex,q:this.sway}}
   fill(D){const a=D.arr;let i=0;for(const o of this.deb){const s=Math.sin(o.a/2);a.set([...o.p,o.ax[0]*s,o.ax[1]*s,o.ax[2]*s,Math.cos(o.a/2),...o.s,...o.c],i);i+=13}D.n=i/13}
 }
 const yenText=m=>m<=0?'0円':m>=10000?`${Math.floor(m/10000)}億${m%10000?(m%10000).toLocaleString()+'万':''}円`:`${m.toLocaleString()}万円`;

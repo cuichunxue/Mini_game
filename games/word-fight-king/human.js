@@ -74,14 +74,14 @@ function buildHuman(G,look){
 }
 function humanProgs(G){
   const vs=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aB;layout(location=3)in float aW;layout(location=4)in float aK;
-  uniform mat4 uB[15];uniform vec4 uBc[10];uniform vec3 uBd[10];uniform vec4 uMouth;uniform float uMess;out vec3 P,N,L,Q;flat out float K;
+  uniform mat4 uB[15];uniform vec4 uBc[12];uniform vec3 uBd[12];uniform vec4 uMouth;uniform float uMess;uniform vec4 uSq;out vec3 P,N,L,Q;flat out float K;
   void main(){vec3 p=aP,n=aN;K=aK;Q=aP;const vec3 H=vec3(0.,2.15,.02);
    if(aK>3.5){vec3 q=p-H;if(aK<4.5||aK>5.5){vec3 q0=q;
       float jw=smoothstep(-.125,-.2,q0.y)*smoothstep(-.12,.08,q0.z);if(aK<4.5){q.y-=jw*uMouth.y*1.75;q.z+=jw*uMouth.y*.12;}
-      for(int i=0;i<10;i++){vec3 r=q0-uBc[i].xyz;float d=length(r)/uBc[i].w;if(d<1.){float f=1.-d*d;f=f*f*(aK>5.5?.8:1.);q+=uBd[i]*f;float fp=-4.*(1.-d*d)*d/uBc[i].w;n-=(d>1e-4?r/(d*uBc[i].w):vec3(0.))*fp*dot(uBd[i],aN);}}
+      for(int i=0;i<12;i++){vec3 r=q0-uBc[i].xyz;float d=length(r)/uBc[i].w;if(d<1.){float f=1.-d*d;f=f*f*(aK>5.5?.8:1.);q+=uBd[i]*f;float fp=-4.*(1.-d*d)*d/uBc[i].w;n-=(d>1e-4?r/(d*uBc[i].w):vec3(0.))*fp*dot(uBd[i],aN);}}
       if(aK<4.5){vec2 e=(q.xy-vec2(0.,-.14-uMouth.y))/max(uMouth.xy,vec2(.001));float m=1.-dot(e,e);if(m>0.&&q0.z>0.)q.z-=min(m*2.,1.)*uMouth.y*.75;}
      }else{float h=sin(q.x*41.+q.y*17.)*sin(q.z*37.+q.y*23.)+.6*sin(q.x*83.+q.z*61.);q+=normalize(q+vec3(0.,.08,0.))*max(h,-.3)*uMess*.085;q.x+=uMess*.05*sin(q.y*30.);}
-     p=q+H;L=q;}else L=p;
+     L=q;float wv=sin(q.y*11.+uSq.w)*uSq.z;q.y=(q.y+.3)*(1.-uSq.x)-.3;q.xz*=1.+uSq.x*.62;q.x+=q.y*uSq.y+wv;p=q+H;}else L=p;
    int a=int(aB.x+.5),b=int(aB.y+.5);mat4 M=uB[a]*(1.-aW)+uB[b]*aW;vec4 w=M*vec4(p,1.);P=w.xyz;N=mat3(M)*n;gl_Position=uVP*w;}`;
   G.prog('human',vs,`in vec3 P,N,L,Q;flat in float K;uniform vec3 uC1,uC2,uSkin,uPant,uShoe,uHair;uniform float uTop,uHurt,uFlash;uniform vec4 uMouth;uniform vec4 uEyeS;uniform vec4 uBrow;uniform vec4 uMood;out vec4 o;
   float sg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
@@ -149,7 +149,7 @@ function boneMats(p,out){
 class Spring{constructor(k=120,d=12){this.k=k;this.d=d;this.x=0;this.v=0}step(dt,t=0){const n=Math.ceil(dt/.012);dt/=n||1;for(let i=0;i<n;i++){this.v+=((t-this.x)*this.k-this.v*this.d)*dt;this.x+=this.v*dt}return this.x}}
 class Body{
   constructor(side,look){this.side=side;this.look=look;this.reset()}
-  reset(){const S=(k,d)=>new Spring(k,d);this.s={lean:S(90,11),hp:S(150,10),hy:S(130,9),hr:S(110,8),kb:S(26,8),cr:S(110,13),belly:S(110,11),j1:S(260,9),j2:S(240,8),arm:S(80,10),mo:S(420,30)};
+  reset(){const S=(k,d)=>new Spring(k,d);this.s={lean:S(90,11),hp:S(150,10),hy:S(130,9),hr:S(110,8),kb:S(26,8),cr:S(110,13),belly:S(110,11),j1:S(260,9),j2:S(240,8),arm:S(80,10),sq:S(190,6.5),sk:S(150,6),eye:S(210,9),hair:S(60,4),mo:S(420,30)};
     this.shout=0;this.big=0;this.t=Math.random()*9;this.mode='fight';this.pts=null;this.flash=0;this.dent=0;this.dentS=1;this.swell=0;this.red=0;this.point=0;this.blink=2;this.face={};this.hurtT=9;
     this.base=[this.side?4.65:-4.65,0,0];this.yaw=(this.side?-1:1)*.95;this.mouthAmt=0;this.mats=new Float32Array(240)}
   fire(w,dur){this.shout=dur;this.shoutW=w;this.big=w.big?1:w.k==='M'?.55:.2;this.s.lean.v+=2+this.big*4.5;this.s.hp.v+=-1.5-this.big*2;this.point=w.big?0:1}
@@ -157,14 +157,15 @@ class Body{
     if(part==='face'){s.hy.v+=r*9*k;s.hp.v-=3*k;s.j1.v+=7*k;this.dent=1;this.dentS=r}
     else if(part==='head'){s.hp.v-=11*k;s.lean.v-=2.5*k}
     else if(part==='chest'){s.lean.v-=6*k;s.hp.v+=4*k}else{s.belly.v+=6*k;s.lean.v+=6*k;s.hp.v+=4*k;s.cr.v+=2.5*k}
-    s.kb.v+=1.7*k;s.arm.v+=5*k;s.j2.v+=6*k}
+    s.kb.v+=1.7*k;s.arm.v+=5*k;s.j2.v+=6*k;
+    const c=big?1:.32;s.sq.v+=(part==='head'?1:-.75)*7.5*c;s.sk.v+=r*8*c;s.eye.v+=17*c;s.hair.v+=9*c;this.bigHurt=big?1:0} // 頭がつぶれて伸び、目が飛び出す
   toWorld(l){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);return[this.base[0]+l[0]*c+l[2]*s,this.base[1]+l[1],this.base[2]-l[0]*s+l[2]*c]}
   update(dt,st){ // st:{hp01,breath,charge(0..1),exhausted}
     this.t+=dt;const s=this.s,t=this.t,h=st.hp01;this.hurtT+=dt;this.flash=Math.max(0,this.flash-dt*7);this.dent=Math.max(0,this.dent-dt*4);this.shout=Math.max(0,this.shout-dt);
     const weak=clamp((.4-h)/.4,0,1),tired=st.exhausted?1:clamp((22-st.breath)/22,0,1),sh=this.shout>0?1:0,win=this.mode==='win',lose=this.mode==='lose',chg=st.charge||0;
-    this.mouthAmt=s.mo.step(dt,win?.75:lose?.18:sh?.55+.45*this.big:tired>.3?.25+.12*Math.sin(t*9):this.hurtT<.25?.5:0);
+    this.mouthAmt=s.mo.step(dt,win?.75:lose?.18:sh?.55+.45*this.big:tired>.3?.25+.12*Math.sin(t*9):this.hurtT<.45&&this.bigHurt?1.1:this.hurtT<.25?.5:0);
     const lean=s.lean.step(dt,win?-.12:lose?.75:sh?.12+.24*this.big:chg?-.16-.12*chg:tired*.42+weak*.14+.05),hp=s.hp.step(dt,win?-.3:lose?.5:sh?-.1*this.big:chg?-.18*chg:tired*.15),hy=s.hy.step(dt),hr=s.hr.step(dt,Math.sin(t*1.3)*.08*(1+weak*2)+(lose?.25:0)),kb=s.kb.step(dt),cr=s.cr.step(dt,lose?.3:chg*.1+tired*.09+weak*.05),bl=s.belly.step(dt),arm=s.arm.step(dt);
-    s.j1.step(dt);s.j2.step(dt);
+    s.j1.step(dt);s.j2.step(dt);for(const n of ['sq','sk','eye','hair'])s[n].step(dt);
     if(this.mode==='rag'){this.rag(dt);this.calcFace(dt,h,st,tired,weak);return}
     const br=Math.sin(t*(2.4+tired*5))*(.008+.02*tired),wob=weak*Math.sin(t*1.9)*.07,tr=chg*Math.sin(t*55)*.012;
     const p={},z0=-kb*.42-bl*.12;
@@ -193,16 +194,16 @@ class Body{
     const lv=1-h;this.swell+=(lv-this.swell)*Math.min(1,dt*7);const w=this.swell,j1=s.j1.x,j2=s.j2.x;
     const nf=this.side?1:-1,sw=clamp((w-.2)/.75,0,1),sw2=clamp((w-.45)/.5,0,1),sw3=clamp((w-.62)/.38,0,1);
     f.mouth=[.036+.055*m+(win?.02:0)+sw3*.012,m<.06?0:.012+.088*m,win?1:h<.3?-1:-.6,(m<.06&&h>.35&&!chg&&!win)?1:0];if(chg>0){f.mouth=[.022,0,0,0]}
-    this.blink-=dt;if(this.blink<-.12)this.blink=1.5+Math.random()*3;const bl=this.blink<0?.05:1,hurt=this.hurtT<.22;
-    const e=ko?.5:win?.36:(hurt?.12:this.shout>0?.8:.68)*bl,cl=1-.8*sw2;f.eye=[e*(nf>0?cl:1-.35*sw3),e*(nf>0?1-.35*sw3:cl),ko?Math.sin(t*20)*.8:0,ko?Math.cos(t*20)*.8:0];
+    this.blink-=dt;if(this.blink<-.12)this.blink=1.5+Math.random()*3;const bl=this.blink<0?.05:1,pop=clamp(s.eye.x*1.5,0,1)+(ko?.55:0),hurt=this.hurtT<.22&&pop<.35;
+    const e=ko?.5:win?.36:(hurt?.12:this.shout>0?.8:.68)*bl,cl=1-.8*sw2;const E=x=>pop>.35?Math.max(x,.98):x;f.eye=[E(e*(nf>0?cl:1-.35*sw3)),E(e*(nf>0?1-.35*sw3:cl)),ko?Math.sin(t*20)*.8:0,ko?Math.cos(t*20)*.8:0];
     f.brow=[ko?1:win?.7:this.shout>0?.1:hurt?.5:0,ko||win?-.3:tired>.6||h<.12?-.6:1,0,0];
     f.mood=[clamp(clamp((w-.18)*1.4,0,.75)+chg*.6+(st.rage||0)*.35,0,1.2),nf<0?sw2:sw3,nf<0?sw3*.8:sw2,h<.85&&!ko&&!win&&(st.rage||0)>.45?1:0];
-    f.mess=clamp((w-.32)*1.5,0,1);f.hurt=clamp((w-.5)*2,0,1);f.flash=this.flash;
+    f.mess=clamp(Math.max((w-.32)*1.5,0)+Math.abs(s.hair.x)*1.5,0,1.7);const lim=clamp(s.sq.x,-.42,.42);f.sq=[lim,clamp(s.sk.x,-.55,.55),clamp(Math.abs(s.sq.v)*.004,0,.022),t*38];f.hurt=clamp((w-.5)*2,0,1);f.flash=this.flash;
     const d=this.dent,ds=this.dentS;
     // 腫れ・たんこぶ・へこみ（中心+半径 / 押し出し）
-    f.bc=[.13,-.09,.15,.17, -.13,-.09,.15,.17, nf*.088,.045,.2,.1, -nf*.1,.17,.17,.11, 0,-.15,.23,.09, nf*.12,-.21,.1,.14, ds*.13,-.07,.17,.16, .13,-.11,.16,.17, -.13,-.11,.16,.17, 0,-.06,.27,.075];
+    f.bc=[.13,-.09,.15,.17, -.13,-.09,.15,.17, nf*.088,.045,.2,.1, -nf*.1,.17,.17,.11, 0,-.15,.23,.09, nf*.12,-.21,.1,.14, ds*.13,-.07,.17,.16, .13,-.11,.16,.17, -.13,-.11,.16,.17, 0,-.06,.27,.075, .088,.02,.2,.085, -.088,.02,.2,.085];
     const A=sw*.075+sw3*.06+j1*.055*sw,Bq=sw*.045+sw3*.025+j2*.045*sw;const L=nf>0?A:Bq,R=nf>0?Bq:A,pf=chg*.085;
-    f.bd=[L,-L*.25,L*.75, -R,-R*.25,R*.75, nf*.012*sw2,-.012*sw2,.045*sw2, -nf*.03*sw2,.09*sw2,.05*sw2, 0,-.012*sw3,.055*sw3, nf*.05*sw3,-.02*sw3,.01, -ds*.15*d,.01*d,-.12*d, pf,0,pf*.7, -pf,0,pf*.7, 0,-.01*sw3,.035*sw3];
+    f.bd=[L,-L*.25,L*.75, -R,-R*.25,R*.75, nf*.012*sw2,-.012*sw2,.045*sw2, -nf*.03*sw2,.09*sw2,.05*sw2, 0,-.012*sw3,.055*sw3, nf*.05*sw3,-.02*sw3,.01, -ds*.15*d,.01*d,-.12*d, pf,0,pf*.7, -pf,0,pf*.7, 0,-.01*sw3,.035*sw3, pop*.02,0,pop*.17, -pop*.02,0,pop*.17];
   }
   // ── KOラグドール（Verlet）
   startRag(vel,spin){this.mode='rag';const p=this.pts;this.prev={};this.rg=0;this.rest=0;const c=p.S;
@@ -219,7 +220,7 @@ class Body{
       this.rest=mv/PN.length<.006?this.rest+H:0}}
 }
 function drawHuman(G,mesh,look,mats,f,prog,vp){
-  const g=G.g,u=G.use(prog,vp);g.uniformMatrix4fv(u.uB,false,mats);g.uniform4fv(u.uBc,f.bc);g.uniform3fv(u.uBd,f.bd);g.uniform4fv(u.uMouth,f.mouth);g.uniform1f(u.uMess,f.mess);
+  const g=G.g,u=G.use(prog,vp);g.uniformMatrix4fv(u.uB,false,mats);g.uniform4fv(u.uBc,f.bc);g.uniform3fv(u.uBd,f.bd);g.uniform4fv(u.uMouth,f.mouth);g.uniform1f(u.uMess,f.mess);g.uniform4fv(u.uSq,f.sq);
   if(prog==='human'){g.uniform3fv(u.uC1,look.c1);g.uniform3fv(u.uC2,look.c2);g.uniform3fv(u.uSkin,look.skin);g.uniform3fv(u.uPant,look.pant);g.uniform3fv(u.uShoe,look.shoe);g.uniform3fv(u.uHair,look.hairC);g.uniform1f(u.uTop,look.top);g.uniform1f(u.uHurt,f.hurt);g.uniform1f(u.uFlash,f.flash);g.uniform4fv(u.uEyeS,f.eye);g.uniform4fv(u.uBrow,f.brow);g.uniform4fv(u.uMood,f.mood)}
   G.draw(mesh);
 }

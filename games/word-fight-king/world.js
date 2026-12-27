@@ -101,7 +101,7 @@ function buildWorld(G){
   const mesh=G.mesh(new Float32Array(d),[[0,3],[1,3],[2,2],[3,3],[4,1]]);
   const tx=g.createTexture();g.bindTexture(g.TEXTURE_2D,tx);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,makeAtlas());g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LOD,4);
   const af=g.getExtension('EXT_texture_filter_anisotropic');if(af)g.texParameterf(g.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,4);
-  G.prog('world',`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;layout(location=3)in vec3 aC;layout(location=4)in float aM;uniform mat4 uM;out vec3 P,N,C;out vec2 T;flat out float M;void main(){P=(uM*vec4(aP,1.)).xyz;N=mat3(uM)*aN;T=aT;C=aC;M=aM;gl_Position=uVP*vec4(P,1.);}`,
+  G.prog('world',`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;layout(location=3)in vec3 aC;layout(location=4)in float aM;uniform mat4 uM;uniform float uQk;out vec3 P,N,C;out vec2 T;flat out float M;void main(){P=(uM*vec4(aP,1.)).xyz;if(abs(P.x)>8.2)P.xz+=vec2(sin(uTime*41.+aP.z*.25),cos(uTime*33.+aP.z*.2))*uQk*P.y*.017;N=mat3(uM)*aN;T=aT;C=aC;M=aM;gl_Position=uVP*vec4(P,1.);}`,
   `in vec3 P,N,C;in vec2 T;flat in float M;uniform sampler2D uT,uBay;uniform vec3 uPulse;uniform vec4 uH[12];uniform int uHn;out vec4 o;
   // 直線で割れた破片：x=割れ目までの距離 yz=破片ごとの乱数
   vec3 shat(vec2 p){vec2 i=floor(p),f=fract(p),mb=vec2(0),mr=vec2(0);float md=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 b=vec2(x,y),r=b+vec2(hash(i+b),hash(i+b+17.3))-f;float d=dot(r,r);if(d<md){md=d;mr=r;mb=b;}}
@@ -147,7 +147,7 @@ function buildWorld(G){
   const tri=G.mesh(new Float32Array([-1,-1,3,-1,-1,3]),[[0,2]]);
   const ID=M4.trs([0,0,0],0,0,0,1);let up=null;
   // 街の本体 → 部品の順に描く（T:その瞬間の被害）
-  const draw=(u,T,full)=>{g.uniformMatrix4fv(u.uM,false,ID);if(full){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,bt);if(up!==T.b){up=T.b;g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texSubImage2D(g.TEXTURE_2D,0,0,0,512,1,g.RED,g.UNSIGNED_BYTE,T.b);g.pixelStorei(g.UNPACK_ALIGNMENT,4)}g.uniform1i(u.uBay,2);g.uniform1i(u.uHn,T.h.length);if(T.h.length)g.uniform4fv(u.uH,new Float32Array(T.h.flat()))}
+  const draw=(u,T,full)=>{g.uniformMatrix4fv(u.uM,false,ID);if(full){g.uniform1f(u.uQk,T.q||0);g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,bt);if(up!==T.b){up=T.b;g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texSubImage2D(g.TEXTURE_2D,0,0,0,512,1,g.RED,g.UNSIGNED_BYTE,T.b);g.pixelStorei(g.UNPACK_ALIGNMENT,4)}g.uniform1i(u.uBay,2);g.uniform1i(u.uHn,T.h.length);if(T.h.length)g.uniform4fv(u.uH,new Float32Array(T.h.flat()))}
     g.bindVertexArray(mesh.vao);g.drawArrays(g.TRIANGLES,0,main);if(full)g.uniform1i(u.uHn,0);parts.forEach((p,i)=>{g.uniformMatrix4fv(u.uM,false,T.m[i]||ID);g.drawArrays(g.TRIANGLES,p.first,p.n)})};
   return{mesh,tx,tri,parts,bays,draw};
 }
