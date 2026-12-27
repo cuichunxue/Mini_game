@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "296";
+window.GAMES_VERSION = "297";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1061,6 +1061,16 @@ window.GAMES = [
     emoji: "🚓",
     color: "#12306e",
     accent: "#ff4436"
+  },
+  {
+    id: "tokyo-highway-king-3",
+    title: "TOKYO HIGHWAY KING 3",
+    description: "道路が回る。後ろから消える。筒の形をした空中高速で、車ではなく道路のほうを360度回して走るサバイバルレース。壁も天井も足もとに来る。走った道路は次々に崩れ落ち、ブレーキはない。飲まれたライバルから脱落だ。穴のふちをすれすれで抜けてニトロをため、横から押してライバルを穴へ落とせ。湾岸、新宿のネオン、海の底、雷雲、夜明けの空の5コースと、どこまでも続く無限崩壊。",
+    path: "games/tokyo-highway-king-3/index.html",
+    noAudioHelper: true,
+    emoji: "🌀",
+    color: "#2a0f3f",
+    accent: "#ff6a1a"
   },
   {
     id: "tokyo-highway-king-2",
