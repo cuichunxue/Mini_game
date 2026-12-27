@@ -162,9 +162,9 @@ class Body{
   toWorld(l){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);return[this.base[0]+l[0]*c+l[2]*s,this.base[1]+l[1],this.base[2]-l[0]*s+l[2]*c]}
   update(dt,st){ // st:{hp01,breath,charge(0..1),exhausted}
     this.t+=dt;const s=this.s,t=this.t,h=st.hp01;this.hurtT+=dt;this.flash=Math.max(0,this.flash-dt*7);this.dent=Math.max(0,this.dent-dt*4);this.shout=Math.max(0,this.shout-dt);
-    const weak=clamp((.4-h)/.4,0,1),tired=st.exhausted?1:clamp((22-st.breath)/22,0,1),sh=this.shout>0?1:0,win=this.mode==='win',lose=this.mode==='lose',chg=st.charge||0;
-    this.mouthAmt=s.mo.step(dt,win?.75:lose?.18:sh?.55+.45*this.big:tired>.3?.25+.12*Math.sin(t*9):this.hurtT<.45&&this.bigHurt?1.1:this.hurtT<.25?.5:0);
-    const lean=s.lean.step(dt,win?-.12:lose?.75:sh?.12+.24*this.big:chg?-.16-.12*chg:tired*.42+weak*.14+.05),hp=s.hp.step(dt,win?-.3:lose?.5:sh?-.1*this.big:chg?-.18*chg:tired*.15),hy=s.hy.step(dt),hr=s.hr.step(dt,Math.sin(t*1.3)*.08*(1+weak*2)+(lose?.25:0)),kb=s.kb.step(dt),cr=s.cr.step(dt,lose?.3:chg*.1+tired*.09+weak*.05),bl=s.belly.step(dt),arm=s.arm.step(dt);
+    const weak=clamp((.4-h)/.4,0,1),tired=st.exhausted?1:clamp((22-st.breath)/22,0,1),sh=this.shout>0&&!st.guard?1:0,gu=this.mode==='fight'?st.guard||0:0,sn=this.mode==='fight'?st.stun||0:0,win=this.mode==='win',lose=this.mode==='lose',chg=st.charge||0;
+    this.mouthAmt=s.mo.step(dt,gu?.08:sn>.1&&this.hurtT>.4?.42:win?.75:lose?.18:sh?.55+.45*this.big:tired>.3?.25+.12*Math.sin(t*9):this.hurtT<.45&&this.bigHurt?1.1:this.hurtT<.25?.5:0);
+    const lean=s.lean.step(dt,gu?(gu===2?.3:.16):sn>.1?-.1+Math.sin(t*7)*.1:win?-.12:lose?.75:sh?.12+.24*this.big:chg?-.16-.12*chg:tired*.42+weak*.14+.05),hp=s.hp.step(dt,gu?.2:win?-.3:lose?.5:sh?-.1*this.big:chg?-.18*chg:tired*.15),hy=s.hy.step(dt),hr=s.hr.step(dt,(sn>.1?Math.sin(t*9)*.55:0)+Math.sin(t*1.3)*.08*(1+weak*2)+(lose?.25:0)),kb=s.kb.step(dt),cr=s.cr.step(dt,lose?.3:chg*.1+tired*.09+weak*.05),bl=s.belly.step(dt),arm=s.arm.step(dt);
     s.j1.step(dt);s.j2.step(dt);for(const n of ['sq','sk','eye','hair'])s[n].step(dt);
     if(this.mode==='rag'){this.rag(dt);this.calcFace(dt,h,st,tired,weak);return}
     const br=Math.sin(t*(2.4+tired*5))*(.008+.02*tired),wob=weak*Math.sin(t*1.9)*.07,tr=chg*Math.sin(t*55)*.012;
@@ -182,8 +182,11 @@ class Body{
     else if(lose||tired>.6){l=[.2,.72,.3+z0];r=[-.2,.72,.3+z0]}
     else if(chg){l=[.4,1.34+chg*.1+tr,.3];r=[-.4,1.34+chg*.1-tr,.3]}
     else if(sh){if(this.point){r=[-.1,1.72,.85];l=[.42,1.15,.05]}else{const w=this.big;l=[.62+.1*w,1.12-.1*w,-.2*w];r=[-.62-.1*w,1.12-.1*w,-.2*w]}}
-    const k=clamp(arm,0,1.4);l=V.add(l,[.35*k,.42*k,.12*k]);r=V.add(r,[-.3*k,.3*k,.2*k]);
-    const q=1-Math.exp(-dt*(sh?26:13));this.hl=this.hl?V.mix(this.hl,l,q):l;this.hr=this.hr?V.mix(this.hr,r,q):r;
+    if(sn>.1){l=[.62,1.05+Math.sin(t*8)*.12,.05];r=[-.62,1.05+Math.sin(t*8+2)*.12,.05]}
+    if(gu===1){l=V.add(p.H,[.31,-.1,-.05]);r=V.add(p.H,[-.31,-.1,-.05])}       // 両手で耳をふさぐ
+    if(gu===2){l=[-.1,1.3,.36+z0];r=[.12,1.16,.4+z0]}                          // 腹をかばう
+    const k=clamp(arm,0,1.4)*(gu?.12:1);l=V.add(l,[.35*k,.42*k,.12*k]);r=V.add(r,[-.3*k,.3*k,.2*k]);
+    const q=1-Math.exp(-dt*(gu?34:sh?26:13));this.hl=this.hl?V.mix(this.hl,l,q):l;this.hr=this.hr?V.mix(this.hr,r,q):r;
     [p.eL,p.wL]=ik(p.sL,V.add(this.hl,[0,-cr*.3,z0]),LEN.ua,LEN.fa,[.75,-.45,-.6]);[p.eR,p.wR]=ik(p.sR,V.add(this.hr,[0,-cr*.3,z0]),LEN.ua,LEN.fa,[-.75,-.45,-.6]);
     p.hL=V.add(p.P,[.13,-.03,0]);p.hR=V.add(p.P,[-.13,-.03,0]);const st0=z0*.92;
     const fl=[.24,.13,st0+.16],fr=[-.24,.13,st0-.2];[p.kL,p.aL]=ik(p.hL,fl,LEN.th,LEN.sh,[.25,0,1]);[p.kR,p.aR]=ik(p.hR,fr,LEN.th,LEN.sh,[-.25,0,1]);
@@ -195,8 +198,8 @@ class Body{
     const nf=this.side?1:-1,sw=clamp((w-.2)/.75,0,1),sw2=clamp((w-.45)/.5,0,1),sw3=clamp((w-.62)/.38,0,1);
     f.mouth=[.036+.055*m+(win?.02:0)+sw3*.012,m<.06?0:.012+.088*m,win?1:h<.3?-1:-.6,(m<.06&&h>.35&&!chg&&!win)?1:0];if(chg>0){f.mouth=[.022,0,0,0]}
     this.blink-=dt;if(this.blink<-.12)this.blink=1.5+Math.random()*3;const bl=this.blink<0?.05:1,pop=clamp(s.eye.x*1.5,0,1)+(ko?.55:0),hurt=this.hurtT<.22&&pop<.35;
-    const e=ko?.5:win?.36:(hurt?.12:this.shout>0?.8:.68)*bl,cl=1-.8*sw2;const E=x=>pop>.35?Math.max(x,.98):x;f.eye=[E(e*(nf>0?cl:1-.35*sw3)),E(e*(nf>0?1-.35*sw3:cl)),ko?Math.sin(t*20)*.8:0,ko?Math.cos(t*20)*.8:0];
-    f.brow=[ko?1:win?.7:this.shout>0?.1:hurt?.5:0,ko||win?-.3:tired>.6||h<.12?-.6:1,0,0];
+    const gu=st.guard||0,sn=this.mode==='fight'&&st.stun>.1?1:0;const e=gu===1?.05:sn?.9:ko?.5:win?.36:(hurt?.12:this.shout>0?.8:.68)*bl,cl=1-.8*sw2;const E=x=>pop>.35?Math.max(x,.98):x;f.eye=[E(e*(nf>0?cl:1-.35*sw3)),E(e*(nf>0?1-.35*sw3:cl)),ko||sn?Math.sin(t*(ko?20:13))*.8:0,ko||sn?Math.cos(t*(ko?20:13))*.8:0];
+    f.brow=[ko||sn?1:win?.7:this.shout>0?.1:hurt?.5:0,ko||win||sn?-.5:tired>.6||h<.12?-.6:1,0,0];
     f.mood=[clamp(clamp((w-.18)*1.4,0,.75)+chg*.6+(st.rage||0)*.35,0,1.2),nf<0?sw2:sw3,nf<0?sw3*.8:sw2,h<.85&&!ko&&!win&&(st.rage||0)>.45?1:0];
     f.mess=clamp(Math.max((w-.32)*1.5,0)+Math.abs(s.hair.x)*1.5,0,1.7);const lim=clamp(s.sq.x,-.42,.42);f.sq=[lim,clamp(s.sk.x,-.55,.55),clamp(Math.abs(s.sq.v)*.004,0,.022),t*38];f.hurt=clamp((w-.5)*2,0,1);f.flash=this.flash;
     const d=this.dent,ds=this.dentS;
