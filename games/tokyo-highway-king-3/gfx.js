@@ -49,7 +49,7 @@ async function loadExtra(type, file, livery) {
   carGeo[type] = { tex, body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) };
 }
 function carMat(type, paint, accent, livery) {
-  const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uHot: { value: 0 }, ...pick('tS', 'uShM', 'uShR', 'uSun'), uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
+  const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uHot: { value: 0 }, ...pick(...SHU, 'uSun'), uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
   const m = new T3.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .035, side: T3.DoubleSide, envMapIntensity: 1 }); m.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -80,12 +80,12 @@ function makeCar(type, paint, accent, livery, player) {
   const mat = carMat(type, paint, accent, livery), wm = carMat(type, paint, accent, livery); wm.wheel = true; wm.u.uBrake = mat.u.uBrake;
   const body = new T3.Mesh(G.body, mat); full.add(body); 
   const wheels = G.wheels.map(w => { const p = new T3.Group(), k = new T3.Mesh(w.g, wm); p.position.copy(w.c); p.add(k); full.add(p); return p; });
-  const lod = new T3.Mesh(G.lod, mat);  tilt.add(lod); 
+  const lod = new T3.Mesh(G.lod, mat);  tilt.add(lod); if (player) lod.layers.enable(2); else { const c = new T3.Mesh(G.shd || (G.shd = simplify([{ c: V3(), P: G.lod.attributes.position.array, N: G.lod.attributes.normal.array, M: G.lod.attributes.mid.array, idx: G.lod.index.array }], .13)), mat); c.layers.set(2); tilt.add(c); } /* 影は粗い形で落とす */ 
   const sh = new T3.Mesh(new T3.PlaneGeometry(3.5, 6.3), new T3.MeshBasicMaterial({ map: blobTex, color: 0, transparent: true, depthWrite: false, opacity: .9, polygonOffset: true, polygonOffsetFactor: -2 })); sh.rotation.x = -PI / 2; sh.position.y = .015; sh.renderOrder = 2; root.add(sh);
   const lamps = []; for (const s of [-1, 1]) for (const [z, col, sz] of [[-2.25, 0xcfe4ff, .8], [2.33, 0xff2412, .55]]) { const l = new T3.Sprite(new T3.SpriteMaterial({ map: glowTex, color: col, blending: T3.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); l.position.set(s * .72, .66, z); l.scale.set(sz * 1.5, sz * .6, 1); l.back = z > 0; tilt.add(l); lamps.push(l); }
   return { type, root, tilt, full, lod, body, wheels, mat, wm, sh, lamps, player, roll: 0,
     dents(d) { for (let i = 0; i < 4; i++) d[i] ? mat.u.uDent.value[i].set(d[i][1], -d[i][0], d[i][2] * 1.5, 0) : mat.u.uDent.value[i].set(0, 0, 0, 0); },
-    light(on, brake) { mat.u.uLamp.value = on; mat.u.uBrake.value = brake; for (const l of lamps) l.material.opacity = l.back ? on * .2 + brake * .7 : on * .34; },
+    light(on, brake) { mat.u.uLamp.value = on; mat.u.uBrake.value = brake; for (const l of lamps) l.material.opacity = l.back ? on * .2 + brake * .7 : on * .07; },
     dispose() { mat.dispose(); wm.dispose(); sh.material.dispose(); } };
 }
 
