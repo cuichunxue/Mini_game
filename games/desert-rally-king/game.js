@@ -532,7 +532,7 @@ let mr=[0,0,0,0];
 function render(){resize();gl.disable(gl.CULL_FACE);
  track();shadowPass();const mirOn=G_.mode=='race'&&G_.storm==1&&!P.fin;
  if(mirOn){gl.bindFramebuffer(gl.FRAMEBUFFER,miF);gl.viewport(0,0,MW,MH);const p=cam.p;cam.p=[P.x-Math.sin(P.b)*.5,Math.max(P.y+2.6,ground(P.x,P.z)+2.6),P.z];const s2=SMm,h2=HMm;shadowPassSkip();scene([-Math.sin(P.b),.10,-Math.cos(P.b)],0,.36,MW/MH,1);cam.p=p;SMm=s2;HMm=h2;
-  const nw=innerWidth<=600&&innerHeight>480,w=Math.min(300,nw?innerWidth-156:innerWidth*.6),h=w*MH/MW,x=nw?innerWidth-w-14:(innerWidth-w)/2,y=nw?Math.round($('rank').getBoundingClientRect().bottom+12):innerWidth>innerHeight?16:84;mr=[x/innerWidth,1-(y+h)/innerHeight,w/innerWidth,h/innerHeight];if(G_.mx!=x+'_'+w+'_'+y){G_.mx=x+'_'+w+'_'+y;$('mir').style.cssText=`left:${x-3}px;top:${y-3}px;width:${w+6}px;height:${h+6}px`}}else mr=[0,0,0,0];
+  const u=window.UIK||1,nw=innerWidth<=600&&innerHeight>innerWidth,w=Math.min(300,nw?innerWidth-156*u:innerWidth*.6),h=w*MH/MW,x=nw?innerWidth-w-14:(innerWidth-w)/2,y=nw?Math.round($('rank').getBoundingClientRect().bottom+12):innerWidth>innerHeight?16:84;mr=[x/innerWidth,1-(y+h)/innerHeight,w/innerWidth,h/innerHeight];if(G_.mx!=x+'_'+w+'_'+y){G_.mx=x+'_'+w+'_'+y;$('mir').style.cssText=`left:${x/u-3}px;top:${y/u-3}px;width:${w/u+6}px;height:${h/u+6}px`}}else mr=[0,0,0,0];
  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.f[0]);gl.viewport(0,0,W,Ht);scene(cam.f,cam.roll,cam.tan,W/Ht,0);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,RT.f[0]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RT.f[1]);gl.blitFramebuffer(0,0,W,Ht,0,0,W,Ht,gl.COLOR_BUFFER_BIT,gl.NEAREST);
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(vNone);const q=(f,w,h,t)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,w,h);bindT(0,t);gl.drawArrays(gl.TRIANGLES,0,3)};
@@ -600,7 +600,7 @@ const pads=(x,y)=>{const o=['bB','bD'].map(k=>{const q=$(k).getBoundingClientRec
 const padOff=()=>{pId=null;for(const k in bt){bt[k]=null;$(k).classList.remove('on')}},stOff=()=>{sId=null;sv=0;stE.style.cssText='';stE.classList.remove('on')};
 addEventListener('pointerdown',e=>{if(G_.mode!='race'||G_.pause||e.target.closest('button')||e.pointerType=='mouse'&&!e.target.closest('.pad'))return;
  if(e.clientX>innerWidth*.48||e.target.closest('.pad')){if(pId===null&&(e.clientY>innerHeight*.35||e.target.closest('.pad'))){pId=e.pointerId;pads(e.clientX,e.clientY)}}
- else if(sId===null){sId=e.pointerId;sx0=e.clientX;sv=0;const w=stE.offsetWidth;stE.style.cssText=`left:${clamp(e.clientX-w/2,4,innerWidth)}px;`;stE.classList.add('on')}});
+ else if(sId===null){sId=e.pointerId;sx0=e.clientX;sv=0;const w=stE.offsetWidth;const u=window.UIK||1;stE.style.cssText=`left:${clamp(e.clientX/u-w/2,4,innerWidth/u-w-4)}px;`;stE.classList.add('on')}});
 addEventListener('pointermove',e=>{if(e.pointerId===sId){let d=(e.clientX-sx0)/HX;if(Math.abs(d)>1){sx0=e.clientX-Math.sign(d)*HX;d=Math.sign(d)}sv=d}else if(e.pointerId===pId)pads(e.clientX,e.clientY)});
 const up=e=>{if(e.pointerId===sId)stOff();if(e.pointerId===pId)padOff()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 addEventListener('blur',()=>{for(const k in key)key[k]=0;stOff();padOff()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&G_.mode=='race'&&!P.fin)pause(true)});addEventListener('contextmenu',e=>e.preventDefault());
