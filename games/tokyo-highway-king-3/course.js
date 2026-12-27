@@ -12,10 +12,10 @@ const STAGES = [
   { id: 2, name: 'SUNSET SCREW', jp: '夕焼けスクリュー', feat: ['S2', 'C1', 'L1', 'S2'], v: [82, 104], d: [.25, .68], pat: [['isle', 2], ['spiral', 3], ['gate', 2], ['cars', 3], ['crack', 2]], tip: 'ひび割れた路面は、近づくと落ちる', look: 'dusk' },
   { id: 3, name: 'CLOUD SEA VORTEX', jp: '雲海の三重渦', feat: ['S3', 'C1', 'L1', 'S2'], v: [86, 110], d: [.35, .78], pat: [['isle', 2], ['spiral', 2], ['strip', 3], ['twist', 3], ['cars', 2]], tip: '道路が傾く区間がある。逆へ切って耐えろ', look: 'cloud' },
   { id: 4, name: 'THUNDER COIL', jp: '雷雲コイル', feat: ['L1', 'C1', 'S3', 'C1', 'S2'], v: [92, 118], d: [.45, .9], pat: [['crack', 3], ['spiral', 2], ['gate', 3], ['twist', 2], ['strip', 2], ['cars', 1]], tip: 'ニトロ中は、1枚ぶんの穴を飛びこせる', look: 'storm' },
-  { id: 5, name: 'NIGHT CROWN', jp: '夜の王冠', feat: ['S3', 'C1', 'S2', 'L1', 'S3'], v: [98, 128], d: [.55, 1], pat: [['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 3], ['strip', 2], ['isle', 1], ['cars', 1]], tip: '灯の渦を抜けろ。最後まで残った者が王', look: 'night' },
+  { id: 5, name: 'NIGHT CROWN', jp: '夜の王冠', feat: ['S3', 'C1', 'S2', 'L1', 'S3'], v: [98, 126], d: [.48, .9], pat: [['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 3], ['strip', 2], ['isle', 1], ['cars', 1]], tip: '灯の渦を抜けろ。最後まで残った者が王', look: 'night' },
   { id: 6, name: 'ENDLESS FALL', jp: '無限崩壊', feat: 'S2 C1 L1 S3 S2 C1 S2 L1 S3 C1 S2 S3 L1 S2 C1 S3 S2 L1 S3 C1'.split(' '), v: [80, 138], d: [.15, 1], pat: [['isle', 2], ['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 2], ['strip', 2], ['cars', 2]], tip: 'ゴールはない。どこまで逃げきれるか', look: 'day', endless: 1 }];
 /* 渦の半径: 外から内へ縮み、また外へ */
-const coil = { S2: [185, 78, 2], S3: [215, 70, 3], L1: [190, 120, 1] }, RUN = 760, LINK = 540;
+const coil = { S2: [185, 78, 2], S3: [215, 70, 3], L1: [190, 120, 1] }, RUN = 760, LINK = 800;
 const radius = (c, u) => { const e = 1 - Math.abs(u * 2 - 1); return c[0] * Math.pow(c[1] / c[0], ss(0, 1, e)); };
 for (const st of STAGES) { let s = RUN; st.seg = st.feat.map(f => { let L; if (f[0] === 'C') L = 720; else { const c = coil[f]; let k = 0; for (let i = 0; i < 200; i++) { const u = (i + .5) / 200; k += ss(0, .1, u) * ss(1, .9, u) / radius(c, u); } L = c[2] * TAU / (k / 200); } L = Math.round(L / STEP) * STEP; const o = { f, s, L }; s += L + LINK; return o; }); st.len = Math.round((s - LINK + 420) / TL) * TL; }
 
@@ -24,7 +24,7 @@ class Track {
     this.st = st; this.len = st.len; const r = this.r = RNG(seed * 7919 + st.id * 31), n = this.n = Math.ceil((st.len + PRE + POST) / STEP) + 2; this.F = new Float32Array(n * 9); /* 位置 右 上 */ this.bank = new Float32Array(n);
     this.rings = Math.ceil(st.len / TL); const N = this.rings; this.g = new Uint8Array(N * NL); this.dirty = 1; this.safe = new Float32Array(N); this.wid = new Float32Array(N); this.spin = new Float32Array(N); this.kind = new Uint8Array(N); this.cars = []; this.lay();
     /* 傾く区間は、道路を本当に傾ける */ for (let i = 0; i < n; i++) { const q = (i * STEP - PRE) / TL, k = Math.floor(q); let b = 0; for (let j = -3; j <= 3; j++) b += (this.spin[k + j] || 0) / 7; this.bank[i] = -b * .55; }
-    this.seg = st.seg.map((q, k) => ({ ...q, i0: Math.round((q.s + PRE) / STEP), n: q.L / STEP, sg: k % 2 ? 1 : -1, m: 1, b: .48 + r() * .08 })); for (const q of this.seg) { q.K = 0; const c = coil[q.f]; if (c) for (let j = 0; j < q.n; j++) { const w = (j + .5) / q.n; q.K += ss(0, .1, w) * ss(1, .9, w) / radius(c, w); } } this.turn = this.seg.map(q => -q.sg * (q.f[0] === 'C' ? .5 : 1.38 + r() * .1)); /* 渦の正面が見えるよう、手前で大きく曲がってから巻き上がる */ this.run(0, n - 1, null); this.fdirty = 1;
+    this.seg = st.seg.map((q, k) => ({ ...q, i0: Math.round((q.s + PRE) / STEP), n: q.L / STEP, sg: k % 2 ? 1 : -1, m: 1, b: .48 + r() * .08 })); for (const q of this.seg) { q.K = 0; const c = coil[q.f]; if (c) for (let j = 0; j < q.n; j++) { const w = (j + .5) / q.n; q.K += ss(0, .1, w) * ss(1, .9, w) / radius(c, w); } } this.turn = this.seg.map(q => -q.sg * (q.f[0] === 'C' ? .5 : 1.38 + r() * .1)); /* 渦の正面が見えるよう、手前で大きく曲がってから巻き上がる。2つ目からは、逆へ振ってから曲がるS字 */ this.bends = this.seg.map((q, k) => { const t = this.turn[k], p = k ? Math.sign(t) * .75 : 0, m = k ? 110 : 88, b = [{ i: q.i0 - 6 - m, n: m, t: t + p }]; if (k) b.push({ i: q.i0 - 12 - m - 60, n: 60, t: -p }); return b; }); this.run(0, n - 1, null); this.bendK(); this.fdirty = 1;
   }
   /* 中心線を積み上げる。m<1 の区間は、平らな道路が巻き上がる途中 */
   run(a, b, only, m = 1) {
@@ -37,12 +37,15 @@ class Track {
         if (q.f[0] === 'C') { const t = TAU * m * q.sg * STEP / q.L * 1.5 * (1 - (2 * w - 1) ** 2); rot(f[0], f[1], f[2], t); const y = .9 / q.L * STEP * Math.sin(w * TAU) * m; rot(0, 1, 0, y * q.sg); }
         else { const c = coil[q.f], t = c[2] * TAU * m / q.K * ss(0, .1, w) * ss(1, .9, w) / radius(c, w), cb = Math.cos(q.b), sb = Math.sin(q.b) * q.sg; rot(cb * r[0] - sb * u[0], cb * r[1] - sb * u[1], cb * r[2] - sb * u[2], t); dx = (c[2] === 1 ? 86 : 92 * c[2]) * m * q.sg * STEP / q.L * 1.5 * (1 - (2 * w - 1) ** 2); }
         p[0] += q.r0[0] * dx; p[1] += q.r0[1] * dx; p[2] += q.r0[2] * dx; if (!only && j === q.n - 1) { /* 誤差を落とし、水平へ戻す */ const h = Math.hypot(f[0], f[2]); f[0] /= h; f[2] /= h; f[1] = 0; r[0] = -f[2]; r[1] = 0; r[2] = f[0]; u[0] = 0; u[1] = 1; u[2] = 0; }
-      } else if (q) { const n = 88, w = (i - q.i0 + n + 6 + .5) / n; if (w > 0 && w < 1) rot(0, 1, 0, -this.turn[si] / n * 1.5 * (1 - (2 * w - 1) ** 2)); if (!only) p[1] += (BASE - p[1]) * .02; }
+      } else if (q) { for (const e of this.bends[si]) { const w = (i - e.i + .5) / e.n; if (w > 0 && w < 1) rot(0, 1, 0, -e.t / e.n * 1.5 * (1 - (2 * w - 1) ** 2)); } if (!only) p[1] += (BASE - p[1]) * .02; }
       p[0] += (f[0] + f0[0]) / 2 * STEP; p[1] += (f[1] + f0[1]) / 2 * STEP; p[2] += (f[2] + f0[2]) / 2 * STEP;
     }
     for (let i = a; i <= b; i++) { const j = Math.min(i, b - 1), k = i * 3; let fx = P[j * 3 + 3] - P[j * 3], fy = P[j * 3 + 4] - P[j * 3 + 1], fz = P[j * 3 + 5] - P[j * 3 + 2]; const h = Math.hypot(fx, fy, fz) || 1; fx /= h; fy /= h; fz /= h; let x = RR[k], y = RR[k + 1], z = RR[k + 2]; const d = x * fx + y * fy + z * fz; x -= fx * d; y -= fy * d; z -= fz * d; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l; let ux = y * fz - z * fy, uy = z * fx - x * fz, uz = x * fy - y * fx; const c = Math.cos(this.bank[i]), s = Math.sin(this.bank[i]), o = i * 9; F[o] = P[k]; F[o + 1] = P[k + 1]; F[o + 2] = P[k + 2]; F[o + 3] = x * c + ux * s; F[o + 4] = y * c + uy * s; F[o + 5] = z * c + uz * s; F[o + 6] = ux * c - x * s; F[o + 7] = uy * c - y * s; F[o + 8] = uz * c - z * s; }
     this.fdirty = 1;
   }
+  /* 路面の上で見たカーブの強さ (右が正、-1〜1)。渦も、路面の上では大きなカーブになっている */
+  bendK() { const n = this.n, F = this.F, K = new Float32Array(n), o = this.bk = new Float32Array(n); for (let i = 1; i < n - 1; i++) { const a = i * 9, d = [0, 1, 2].map(j => (F[a + 9 + j] - F[a + j]) - (F[a + j] - F[a - 9 + j])); K[i] = (d[0] * F[a + 3] + d[1] * F[a + 4] + d[2] * F[a + 5]) / (STEP * STEP); } for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) { v += K[j]; c++; } o[i] = clamp(v / c * 150, -1, 1); } }
+  bend(s) { return this.bk[clamp(Math.round((s + PRE) / STEP), 0, this.n - 1)]; }
   /* k 番目の区間の巻き上がりぐあい (0 平ら → 1 完成) */
   curl(k, m) { const q = this.seg[k]; if (!q || q.m === m) return; q.m = m; this.run(q.i0, q.i0 + q.n, q, m); }
   get(i, l) { return l < 0 || l >= NL ? 9 : i < 0 || i >= this.rings ? 0 : this.g[i * NL + l]; }
