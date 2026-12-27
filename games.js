@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "312";
+window.GAMES_VERSION = "313";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1372,5 +1372,25 @@ window.GAMES = [
     emoji: "😡",
     color: "#2a0a10",
     accent: "#ff2a17"
+  },
+  {
+    id: "back-street-king",
+    title: "BACK STREET KING",
+    description: "ギアが壊れてバックしか入らない小さな車で、巨大なバスに追われながらカラフルな坂の街を駆け下りる約90秒の3Dコメディ。広い角はバックドリフト、最後は大ジャンプ。バスを見れば離せるが、その間は道が見えない。運転手が追ってくる理由は、結末で。",
+    path: "games/back-street-king/index.html",
+    noAudioHelper: true,
+    emoji: "🚌",
+    color: "#1f6fb5",
+    accent: "#ffcb2e"
+  },
+  {
+    id: "negima-king",
+    title: "NEGIMA KING",
+    description: "落ちてくる鶏もも肉と長ネギを、10cmの串で交互に受け止める60秒の3D焼き鳥アクション。炭火の輪が赤く光ったらタップで返し、タレを付けて提供。3人のお客様が食べて点数と感想をくれる。極上を何本焼けるか。",
+    path: "games/negima-king/index.html",
+    noAudioHelper: true,
+    emoji: "🍢",
+    color: "#2a0f08",
+    accent: "#e2331c"
   }
 ];
