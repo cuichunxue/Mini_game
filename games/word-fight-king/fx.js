@@ -27,7 +27,7 @@ function buildGlyphs(G){
   G.prog('glyphD',vs,`void main(){}`,false);
   // 破片
   const t=[[-.5,-.5,.3],[.6,-.35,.2],[.05,.62,.25],[-.35,-.4,-.3],[.42,-.45,-.28],[.1,.4,-.3]],sd=[];for(const [a,b,c] of [[0,1,2],[3,5,4],[0,3,4],[0,4,1],[1,4,5],[1,5,2],[2,5,3],[2,3,0]]){const n=V.norm(V.cross(V.sub(t[b],t[a]),V.sub(t[c],t[a])));for(const i of [a,b,c])sd.push(...t[i],...n)}
-  const sm=G.mesh(new Float32Array(sd),[[0,3],[1,3]]);out.shards=G.inst(sm,[[2,3],[3,4],[4,3],[5,3]],80);
+  const sm=G.mesh(new Float32Array(sd),[[0,3],[1,3]]);out.shards=G.inst(sm,[[2,3],[3,4],[4,3],[5,3]],80);out.debris=G.inst(G.mesh(new Float32Array(sd),[[0,3],[1,3]]),[[2,3],[3,4],[4,3],[5,3]],150);
   G.prog('shard',`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 iP;layout(location=3)in vec4 iQ;layout(location=4)in vec3 iS;layout(location=5)in vec3 iC;out vec3 P,N,C;vec3 r(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){P=iP+r(iQ,aP*iS);N=r(iQ,aN/iS);C=iC;gl_Position=uVP*vec4(P,1.);}`,
   `in vec3 P,N,C;out vec4 o;void main(){vec3 n=normalize(N),v=normalize(uEye-P);vec3 c=C*(amb(n)*1.1+SUNC*max(dot(n,uSun),0.))+C*.3;c+=pow(max(dot(n,normalize(v+uSun)),0.),30.)*.6;o=vec4(tone(c),1.);}`);
   const qm=G.mesh(new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),[[0,2]]);out.parts=G.inst(qm,[[1,3],[2,3],[3,2],[4,4],[5,2]],700);
