@@ -47,6 +47,7 @@ export function sound(kind){
  else if(kind==='perfect'){tone(988,988,.29,.29);tone(1480,1480,.3,.23,.075)}
  else if(kind==='sonic'){hiss(2800,120,.84,1.62);tone(141,33,.98,.64);tone(73,32,.54,.62,.1)}
  else if(kind==='crash'){hiss(2320,190,.32,.83);tone(150,45,.24,.36);tone(722,936,.1,.09,.05)}
+ else if(kind==='pierce'){hiss(1500,90,.75,1.35);hiss(6200,2400,.34,.5,.03);tone(118,29,.6,.72);tone(64,27,.8,.5,.16);hiss(420,70,1.1,.8,.45)}
  else if(kind==='water'){hiss(605,4620,.42,.92);hiss(3300,321,.55,.9,.18)}
  else if(kind==='bounce'||kind==='land'){tone(87,444,.29,.33,0,'triangle');hiss(1210,179,.26,.51)}
  else if(kind==='end') [523,659,784,1046].forEach((f,i)=>tone(f,f,.48,.23,i*.105,'triangle'))

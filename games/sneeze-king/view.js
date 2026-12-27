@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {cap,V,S,skyTree} from './world.js'
+import {isBuilding} from './physics.js'
 import {textures,sky,facades,ready,leaves} from './surfaces.js'
 const tau=Math.PI*2,{sin,cos,floor,min,max,abs}=Math
 const $=id=>document.getElementById(id)
@@ -64,12 +65,30 @@ export class View{
  draw(g,orbit){
   const {camera:cam,w,h,soft:c,batch,ground}=this,p=g.p,v=g.v
   let speed=v.length(),fov=(w<h?76:67)+min(12,speed*.016)+g.zoom*9
-  const a=g.yaw+orbit.x,cs=cos(a),sn=sin(a)
+  // はね返りで向きが急に変わっても、カメラは滑らかに回り込む
+  const gap=Math.atan2(sin(g.yaw-(this.camYaw??g.yaw)),cos(g.yaw-(this.camYaw??g.yaw))),dtc=g.time<this.camTime?9:g.time-(this.camTime??g.time)
+  this.camYaw=dtc>1?g.yaw:g.yaw-gap*Math.exp(-dtc*(abs(gap)<.12?30:7));this.camTime=g.time
+  const a=this.camYaw+orbit.x,cs=cos(a),sn=sin(a)
   const lift=cap(g.pitch*.42,-.55,.37),down=cap(.17+min(.33,p.y/710)-lift+orbit.y,-.88,1.24)
   const range=(g.slide?9.8:15.2)*(w<h?1.23:1)
   let shak=g.hit*.47+g.zoom*.16
   let camY=max(2.7,p.y+range*sin(down+.166)),r=range*cos(down+.166)
   cam.position.set(p.x-sn*r+shak*sin(g.time*146),camY+shak*cos(g.time*166),p.z+cs*r)
+  // カメラが建物の中に入らないよう、手前で止める
+  let near=1
+  const cx=-sn*r,cy=camY-p.y,cz=cs*r
+  g.map.neighborhood(p,1,t=>{for(const o of t.items){
+   if(!isBuilding(o)||g.map.gone.has(o.id)||abs(o.x-p.x)>o.w*.5+30||abs(o.z-p.z)>o.l*.5+30)continue
+   let lo=0,hi=1,ok=true
+   for(const [s,d,c,e] of [[p.x,cx,o.x,o.w*.5+.9],[p.y,cy,o.y,o.h*.5+.9],[p.z,cz,o.z,o.l*.5+.9]]){
+    if(abs(d)<1e-6){if(abs(s-c)>e)ok=false;continue}
+    let u=(c-e-s)/d,w2=(c+e-s)/d;if(u>w2)[u,w2]=[w2,u]
+    lo=max(lo,u);hi=min(hi,w2)
+   }
+   if(ok&&lo<=hi&&lo>0)near=min(near,lo)
+  }})
+  this.near=near<(this.near??1)?near:min(near,(this.near??1)+.03)
+  if(this.near<1){const k=max(.4,this.near);r*=k;camY=p.y+(camY-p.y)*k+(1-k)*7;cam.position.set(p.x-sn*r,camY,p.z+cs*r)}
   const angle=Math.atan2(camY-p.y,r)-.166
   this.look.set(cam.position.x+sn*cos(angle),cam.position.y-sin(angle),cam.position.z-cs*cos(angle))
   cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix();cam.lookAt(this.look);cam.updateMatrixWorld()
@@ -94,6 +113,19 @@ export class View{
    const dx=x-cam.position.x,dz=z-cam.position.z
    return dx*dx+dz*dz<(far+100)**2&&visible(x,155,z,81,verticalRange,81)
   }
+  if(this.gpu)for(const d of g.dust){if((d.x-cam.position.x)**2+(d.y-cam.position.y)**2+(d.z-cam.position.z)**2<130)continue;const k=d.t/d.life,s=2*d.r*(k<.25?.4+k*2.4:1.33*(1-k));batch.push({kind:'dust',x:d.x,y:d.y,z:d.z,w:s,h:s,l:s,color:d.color,depth:9e9})}
+  for(const b of g.broken.values()){
+   const dx=b.o.x-cam.position.x,dz=b.o.z-cam.position.z,far2=dx*dx+dz*dz
+   if(far2>far*far)continue
+   const depthOf=q=>-(elements[2]*q.x+elements[6]*q.y+elements[10]*q.z+elements[14])
+   for(const q of b.stump){if(q.detail&&far2>250000)continue;if(abs(q.y-cam.position.y)<q.h*.5&&abs(q.x-cam.position.x)<q.w*.5+.4&&abs(q.z-cam.position.z)<q.l*.5+.4)continue;q.depth=depthOf(q);batch.push(q)}
+   for(const q of b.upper){
+    const v2=(this.tmp??=new V()).set(q.x-b.o.x,q.y-b.high,q.z-b.o.z).applyQuaternion(b.q)
+    const m={...q,x:b.o.x+v2.x,y:b.high+v2.y-b.drop,z:b.o.z+v2.z,rotation:b.q,fall:true}
+    if(abs(m.y-cam.position.y)<m.h*.5+1&&abs(m.x-cam.position.x)<m.w*.5+1&&abs(m.z-cam.position.z)<m.l*.5+1)continue
+    m.depth=depthOf(m);batch.push(m)
+   }
+  }
   g.map.neighborhood(p,depthLimit,t=>{
    const x=t.x-cam.position.x,z=t.z-cam.position.z
    const dst=x*x+z*z
@@ -102,7 +134,9 @@ export class View{
    if(visible(t.x,0,t.z,61,1,61))ground.push(...t.land)
    const candidates=lod===2?t.parts:lod===1?t.medium:t.coarse
    for(const b of candidates){
-    if(b.hidden||g.map.gone.has((b.owner||b).id))continue
+    const host=b.owner||b
+    if(b.hidden||g.map.gone.has(host.id))continue
+    if(facade(host)&&abs(host.x-cam.position.x)<host.w*.5+.7&&abs(host.z-cam.position.z)<host.l*.5+.7&&abs(host.y-cam.position.y)<host.h*.5+.7)continue
     if(!this.gpu&&b.detail===2&&dst>125*125)continue
     const margin=b.span||0
     if(!visible(b.x,b.y,b.z,(b.w+margin)*.5,b.h*.5,(b.l+margin)*.5))continue
@@ -111,7 +145,7 @@ export class View{
     batch.push(b)
    }
   },g.time,includeTile)
-  for(let b of g.pool)if(b.alive>0){b.depth=(b.x-cam.position.x)*sn-(b.z-cam.position.z)*cs;batch.push(b)}
+  for(let b of g.pool)if(b.alive>0&&(b.x-cam.position.x)**2+(b.y-cam.position.y)**2+(b.z-cam.position.z)**2>64){b.depth=(b.x-cam.position.x)*sn-(b.z-cam.position.z)*cs;batch.push(b)}
   if(this.gpu){
    try{this.gpu.draw(cam,ground,batch,g)}
    catch(err){console.warn('Software rendering',err);this.gpu=null;$('city').style.display='none';this.paint(cam,f,far)}
@@ -407,10 +441,10 @@ class GPU{
   }
   for(const o of land)put(skins[o.texture]||box,o.x,o.y,o.z,o.w,o.h,o.l,o.texture?'#ffffff':o.color)
   for(const o of objects){
-   const leaf=o.kind==='leaf'||o.kind==='hill',building=facade(o)
+   const leaf=o.kind==='leaf'||o.kind==='hill'||o.kind==='dust',building=facade(o)
    const group=o.roof==='pad'?skins.helipad:skins[o.texture]||(leaf?bush:box)
    put(group,o.x,o.y,o.z,o.w,o.h,o.l,o.texture&&!building?'#ffffff':o.color,o.b?o.b.rotation():o.rotation)
-   if(o.depth<780&&(leaf&&!o.owner||building||o.kind==='car'||o.kind==='bridge')&&shade.count<shade.instanceMatrix.count){
+   if(o.depth<780&&!o.fall&&(leaf&&!o.owner||building||o.kind==='car'||o.kind==='bridge')&&shade.count<shade.instanceMatrix.count){
     const h=min(o.h,80),dx=h*.59,dz=-h*.51
     m.set(o.w,dx,0,o.x+dx/2,0,.018,0,.23,0,dz,o.l,o.z+dz/2,0,0,0,1)
     shade.setMatrixAt(shade.count++,m)

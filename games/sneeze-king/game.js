@@ -1,10 +1,11 @@
 import {Game,H,init} from './physics.js'
 import {View} from './view.js'
+import {MiniMap} from './map.js'
 import {names,cap} from './world.js'
 import {initSound,sound,soundToggle,rush} from './audio.js'
 const $=id=>document.getElementById(id),body=document.body
 const {sin,cos,min,max,floor,round,abs}=Math
-let view,game,phase='ready',modal='',loaded=false,pressTime=0,hold=null,wait=0,misfire=false,power=0,previous=0,acc=0,clock=0,crashTime=-1,bannerEnd=0,glow=0
+let view,game,map=new MiniMap($('map')),phase='ready',modal='',loaded=false,pressTime=0,hold=null,wait=0,misfire=false,power=0,previous=0,acc=0,clock=0,crashTime=-1,bannerEnd=0,glow=0
 let padX=0,padY=0,stick=null,swipe=null,orbit={x:0,y:0},keys={},lastTick=0
 let ctx=$('fx').getContext('2d'),particles=[],actor=document.querySelector('.actor')
 let best={}
@@ -27,7 +28,7 @@ function releaseSticks(){
  keys={};stick=swipe=null;padX=padY=0;$('pad').firstElementChild.style.transform=''
 }
 function reset(){
- game?.reset();change('ready');dialog();hold=null;wait=acc=glow=power=0;particles=[];releaseSticks();rush(0);face(0);actor.style.transform=''
+ game?.reset();map.reset();change('ready');dialog();hold=null;wait=acc=glow=power=0;particles=[];releaseSticks();rush(0);face(0);actor.style.transform=''
  $('flash').style.opacity=0;$('verb').textContent='長押しでためる';$('burst').style.opacity=0;bannerEnd=0;orbit.x=orbit.y=0;record()
 }
 function popup(label,duration=.75){
@@ -41,12 +42,13 @@ function notify(event,mass){
  if(event==='sonic'){popup('SONIC BOOM!!',1.05);glow=.63}
  if(event==='land')popup('ゴロゴロ〜！',1.21)
  if(event==='bounce')popup('BOING!',.42)
+ if(event==='pierce'){popup('ドカーン！',.6);glow=Math.max(glow,.3)}
  if(event==='water')popup('SPLASH!',.7)
- if(event==='crash'||event==='bounce'||event==='water'||event==='sonic'){
-  const water=event==='water',n=water?75:event==='crash'?20:34
+ if(event==='crash'||event==='pierce'||event==='bounce'||event==='water'||event==='sonic'){
+  const water=event==='water',n=water?75:event==='crash'?20:event==='pierce'?26:34
   for(let j=0;j<n&&particles.length<175;j++){
    let a=Math.random()*6.283,s=70+Math.random()*470
-   particles.push({x:innerWidth*.5,y:innerHeight*.62,u:cos(a)*s,v:sin(a)*s-118,r:3+Math.random()*12,t:.36+Math.random()*.32,color:water?['#d7ffff','#40cefd'][j%2]:['#fff','#ffd613','#ff6728','#52ddfc'][j%4]})
+   particles.push({x:innerWidth*.5,y:innerHeight*.62,u:cos(a)*s,v:sin(a)*s-118,r:3+Math.random()*12,t:.36+Math.random()*.32,color:water?['#d7ffff','#40cefd'][j%2]:event==='pierce'?['#fff','#c9ced4','#9aa3ad','#ffd613'][j%4]:['#fff','#ffd613','#ff6728','#52ddfc'][j%4]})
   }
  }
 }
@@ -229,6 +231,7 @@ function hud(){
  if(clock>=bannerEnd)$('burst').style.opacity=0
  $('boost').lastElementChild.style.width=(g.cd/1.62*100)+'%'
  $('boost').style.visibility=g.slide||g.time>174?'hidden':'visible'
+ map.draw(g,view.camYaw??g.yaw,clock)
  rush(min(1,g.v.length()/650))
 }
 let fpsCount=0,fpsStart=0,slowAt=0,sameCount=0,capped=false
@@ -240,7 +243,8 @@ function frame(t){
  if(phase==='fire'){wait-=dt;if(wait<=0&&loaded)launch()}
  if(phase==='play'){
   acc+=dt;let [x,y]=input()
-  while(acc>=H){game.step(x,y);acc-=H}
+  if(game.stop>0){game.stop-=dt;acc=0} // 突き破った瞬間だけ止めて、重さを伝える
+  while(acc>=H){game.step(x,y);acc-=H;if(game.stop>0){acc=0;break}}
   if(!swipe){orbit.x*=Math.exp(-dt*6);orbit.y*=Math.exp(-dt*6)}
   view.draw(game,orbit);hud()
   const sampleFrames=view.gpu?36:12

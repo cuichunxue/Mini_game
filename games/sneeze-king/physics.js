@@ -1,5 +1,6 @@
 import R from './vendor/rapier.js'
 import {makeCity,V,cap,S,zone} from './world.js'
+import {Quaternion} from './vendor/three.module.min.js'
 export const H=1/90,MAX=3000/3.6,init=R.init()
 const vec=(x=0,y=0,z=0)=>new V(x,y,z),rand=()=>Math.random()*2-1
 const bounds=(p,o,r)=>Math.abs(p.x-o.x)<o.w*.5+r&&Math.abs(p.y-o.y)<o.h*.5+r&&Math.abs(p.z-o.z)<o.l*.5+r
@@ -14,8 +15,12 @@ function sweep(a,d,o,r){
   if(t>lo){lo=t;axis=k} hi=Math.min(hi,u)
   if(hi<lo)return
  }
- return axis
+ return {axis,t:lo}
 }
+// 建物：この速さ(m/s)を超えると突き破れる。届かなければ壁ではね返る。塔・橋・山は壊れない
+export const isBuilding=o=>o.kind==='glass'||o.kind==='shop'||o.kind==='home'
+export const breakSpeed=o=>o.kind==='home'?105:o.kind==='shop'?145:o.kind==='glass'?265:o.mass>=400?Infinity:0
+const pierceLoss={home:.9,shop:.85,glass:.74}
 export class Game {
  constructor(notify){
   this.notify=notify;this.map=makeCity();this.world=new R.World({x:0,y:-9.81,z:0});this.world.timestep=H
@@ -31,7 +36,7 @@ export class Game {
  reset(){
   for(let d of this.doll)this.world.removeRigidBody(d.b)
   this.doll=[];for(let f of this.pool){f.b.setEnabled(false);f.alive=0}
-  this.map.gone.clear();this.p=vec(0,2.7,0);this.v=vec();this.hero.setEnabled(true);this.hero.setTranslation(this.p,true);this.hero.setLinvel(this.v,true)
+  this.map.gone.clear();this.broken=new Map();this.dust=[];this.stop=0;this.lastStop=-5;this.p=vec(0,2.7,0);this.v=vec();this.hero.setEnabled(true);this.hero.setTranslation(this.p,true);this.hero.setLinvel(this.v,true)
   Object.assign(this,{time:0,dist:0,peak:0,height:0,air:0,breaks:0,combo:0,maxCombo:0,lastHit:-5,bonus:0,yaw:0,tilt:0,pitch:0,turn:0,spin:0,hit:0,cd:0,shock:0,zoom:0,roll:0,rollV:0,done:false,slide:0,bounce:0,sonic:false,boosts:0,groundGrace:0,impactGrace:0,zone:0,steps:0})
  }
  launch(q,wild){
@@ -60,15 +65,15 @@ export class Game {
  wave(radius){
   let list=[]
   this.map.neighborhood(this.p,1,t=>{
-   for(let o of t.items)if(!this.map.gone.has(o.id)&&o.mass<160&&bounds(this.p,o,radius))list.push(o)
+   for(let o of t.items)if(!this.map.gone.has(o.id)&&o.mass<160&&!isBuilding(o)&&bounds(this.p,o,radius))list.push(o)
   })
   for(let o of list)this.smash(o,1)
  }
  fragment(o,k){
-  let f=this.pool[this.cursor++%this.pool.length],b=f.b,s=cap(Math.cbrt(o.mass)*(.3+Math.random()*.43),.42,5)
+  let f=this.pool[this.cursor++%this.pool.length],b=f.b,s=isBuilding(o)?.7+Math.random()**2*2.3:cap(Math.cbrt(o.mass)*(.3+Math.random()*.43),.42,5)
   let dx=rand()*Math.min(8,o.w*.5),dz=rand()*Math.min(8,o.l*.5),m=Math.max(.6,Math.sqrt(o.mass)),v=this.v.length()
   f.x=cap(this.p.x,o.x-o.w*.5,o.x+o.w*.5)+dx;f.y=Math.max(1,Math.min(this.p.y+rand()*4+1,o.y+o.h/2));f.z=cap(this.p.z,o.z-o.l*.5,o.z+o.l*.5)+dz
-  f.w=s;f.h=s*.63;f.l=s*.88;f.color=k%3===1?'#ffcf48':k%3===2?'#ebfeff':o.color;f.kind='chip'
+  f.w=s;f.h=s*.63;f.l=s*.88;f.color=isBuilding(o)?['#cfd3d6','#8d959c',o.kind==='glass'?'#8fc4ea':'#c9b8a4'][(Math.random()*3)|0]:k%3===1?'#ffcf48':k%3===2?'#ebfeff':o.color;f.kind='chip'
   b.setEnabled(true);b.setTranslation(f,true);f.c.setHalfExtents({x:.5*s,y:.315*s,z:.44*s});f.c.setMass(1+o.mass*.15)
   let boost=Math.min(62,170/m)
   b.setLinvel(vec(rand()*boost+this.v.x*.4,9+Math.random()*boost,rand()*boost+this.v.z*.4),true)
@@ -82,7 +87,74 @@ export class Game {
   if(!depth)this.notify('crash',o.mass)
   if(depth<2){
    let radius=cap(this.v.length()*.07+o.w*.37,6,36)/(1+depth*.52)
-   this.map.neighborhood(o,1,t=>{for(let other of t.items)if(other.mass<155&&!this.map.gone.has(other.id)&&bounds(o,other,radius))this.smash(other,depth+1)})
+   this.map.neighborhood(o,1,t=>{for(let other of t.items)if(other.mass<155&&!isBuilding(other)&&!this.map.gone.has(other.id)&&bounds(o,other,radius))this.smash(other,depth+1)})
+  }
+ }
+ puff(x,y,z,r,n,spread,color='#d9d2c6'){
+  for(let i=0;i<n&&this.dust.length<70;i++)this.dust.push({x:x+rand()*spread,y:Math.max(1,y+rand()*spread*.45),z:z+rand()*spread,r:r*(.55+Math.random()*.7),t:0,life:.55+Math.random()*.6,u:rand()*9,v:3+Math.random()*7,s:rand()*9,color:i%3?color:'#f4efe6'})
+ }
+ // 建物を突き破る。当たった階は吹き飛び、下の階は残り、上の階は倒れて落ちる
+ pierce(o){
+  const top=o.y+o.h/2,force=this.v.length(),grow=Math.min(6,force*.012)
+  const low=Math.max(3,Math.min(this.p.y-6-grow,top-3)),high=this.p.y+7+grow
+  const [i,j]=o.id.split(':'),stump=[],upper=[]
+  for(const q of this.map.cell(+i,+j).parts){
+   if(q!==o&&q.owner!==o)continue
+   const a=q.y-q.h/2,b=q.y+q.h/2
+   const piece=(from,to)=>({...q,owner:null,y:(from+to)/2,h:to-from,roof:q===o?'roof':q.roof})
+   if(q.h<5){if(b<=low+1)stump.push(piece(a,b));else if(a>=high)upper.push(piece(a,b))}
+   else{if(a<low-.5)stump.push(piece(a,Math.min(b,low)));if(b>high+2)upper.push(piece(Math.max(a,high),b))}
+  }
+  const h=Math.hypot(this.v.x,this.v.z)||1
+  this.broken.set(o.id,{o,low,high,stump,upper,t:0,body:{x:o.x,y:low/2,z:o.z,w:o.w,h:low,l:o.l},axis:vec(this.v.z/h,0,-this.v.x/h),q:new Quaternion(),drop:0})
+  this.smash(o)
+  for(let k=0;k<14;k++)this.fragment(o,k*3)
+  this.puff(this.p.x,this.p.y,this.p.z,5,14,Math.min(o.w,o.l)*.5)
+  this.v.multiplyScalar(pierceLoss[o.kind])
+  this.rollV=rand()*9;this.hit=.5
+  if(this.time-this.lastStop>.7){this.stop=o.kind==='glass'?.1:.06;this.lastStop=this.time}
+  this.notify('pierce',o.mass)
+ }
+ collapse(dt){
+  for(const b of this.broken.values()){
+   if(!b.upper.length)continue
+   b.t+=dt
+   const t=Math.max(0,b.t-.12)
+   b.drop=t*t*13;b.q.setFromAxisAngle(b.axis,Math.min(1.45,t*t*.42))
+   if(b.drop>b.high-2){
+    b.upper=[];this.puff(b.o.x,4,b.o.z,13,14,b.o.w*.8)
+    const area={x:b.o.x,y:5,z:b.o.z}
+    this.map.neighborhood(area,1,tile=>{for(const o of tile.items)if(o.mass<100&&!isBuilding(o)&&!this.map.gone.has(o.id)&&bounds(area,o,b.o.w*.75+6))this.smash(o,2)})
+   }
+  }
+  for(let i=this.dust.length-1;i>=0;i--){const d=this.dust[i];d.t+=dt;d.x+=d.u*dt;d.y+=d.v*dt;d.z+=d.s*dt;if(d.t>=d.life)this.dust.splice(i,1)}
+ }
+ // 壊れない面に当たったとき。必ず外側で止め、壁に沿う向きへはね返す
+ rebound(o,hit,next,delta){
+  const {p,v}=this,R0=2.1,force=v.length(),half={x:o.w*.5+R0,y:o.h*.5+R0,z:o.l*.5+R0}
+  let a=hit.axis
+  if(bounds(p,o,R0-.001)){
+   // すでに中にいる：いちばん近い面から外へ出す（下へは出さない）
+   let bestD=Infinity
+   for(const k of ['x','y','z']){const d=k==='y'?o.y+half.y-p.y:half[k]-Math.abs(p[k]-o[k]);if(d<bestD){bestD=d;a=k}}
+   next.copy(p);next[a]=o[a]+(a==='y'||p[a]>=o[a]?1:-1)*(half[a]+.02)
+  }else next.copy(p).addScaledVector(delta,Math.max(0,hit.t-.004))
+  const out=next[a]>=o[a]?1:-1
+  if(a==='y'){
+   v.y=out>0?Math.max(11,Math.abs(v.y)*.5):-Math.abs(v.y)*.4
+   v.x*=.9;v.z*=.9
+   const h=Math.hypot(v.x,v.z)
+   if(out>0&&h<17){v.x=Math.sin(this.yaw)*17;v.z=-Math.cos(this.yaw)*17} // 屋上で止まらず、端まで跳ねて落ちる
+  }else{
+   const s=a==='x'?'z':'x',push=Math.abs(v[a])
+   const side=Math.abs(v[s])>push*.12?Math.sign(v[s]):Math.sign(p[s]-o[s])||1
+   v[a]=out*Math.max(9,push*.3);v[s]=v[s]*.92+side*push*.45
+   v.y=Math.max(v.y,Math.min(46,12+push*.14))
+  }
+  this.yaw=Math.atan2(v.x,-v.z)
+  if(!this.impactGrace&&force>14){
+   this.rollV=(Math.random()<.5?-1:1)*(8+Math.min(12,force*.05));this.hit=.56;this.impactGrace=.27;this.notify('bounce')
+   if(isBuilding(o)){for(let k=0;k<6;k++)this.fragment(o,k*3);this.puff(next.x,next.y,next.z,2.6,6,4)}
   }
  }
  // A linked set of rigid bodies takes over when the last bounce becomes a slide.
@@ -131,7 +203,7 @@ export class Game {
    if(this.time>174){v.y=Math.min(v.y,-(this.time-174)*131);v.x*=.96;v.z*=.96}
    v.clampLength(0,MAX);this.hero.setLinvel(v,true)
   }
-  this.world.step()
+  this.world.step();this.collapse(dt)
   for(let f of this.pool)if(f.alive>0){
    f.alive-=dt
    if(f.alive<=0){f.b.setEnabled(false);continue}
@@ -147,25 +219,27 @@ export class Game {
    return
   }
   const next=vec().copy(this.hero.translation()),delta=next.clone().sub(p)
+  const inHill=o=>((next.x-o.x)/(o.w*.5+2))**2+((next.y-o.y)/(o.h*.5+2))**2+((next.z-o.z)/(o.l*.5+2))**2<1
   v.copy(this.hero.linvel()).clampLength(0,MAX)
   this.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));this.speedCheck()
   this.air+=dt
   this.rollV*=.978;this.roll+=this.rollV*dt
   if(Math.abs(this.rollV)<1){this.roll-=Math.round(this.roll/(Math.PI*2))*2*Math.PI;this.roll*=.93}
-  let reflect=false
   map.neighborhood(p,1,t=>{
    for(const o of t.items){
-    if(o.hidden||Math.abs(o.x-p.x)>o.w*.5+14||Math.abs(o.z-p.z)>o.l*.5+14||map.gone.has(o.id))continue
-    let a=sweep(p,delta,o,2.1)
-    if(!a)continue
-    let force=v.length()
-    if(o.mass<400||o.mass<1000&&force>284){
-     this.smash(o);v.multiplyScalar(1-cap(o.mass*.00045,.004,.165))
-     if(o.mass>90){v.y+=6;this.rollV=rand()*11;this.hit=.33}
-    }else if(!this.impactGrace&&!reflect){
-     v[a]*=-.65;v.multiplyScalar(.88);v.y=Math.max(13,v.y);next.copy(p);reflect=true
-     this.yaw=Math.atan2(v.x,-v.z);this.rollV=rand()*20;this.hit=.56;this.impactGrace=.27;this.notify('bounce')
-    }
+    if(o.hidden||Math.abs(o.x-p.x)>o.w*.5+14||Math.abs(o.z-p.z)>o.l*.5+14)continue
+    const rest=this.broken.get(o.id)
+    if(!rest&&map.gone.has(o.id))continue
+    const body=rest?rest.body:o
+    const hit=sweep(p,delta,body,2.1)
+    if(!hit||o.kind==='hill'&&!inHill(o))continue
+    if(!rest&&v.length()>=breakSpeed(o)){
+     if(isBuilding(o))this.pierce(o)
+     else{
+      this.smash(o);v.multiplyScalar(1-cap(o.mass*.00045,.004,.165))
+      if(o.mass>90){v.y+=6;this.rollV=rand()*11;this.hit=.33}
+     }
+    }else{this.rebound(body===o?o:{...body,kind:o.kind,color:o.color,mass:o.mass},hit,next,delta);delta.copy(next).sub(p)}
    }
   },this.time)
   p.copy(next);this.zone=zone(Math.round(p.x/S),Math.round(p.z/S))
