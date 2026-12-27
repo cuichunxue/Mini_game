@@ -100,7 +100,7 @@ function subView(p) {
   c.fov = 21; c.position.copy(place(p.s - 2.7, p.x, 1.35)); c.lookAt(place(p.s - 40, p.x + (C.X - p.x) * .1, .9)); c.updateProjectionMatrix(); return { x: b.left, y: b.top, ww: b.width, hh: b.height, w: gfx.cv.clientWidth, flip: 1 };
 }
 /* 暴走車の目印: 道の先を隠さないよう、車の上の小さな色の三角だけ。名前と残りの力は左上のパネルに出す */
-function drawTags() { const w = gfx.cv.clientWidth, h = gfx.cv.clientHeight, on = mode === 'play' && !rp; tags.forEach((e, i) => { const c = on && S.foes.find(q => q.on && !q.cap && q.rival === i + 1), d = c ? c.s - S.p.s : 0; let v; if (!c || d < 9 || d > 420 || (v = place(c.s, c.x, c.H + .35).project(gfx.cam)).z > 1 || Math.abs(v.x) > 1.05) { e.hidden = true; return; } e.hidden = false; e.style.transform = `translate(${((v.x * .5 + .5) * w).toFixed(1)}px,${((.5 - v.y * .5) * h).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.25 - d / 420, .7, 1.2).toFixed(2)})`; });
+function drawTags() { const w = gfx.cv.clientWidth, h = gfx.cv.clientHeight, on = mode === 'play' && !rp; tags.forEach((e, i) => { const c = on && S.foes.find(q => q.on && !q.cap && q.rival === i + 1), d = c ? c.s - S.p.s : 0; let v; if (!c || d < 9 || d > 420 || (v = place(c.s, c.x, c.H + .35).project(gfx.cam)).z > 1 || Math.abs(v.x) > 1.05) { e.hidden = true; return; } e.hidden = false; e.style.transform = `translate(${((v.x * .5 + .5) * w).toFixed(1)}px,${((.5 - v.y * .5) * h).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.2 - d / 300, .5, 1.15).toFixed(2)})`; });
   /* PITの好機: 寄せる向きを自車の横に出す */ const q = on && !foc && sv.guide ? S.pitc : 0, m = $('pit'); m.hidden = !q; if (q) m.className = q < 0 ? 'l' : 'r'; }
 
 const sir = () => sv.sir;
