@@ -39,33 +39,28 @@ function simplify(parts, cell) {
   return mkGeo(new Float32Array(P), new Float32Array(N), new Float32Array(M), C.length > 65535 ? new Uint32Array(I) : new Uint16Array(I));
 }
 
-/* 筒の内側の光の帯と輪が、車体と路面に映りこむ: 反射方向を円筒の面まで延ばして求める */
-const TUBE = `uniform vec3 uC1,uC2;const float LA=.44879895,RR=8.;
-float lite(float d,float w,float b){float q=w+b;return w/q*exp(-d*d/(q*q));}
-vec3 tubeRef(vec2 p,vec3 d,float s,float a0,float ro){float A=max(dot(d.xy,d.xy),1e-4),B=dot(p,d.xy),C=dot(p,p)-RR*RR;float t=min((-B+sqrt(max(B*B-A*C,0.)))/A,260.);vec2 h=p+d.xy*t;float an=atan(h.x,-h.y)+a0,S=s+d.z*t,b=.05+ro*t*.16;
-float u=an/(2.*LA),x=abs(fract(u+.5)-.5)*2.*LA*RR;float y=abs(mod(S+24.,48.)-24.);return (uC1*lite(x,.16,b)*2.2+uC2*lite(y,.5,b/max(.12,length(d.xy))*.5)*3.)*exp(-t*.014);}`;
 const ORG = { x: 0, y: 0, z: 0 }; /* 浮動原点: 描画座標は常に自車のまわり */
-const SH = { uC1: { value: new T3.Color() }, uC2: { value: new T3.Color() } };
+const SH = {};
 
-async function loadCar(buf) { const parts = parseCar(buf); carGeo.apex = { tex: new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) }; carGeo.apex.tex.needsUpdate = true; }
+async function loadCar(buf) { const parts = parseCar(buf); Traffic.raw = parts; gfx.traffic = new Traffic(gfx.scene); carGeo.apex = { tex: new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) }; carGeo.apex.tex.needsUpdate = true; }
 /* 追加の車4台。形は SNOW DRIFT KING と共用し、塗装はこのゲーム用 (車名なし)。あとから読み込み、間に合わない間は APEX 37 で走る */
 async function loadExtra(type, file, livery) {
   const [buf, tex] = await Promise.all([fetch(file).then(r => { if (!r.ok) throw Error(file); return r.arrayBuffer(); }), new T3.TextureLoader().loadAsync(livery)]); const parts = parseCar(buf); await new Promise(r => setTimeout(r, 30)); tex.anisotropy = 4;
   carGeo[type] = { tex, body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) };
 }
 function carMat(type, paint, accent, livery) {
-  const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uLs: { value: 0 }, uTa: { value: 0 }, uInv: { value: new T3.Matrix3() }, uHot: { value: 0 }, uC1: SH.uC1, uC2: SH.uC2, uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
+  const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uHot: { value: 0 }, ...pick('tS', 'uShM', 'uShR', 'uSun'), uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
   const m = new T3.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .035, side: T3.DoubleSide, envMapIntensity: 1 }); m.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\nuniform float uLs,uTa,uHot;uniform mat3 uInv;' + TUBE);
+    s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', '#include <envmap_physical_pars_fragment>\nuniform float uHot;uniform vec3 uSun;varying vec3 vWw;' + SHG);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec2 mid;varying vec2 vMid;varying vec3 vP;uniform vec4 uDent[4];float hs(vec3 p){return fract(sin(dot(floor(p),vec3(12.98,78.23,37.71)))*43758.5);}`)
+varying vec3 vWw;attribute vec2 mid;varying vec2 vMid;varying vec3 vP;uniform vec4 uDent[4];float hs(vec3 p){return fract(sin(dot(floor(p),vec3(12.98,78.23,37.71)))*43758.5);}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 vMid=mid;vec3 wp=(IS_WHEEL?(vec4(0.)).xyz:position);float dmg=0.;vec3 push=vec3(0.);
 if(!IS_WHEEL)for(int i=0;i<4;i++){vec2 q=uDent[i].xy;float dd=distance(position.xz,q);float f=uDent[i].z*exp(-dd*dd*1.7);dmg+=f;push+=vec3(-normalize(q+1e-3)*f,0.).xzy*(.65+.7*hs(position*7.));}
 push.y+=dmg*(hs(position*5.+9.)-.45)*.5;objectNormal=normalize(objectNormal+(vec3(hs(position*9.),hs(position*9.+3.),hs(position*9.+7.))-.5)*min(dmg*4.5,1.3));vP=position;`)
-      .replace('#include <begin_vertex>', 'vec3 transformed=position+push;').replace(/IS_WHEEL/g, m.wheel ? 'true' : 'false');
+      .replace('#include <begin_vertex>', 'vec3 transformed=position+push;vWw=(modelMatrix*vec4(transformed,1.)).xyz;').replace(/IS_WHEEL/g, m.wheel ? 'true' : 'false');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vMid;varying vec3 vP;uniform vec3 uPaint,uAcc;uniform sampler2D uLiv;uniform float uOn,uBrake,uLamp;float cR,cM,cC,cAO;vec3 cG;
 vec2 atl(int m){vec3 pos=vP;float u=(pos.z+2.44)/4.88;if(m==20)return vec2(u,1.-((1.3925-pos.y)/1.3725*576.+(pos.x<0.?576.:0.))/2048.);if(m==21)return vec2(u,1.-(1152.+abs(pos.x)/1.0675*447.)/2048.);return vec2(abs(pos.x)/1.0675*.499+(m==23?.5:0.),1.-(1600.+(1.1175-pos.y)/1.0675*447.)/2048.);}`)
@@ -75,12 +70,12 @@ else if(k==1)c=mix(vec3(.02),uAcc,uOn);else if(k==2)c=vec3(.8,.85,.9);else if(k=
 if(k==11){c=vec3(.2,.004,.002);cG=vec3(3.4,.05,.02)*(.12+uLamp*.5+2.6*uBrake);}if(k==9){c=vec3(.8);cG=vec3(3.2,3.8,4.6)*uLamp;}diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=cG;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=cC;')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;clearcoatSpecular*=smoothstep(0.,.75,cAO);{vec3 rw=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);vec3 lv=uInv*rw;vec3 lr=tubeRef(vec2(vP.x,vP.y-RR),vec3(lv.xy,-lv.z),uLs-vP.z,uTa,.16);totalEmissiveRadiance+=min(lr,vec3(5.))*(.05+.95*pow(1.-nv,4.))*cC*smoothstep(0.,.6,cAO)*.9+vec3(1.6,.36,.05)*uHot*smoothstep(.4,2.6,vP.z)*(.02+.3*pow(1.-nv,2.))*cAO;}');
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=cAO;reflectedLight.indirectSpecular*=cAO;clearcoatSpecular*=smoothstep(0.,.75,cAO);{float sh=shade(vWw,uSun);reflectedLight.directDiffuse*=sh;reflectedLight.directSpecular*=sh;reflectedLight.indirectDiffuse*=.72+.28*sh;float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=vec3(1.2,.3,.05)*uHot*smoothstep(.4,2.6,vP.z)*(.02+.2*pow(1.-nv,2.))*cAO;}');
   };
   m.customProgramCacheKey = () => 'car' + (m.wheel ? 1 : 0); return m;
 }
 function makeCar(type, paint, accent, livery, player) {
-  if (!carGeo[type]) type = 'apex'; if (type !== 'apex') { const m = Math.max(...paint); if (m > .42) paint = paint.map(v => v * (.42 + (m - .42) * .12) / m); } /* 塗装面が広いので、街灯の下で白飛びしない明るさにおさえる */
+  if (!carGeo[type]) type = 'apex';
   const G = carGeo[type], root = new T3.Group(), tilt = new T3.Group(), full = new T3.Group(); root.add(tilt); tilt.add(full);
   const mat = carMat(type, paint, accent, livery), wm = carMat(type, paint, accent, livery); wm.wheel = true; wm.u.uBrake = mat.u.uBrake;
   const body = new T3.Mesh(G.body, mat); full.add(body); 
@@ -101,7 +96,7 @@ class Particles {
     this.a = new T3.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(T3.DynamicDrawUsage); this.b = new T3.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(T3.DynamicDrawUsage); g.setAttribute('A', this.a); g.setAttribute('B', this.b);
     this.m = new T3.ShaderMaterial({ transparent: true, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, uniforms: { col: { value: new T3.Color(.7, .72, .76) }, lit: { value: new T3.Color(1, .9, .8) }, sun: { value: V3(0, 1, 0) }, fy: { value: 0 } },
       vertexShader: `attribute vec4 A,B;varying vec2 uv2;varying vec4 vB;varying float wy;void main(){uv2=position.xy;vB=B;vec4 c=viewMatrix*vec4(A.xyz,1.);float s=sin(B.y*6.28),k=cos(B.y*6.28);vec2 q=mat2(k,s,-s,k)*position.xy;if(B.z>.5){q=position.xy*vec2(.35,1.);}c.xy+=q*A.w;wy=(inverse(viewMatrix)*c).y;gl_Position=projectionMatrix*c;}`,
-      fragmentShader: NOISE + `varying vec2 uv2;varying vec4 vB;varying float wy;uniform vec3 col,lit;uniform float fy;void main(){float r=length(uv2);if(r>1.)discard;if(vB.z>1.5){float a=vB.x*smoothstep(1.,.2,r);gl_FragColor=vec4(vec3(.05)*a,a);return;}if(vB.z>.5){float a=vB.x*pow(1.-r,1.5);gl_FragColor=vec4(vec3(6.,2.6,.7)*a,0.);return;}
+      fragmentShader: NOISE + `varying vec2 uv2;varying vec4 vB;varying float wy;uniform vec3 col,lit;uniform float fy;void main(){float r=length(uv2);if(r>1.)discard;if(vB.z>1.5){float a=vB.x*smoothstep(1.,.2,r);gl_FragColor=vec4(vec3(.05)*a,a);return;}if(vB.z>.5){float a=vB.x*pow(1.-r,1.5);gl_FragColor=vec4(vec3(9.,3.6,.8)*a,0.);return;}
 float n=fbm(uv2*1.9+vB.w*37.);float a=smoothstep(1.,.15,r+(n-.5)*1.1)*vB.x*smoothstep(0.,.35,wy-fy);vec3 c=mix(col*.55,col+lit*.35,clamp(.5+uv2.y*.35+(n-.5)*1.3,0.,1.));gl_FragColor=vec4(c*a,a);}` });
     this.mesh = new T3.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10;
   }
