@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "302";
+window.GAMES_VERSION = "303";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1061,6 +1061,16 @@ window.GAMES = [
     emoji: "🚓",
     color: "#12306e",
     accent: "#ff4436"
+  },
+  {
+    id: "one-cut-kebab",
+    title: "一削ケバブ｜ONE CUT KEBAB",
+    description: "回転する巨大なケバブ肉を、指一本のひと削りで注文どおりの重さに切れるか。刃を研ぎ、上から下へ削り、はかりに乗るまで重さは分からない。鉄板で焼き、ソースと野菜を重ねてお客さんへ。味、香り、食感、見た目、温かさまで採点される。何回かに分けて切る、60秒勝負、いちばん長く切る、重さとお釣りの計算など6つのモードつき。",
+    path: "games/one-cut-kebab/index.html",
+    noAudioHelper: true,
+    emoji: "🥙",
+    color: "#7a1a12",
+    accent: "#ff9a2e"
   },
   {
     id: "tokyo-highway-king-3",
