@@ -8,11 +8,11 @@ const wrap = a => a, mod = (a, n) => ((a % n) + n) % n;
 const HOLE = 1, PAD = 2, CRACK = 3;
 /* feat: S 渦(巻き数) L 宙返り C ひねり。v: 開始→終盤の巡航速度(m/s) */
 const STAGES = [
-  { id: 1, name: 'BLUE SKY SPIRAL', jp: '青空スパイラル', feat: ['S2', 'L1', 'S2'], v: [74, 94], d: [0, .42], pat: [['isle', 3], ['spiral', 2], ['gate', 2], ['cars', 2]], tip: '道路が空へ巻き上がる。穴をよけて走れ', look: 'day' },
-  { id: 2, name: 'SUNSET SCREW', jp: '夕焼けスクリュー', feat: ['S2', 'C1', 'L1', 'S2'], v: [82, 104], d: [.25, .68], pat: [['isle', 2], ['spiral', 3], ['gate', 2], ['cars', 3], ['crack', 2]], tip: 'ひび割れた路面は、近づくと落ちる', look: 'dusk' },
-  { id: 3, name: 'CLOUD SEA VORTEX', jp: '雲海の三重渦', feat: ['S3', 'C1', 'L1', 'S2'], v: [86, 110], d: [.35, .78], pat: [['isle', 2], ['spiral', 2], ['strip', 3], ['twist', 3], ['cars', 2]], tip: '道路が傾く区間がある。逆へ切って耐えろ', look: 'cloud' },
-  { id: 4, name: 'THUNDER COIL', jp: '雷雲コイル', feat: ['L1', 'C1', 'S3', 'C1', 'S2'], v: [92, 118], d: [.45, .9], pat: [['crack', 3], ['spiral', 2], ['gate', 3], ['twist', 2], ['strip', 2], ['cars', 1]], tip: 'ニトロ中は、1枚ぶんの穴を飛びこせる', look: 'storm' },
-  { id: 5, name: 'NIGHT CROWN', jp: '夜の王冠', feat: ['S3', 'C1', 'S2', 'L1', 'S3'], v: [98, 126], d: [.48, .9], pat: [['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 3], ['strip', 2], ['isle', 1], ['cars', 1]], tip: '灯の渦を抜けろ。最後まで残った者が王', look: 'night' },
+  { id: 1, name: 'BLUE SKY SPIRAL', jp: '青空スパイラル', feat: ['S2', 'L1', 'S2'], v: [74, 94], d: [0, .42], pat: [['isle', 3], ['spiral', 2], ['gate', 2], ['cars', 2]], tip: '道路が空へ巻き上がる。天井も走れ', look: 'day' },
+  { id: 2, name: 'SUNSET SCREW', jp: '夕焼けスクリュー', feat: ['S2', 'C1', 'L1', 'S2'], v: [82, 104], d: [.25, .68], pat: [['isle', 2], ['spiral', 3], ['gate', 2], ['cars', 3], ['crack', 2]], tip: '頭の上に、もうひとつの街がある', look: 'dusk' },
+  { id: 3, name: 'CLOUD SEA VORTEX', jp: '雲海の三重渦', feat: ['S3', 'C1', 'L1', 'S2'], v: [86, 110], d: [.35, .78], pat: [['isle', 2], ['spiral', 2], ['strip', 3], ['twist', 3], ['cars', 2]], tip: '道路が傾く区間がある。逆へ切って耐えろ', tw: 3, look: 'cloud' },
+  { id: 4, name: 'THUNDER COIL', jp: '雷雲コイル', feat: ['L1', 'C1', 'S3', 'C1', 'S2'], v: [92, 118], d: [.45, .9], pat: [['crack', 3], ['spiral', 2], ['gate', 3], ['twist', 2], ['strip', 2], ['cars', 1]], tip: '宙返りから始まる。速すぎると外へふくらむ', tw: 3, look: 'storm' },
+  { id: 5, name: 'NIGHT CROWN', jp: '夜の王冠', feat: ['S3', 'C1', 'S2', 'L1', 'S3'], v: [98, 126], d: [.48, .9], pat: [['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 3], ['strip', 2], ['isle', 1], ['cars', 1]], tip: '夜空にも街が光る。灯の渦を抜けろ', tw: 4, look: 'night' },
   { id: 6, name: 'ENDLESS FALL', jp: '無限崩壊', feat: 'S2 C1 L1 S3 S2 C1 S2 L1 S3 C1 S2 S3 L1 S2 C1 S3 S2 L1 S3 C1'.split(' '), v: [80, 138], d: [.15, 1], pat: [['isle', 2], ['spiral', 3], ['gate', 2], ['crack', 2], ['twist', 2], ['strip', 2], ['cars', 2]], tip: 'ゴールはない。どこまで逃げきれるか', look: 'day', endless: 1 }];
 /* 渦の半径: 外から内へ縮み、また外へ */
 const coil = { S2: [185, 78, 2], S3: [215, 70, 3], L1: [190, 120, 1] }, RUN = 760, LINK = 800;
@@ -53,7 +53,20 @@ class Track {
   at(s, o = {}) { const f = clamp((s + PRE) / STEP, 0, this.n - 1.001), i = f | 0, k = f - i, F = this.F, a = i * 9, b = a + 9, g = j => F[a + j] + (F[b + j] - F[a + j]) * k; o.X = g(0); o.Y = g(1); o.Z = g(2); let x = g(3), y = g(4), z = g(5), l = Math.hypot(x, y, z); o.rx = x / l; o.ry = y / l; o.rz = z / l; x = g(6); y = g(7); z = g(8); l = Math.hypot(x, y, z); o.ux = x / l; o.uy = y / l; o.uz = z / l; o.fx = o.uy * o.rz - o.uz * o.ry; o.fy = o.uz * o.rx - o.ux * o.rz; o.fz = o.ux * o.ry - o.uy * o.rx; return o; }
   spinAt(s) { const i = Math.floor(s / TL); return i < 0 || i >= this.rings ? 0 : this.spin[i]; }
   /* パネル配置。安全な帯 c を先に決め、その外だけに穴をあけるので、必ず通れる */
+  /* レース用の道: 穴もひび割れもない。一般車の群れと加速パネル、傾く区間だけ */
+  race() {
+    const { r, st, rings: N } = this, car = (i, l, big) => { if (i > 24 && i < N - 14) this.cars.push({ s: (i + .5) * TL, l, big }); }, end = N - 14; let i = 26, gapL = 3, last = -1, tw = st.tw || 0, n = 0; this.safe.fill(NL / 2); this.wid.fill(NL);
+    while (i < end) { const d = lerp(st.d[0], st.d[1], i / N) * .62, k = Math.floor(r() * 4), kk = k === last ? (k + 1) % 4 : k; last = kk; n++;
+      if (kk === 0) for (let j = 0; j < 3 + d * 3; j++) car(i + j * 3 + r() * 1.4, Math.floor(r() * NL), r() < .25);
+      else if (kk === 1) { /* 車の壁: すき間は3〜4車線 */ const w = d > .45 ? 3 : 4; gapL = clamp(gapL + Math.round((r() * 2 - 1) * 3), 0, NL - w); for (let l = 0; l < NL; l++) if (l < gapL || l >= gapL + w) if (r() < .5 + d * .35) car(i + 3 + r() * .9, l, r() < .35); }
+      else if (kk === 2) { /* トラックの列のあいだを抜ける */ const a = 1 + Math.floor(r() * (NL - 4)); for (let j = 0; j < 3 + d * 3; j++) { car(i + j * 2, a, r() < .7); car(i + j * 2 + .6, a + 3, r() < .7); } }
+      else { /* 互いちがい */ let l = Math.floor(r() * NL); for (let j = 0; j < 3 + d * 3; j++) { car(i + j * 3.4, l, r() < .2); l = (l + 3) % NL;  } }
+      i += Math.round(17 + 9 * (1 - d) + r() * 5); if (n % 2) { const l = clamp(Math.floor(r() * NL), 1, NL - 2); for (let j = 0; j < 3; j++) if (i + j < end) this.g[(i + j) * NL + l] = PAD; i += 5; }
+    }
+    /* 傾く区間は、カーブとカーブの間のまっすぐな所に置く */ for (let k = 0; k < tw; k++) { const q = st.seg[k + 1 < st.seg.length ? k + 1 : 0], a = Math.floor((q.s - 640) / TL), L = 20, om = (k % 2 ? 1 : -1) * (.5 + .3 * st.d[1]); if (a > 30) for (let j = 0; j < L; j++) this.spin[a + j] = om * ss(0, 4, j) * ss(L, L - 4, j); }
+  }
   lay() {
+    if (!this.st.endless) return this.race();
     const { r, st, rings: N, g } = this, set = (i, l, v) => { if (i >= 0 && i < N && l >= 0 && l < NL) g[i * NL + l] = v; }, inBand = (l, c, w) => Math.abs(l + .5 - c) < w / 2;
     let c = NL / 2 - .5, i = 0, dir = 1, lastP = '', W = NL; const mark = (i, w) => { if (i >= 0 && i < N) { this.safe[i] = c; this.wid[i] = w; } }, step = (q, w) => { c += q; const lo = w / 2, hi = NL - w / 2; if (c < lo) { c = lo * 2 - c; dir = 1; } if (c > hi) { c = hi * 2 - c; dir = -1; } c = clamp(c, lo, hi); mark(i, w); }, D = () => { const p = st.endless ? Math.min(1, i * TL / 14000) : i / N; return lerp(st.d[0], st.d[1], Math.min(1, p * 1.1)); };
     const pad = () => { const l = Math.floor(c); for (let k = 0; k < 2; k++) if (this.get(i + k, l) === 0) set(i + k, l, PAD); }, bag = st.pat.flatMap(([k, n]) => Array(n).fill(k)), start = 30, end = N - 9;
