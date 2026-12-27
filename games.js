@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "309";
+window.GAMES_VERSION = "310";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1362,5 +1362,15 @@ window.GAMES = [
     emoji: "🚦",
     color: "#0b4ea2",
     accent: "#ffd400"
+  },
+  {
+    id: "road-rage-king",
+    title: "ROAD RAGE KING",
+    description: "夕暮れの高速道路を、怒るほど巨大化する煽り車から逃げる3Dアクション。大きなバックミラーで背後の怪物を見ながら、追い抜いた車を盾にして車間を開け、3km先の安全地帯を目指す。赤い帯は突進の合図、ブーストで一気に引き離せ。最後は3倍の怪物になる。",
+    path: "games/road-rage-king/index.html",
+    noAudioHelper: true,
+    emoji: "😡",
+    color: "#2a0a10",
+    accent: "#ff2a17"
   }
 ];
