@@ -118,7 +118,7 @@ window.CATALOG = {
 "kanpai-king":["food","l","酔うほどふらつく乾杯","ビール 乾杯 居酒屋 飲み会 酒"],
 "snowball-pitch-king":["sport","s","雪玉を10km先へ","雪 雪玉 雪合戦 投手 野球 雪だるま 冬"],
 "propose-king":["skill","lq","80cm手前で止まれ","プロポーズ 結婚 指輪 恋愛"],
-"sneeze-king":["chaos","sle","くしゃみでビルがドミノ倒し","くしゃみ 花粉 王様 破壊 ドミノ ビル 新聞"],
+"sneeze-king":["sky","lsv","くしゃみの反動で東京を飛べ","くしゃみ 花粉 飛ぶ 飛行 東京 ビル 音速 破壊 コンボ 距離"],
 "shuriken-king":["battle","s","千刃嵐で影忍を討て","手裏剣 忍者 にんじゃ 城"],
 "crocodile-king":["skill","q","ワニの口から宝石を","ワニ 鰐 宝石 度胸 沼"],
 "neon-jump-king":["sport","qe","光る縄のリズム縄跳び","縄跳び なわとび リズム ネオン"],
