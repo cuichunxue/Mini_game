@@ -74,7 +74,7 @@ class Tube {
         const q = n * 4, a4 = T.a.array, b4 = T.b.array; a4[q] = th; a4[q + 1] = sc; a4[q + 2] = k; a4[q + 3] = ms; b4[q] = S.go ? clamp(1 + tau * 1.5, 0, 1) * (tau > 0 ? Math.max(0, 1 - tau * .3) : 1) : 0; b4[q + 1] = h; b4[q + 2] = l & 1; b4[q + 3] = tau > 0 ? 1 : 0;
       }
     }
-    for (const T of this.M) { T.m.count = T.n; T.m.instanceMatrix.needsUpdate = T.a.needsUpdate = T.b.needsUpdate = true; } { const L = tr.len - 3; this.gate.visible = !tr.st.endless && Math.abs(L - S.p.s) < 480; if (this.gate.visible) { const q = basis(L); this.gate.matrix.set(q.rx, -q.fx, q.ux, q.x, 0, -q.fy, q.uy, q.y, q.rz, -q.fz, q.uz, q.z, 0, 0, 0, 1); this.gate.matrixWorldNeedsUpdate = true; } } this.hoop.count = hp; this.hoop.instanceMatrix.needsUpdate = true;
+    for (const T of this.M) { T.m.count = T.n; T.m.instanceMatrix.needsUpdate = T.a.needsUpdate = T.b.needsUpdate = true; } { const n = Math.min(3, Math.floor((S.p.s + 6) / tr.len * 3) + 1), L = tr.len * n / 3 - 3; this.gate.visible = !tr.st.endless && Math.abs(L - S.p.s) < 480; if (this.gate.visible) { const q = basis(L); this.gate.matrix.set(q.rx, -q.fx, q.ux, q.x, 0, -q.fy, q.uy, q.y, q.rz, -q.fz, q.uz, q.z, 0, 0, 0, 1); this.gate.matrixWorldNeedsUpdate = true; } } this.hoop.count = hp; this.hoop.instanceMatrix.needsUpdate = true;
   }
 }
 const EU = new T3.Euler();
