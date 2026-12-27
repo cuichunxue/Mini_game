@@ -46,6 +46,7 @@ THE SOFTWARE.
 | Yuji Syuku | Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji) | `games/shuriken-king/` |
 | Archivo Black | Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack) | `games/snow-drift-king/` |
 | Anton | Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git) | `games/rugby-king/` |
+| Noto Sans CJK JP | Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' | `games/word-fight-king/glyphs.js`（文字の輪郭を立体の形に変換したもの） |
 
 このほか、一部のゲームは Google Fonts のフォントを読み込んでいます（ファイルはこのリポジトリに含みません）。
 

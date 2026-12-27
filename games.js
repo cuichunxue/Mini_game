@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "303";
+window.GAMES_VERSION = "304";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1061,6 +1061,16 @@ window.GAMES = [
     emoji: "🚓",
     color: "#12306e",
     accent: "#ff4436"
+  },
+  {
+    id: "word-fight-king",
+    title: "WORD FIGHT KING",
+    description: "口から飛び出す巨大な文字で殴り合う、60秒の口喧嘩バトル。タップで小さい言葉を連打、長押しで巨大な言葉を溜めて発射。相手の言葉は自分の言葉で撃ち落とせる。頭や腹をねらい、当たる寸前に撃ち返して防ぎ、怒りがたまったら必殺の「ああああ！」で街の向こうまで吹き飛ばせ。連打型、溜め型、防御型の3人と対戦。",
+    path: "games/word-fight-king/index.html",
+    noAudioHelper: true,
+    emoji: "🗯️",
+    color: "#16224f",
+    accent: "#ffc21a"
   },
   {
     id: "one-cut-kebab",
