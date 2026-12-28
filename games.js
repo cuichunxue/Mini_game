@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "319";
+window.GAMES_VERSION = "320";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -286,7 +286,7 @@ window.GAMES = [
   {
     id: "dodge-king",
     title: "DODGE KING",
-    description: "避けろ！捕れ！投げ返せ！ 個性派8チームに挑む本格3Dドッジボール。金色のタイミングで投げ、神キャッチで必殺FIRE BALL。連勝モードとリプレイつき。",
+    description: "避けろ！捕れ！投げ返せ！ 個性派8チームに挑む本格3Dドッジボール。金色のタイミングで投げ、神キャッチで必殺FIRE BALL。勝った相手には「鬼」で再挑戦。連勝モードとリプレイつき。",
     path: "games/dodge-king/index.html",
     emoji: "🏐",
     color: "#1f6f8b",
