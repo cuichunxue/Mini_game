@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "318";
+window.GAMES_VERSION = "319";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1392,5 +1392,15 @@ window.GAMES = [
     emoji: "🍢",
     color: "#2a0f08",
     accent: "#e2331c"
+  },
+  {
+    id: "amber-king",
+    title: "AMBER KING",
+    description: "落とした樹脂で昆虫を閉じ込め、5000万年後の琥珀を磨き上げる3Dゲーム。長押しで磨くほど値段は上がるが、熱がたまれば割れ、削りすぎれば化石に届いて0円。どこで止めて鑑定する？ 成功も失敗も琥珀図鑑に残る。",
+    path: "games/amber-king/index.html",
+    noAudioHelper: true,
+    emoji: "🟠",
+    color: "#10251b",
+    accent: "#ffb531"
   }
 ];
