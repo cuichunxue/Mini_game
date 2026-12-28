@@ -48,6 +48,7 @@ THE SOFTWARE.
 | Archivo Black | Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack) | `games/snow-drift-king/` |
 | Anton | Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git) | `games/rugby-king/` |
 | Noto Sans CJK JP | Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' | `games/word-fight-king/glyphs.js`（文字の輪郭を立体の形に変換したもの） |
+| Montserrat | Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git) | `games/nova-strike/sport.woff`（ライセンス本文は `games/nova-strike/OFL.txt`） |
 | Bangers | Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers) | `games/sneeze-king/vendor/`（ライセンス本文も同梱） |
 | Lilita One | Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One" | `games/sneeze-king/vendor/`（ライセンス本文も同梱） |
 

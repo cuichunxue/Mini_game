@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "320";
+window.GAMES_VERSION = "321";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1402,5 +1402,15 @@ window.GAMES = [
     emoji: "🟠",
     color: "#10251b",
     accent: "#ffb531"
+  },
+  {
+    id: "nova-strike",
+    title: "NOVA STRIKE",
+    description: "地球の軌道で敵の艦隊を迎え撃つ3Dシューティング。ドラッグで飛び、ロールでかわし、ゲージがたまればNOVA BURSTで一掃。3ウェーブ目は巨大戦艦ガルーダが待つ。15の惑星をめぐる自由飛行つき。",
+    path: "games/nova-strike/index.html",
+    noAudioHelper: true,
+    emoji: "🚀",
+    color: "#020712",
+    accent: "#ff5727"
   }
 ];
