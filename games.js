@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "321";
+window.GAMES_VERSION = "322";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1412,5 +1412,15 @@ window.GAMES = [
     emoji: "🚀",
     color: "#020712",
     accent: "#ff5727"
+  },
+  {
+    id: "zipper-king",
+    title: "ZIPPER KING",
+    description: "パンパンのスーツケースを閉める1ボタンゲーム。赤いつまみを長押しで引き、シャツの袖やクマの耳が挟まったら離す。張力が100%になるとパンク！閉めきるまでのタイムを競う。",
+    path: "games/zipper-king/index.html",
+    noAudioHelper: true,
+    emoji: "🧳",
+    color: "#a6e6ed",
+    accent: "#ff5146"
   }
 ];

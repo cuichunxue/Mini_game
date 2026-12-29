@@ -1,0 +1,215 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<!-- (c) 2026 Sai. All rights reserved. 無断での複製・改変・再配布・転載・販売を禁じます（同梱の第三者素材を除く）。
+     No copying, modification, redistribution or sale without permission. https://cuichunxue.github.io/Mini_game/terms.html -->
+<meta name="copyright" content="(c) 2026 Sai. All rights reserved.">
+<link rel="license" href="https://cuichunxue.github.io/Mini_game/terms.html"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"><title>ZIPPER KING</title><meta name="description" content="パンク寸前のスーツケースを、挟まないように閉める。長押しと離すだけの1ボタンゲーム。">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142e4a;background:#a6e6ed;font: bold 16px system-ui,sans-serif;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header{position:absolute;top:max(16px,env(safe-area-inset-top));left:4%;right:4%;display:flex;gap:10px;align-items:center;pointer-events:none}button,#best{color:#122f4a;border:2.5px solid #19364c;background:#fffdf0;box-shadow:0 3px #18364b;border-radius:24px;height:44px;min-width:44px;font:bold 21px system-ui;cursor:pointer;pointer-events:auto}button:active{transform:translateY(3px);box-shadow:none}#best{display:flex;gap:9px;align-items:center;margin-right:auto;font-size:15px;padding:0 15px;cursor:default}#sound{display:grid;place-items:center}dialog{border:4px solid #173553;border-radius:25px;max-width:min(92%,400px);background:#fffdf1;color:inherit;text-align:center;box-shadow:0 7px #173553;padding:24px}dialog::backdrop{background:#14335366}h2{margin:0;font-size:27px}p{line-height:1.8;white-space:pre-line}dialog button{background:#ffcb39;padding:0 28px;font-size:18px}#share{font-size:15px;background:white;margin:10px auto 0}
+
+html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+header{top:calc(env(safe-area-inset-top) + 10px);left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+@media(max-height:500px),(max-width:355px){header{gap:6px;top:calc(env(safe-area-inset-top) + 5px)}header button,#best{height:35px;min-width:35px;font-size:16px}#best{font-size:13px;padding:0 9px}dialog{padding:12px}dialog p{font-size:14px;line-height:1.4;margin:9px 0}dialog h2{font-size:20px}dialog button{height:36px;font-size:16px}}
+</style>
+<canvas aria-label="スーツケースの赤い取っ手を長押し。張力が高くなったら離す。スペースキーでも操作できます。"></canvas>
+<header><div id="best">🏆 <span id="record">BEST　--</span></div><button id="sound" aria-label="効果音切り替え"></button><button id="help" aria-label="遊び方">?</button></header>
+<dialog><h2></h2><p></p><button id="ok"></button><br><button id="share">記録を共有</button></dialog>
+<script>
+const $=q=>document.querySelector(q),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),ink='#15324d',iv='#fffbed',yellow='#ffca35',red='#ff5146'
+let W,H,S,Y,X,progress=0,stress=0,down=false,started=false,end='',time=0,particles=[],last=performance.now(),finish=0,best=0,muted=false,ctx,px=0,boost=0,pid=null,clock=0
+try{best=+localStorage.zipTime||0}catch{}
+function record(){$('#record').textContent='BEST　'+(best?best.toFixed(2)+' s':'--')}record()
+function volume(){$('#sound').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" stroke="'+ink+'" stroke-width="2.5" fill="none" stroke-linecap="round"><path fill="'+ink+'" d="M3 9H7L12 5V19L7 15H3Z"/><path d="'+(muted?'M16 9L22 15M22 9L16 15':'M16 9Q19 12 16 15M19 5Q25 12 19 19')+'"/></svg>'}volume()
+$('#sound').onclick=()=>{muted=!muted;volume();audio();beep(650,.06)}
+function audio(){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume()}catch{}}
+function beep(f,d){if(!ctx||muted)return;let o=ctx.createOscillator(),a=ctx.createGain();o.type='triangle';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.52,ctx.currentTime+d);a.gain.setValueAtTime(.16,ctx.currentTime);a.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(a).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}
+let meterY,meterScale,spare,compact
+function size(){
+ const v=window.visualViewport,body=document.body,css=getComputedStyle(body)
+ W=Math.floor(Math.min(innerWidth,v?.width||innerWidth));H=Math.floor(Math.min(innerHeight,v?.height||innerHeight))
+ body.style.width=W+'px';body.style.height=H+'px'
+ const r=Math.min(2,devicePixelRatio||1)
+ c.width=Math.round(W*r);c.height=Math.round(H*r);g.setTransform(c.width/W,0,0,c.height/H,0,0)
+ const L=parseFloat(css.paddingLeft),R=parseFloat(css.paddingRight),width=W-L-R
+ compact=H<500&&width>500
+ const top=compact?parseFloat(css.paddingTop)+5:$('header').getBoundingClientRect().bottom+9
+ const usable=H-top-parseFloat(css.paddingBottom)-12
+ X=L+width/2
+ meterScale=Math.min((width-18)/640,Math.max(.62,usable/810),1.35)
+ const room=usable-128*meterScale
+ S=Math.min(width/722,room/641,1.43)
+ spare=Math.max(0,room-641*S)
+ Y=top+392*S+spare*.61
+ meterY=Y+241*S+spare*.18
+}
+size();onresize=size;window.visualViewport?.addEventListener('resize',size);window.addEventListener('pageshow',size)
+function fill(color,line=0,stroke=ink){g.fillStyle=color;g.fill();if(line){g.lineWidth=line;g.strokeStyle=stroke;g.stroke()}}
+function box(x,y,w,h,r,col,l=0,stroke){g.beginPath();g.roundRect(x,y,w,h,r);fill(col,l,stroke)}
+function oval(x,y,w,h,col,l=0,stroke){g.beginPath();g.ellipse(x,y,w,h,0,0,7);fill(col,l,stroke)}
+function shape(d,col,l=0,stroke){let p=new Path2D(d);g.fillStyle=col;g.fill(p);if(l){g.strokeStyle=stroke||ink;g.lineWidth=l;g.stroke(p)}}
+function line(d,col=ink,w=4){g.strokeStyle=col;g.lineWidth=w;g.stroke(new Path2D(d))}
+function at(x,y,a,fn){g.save();g.translate(x,y);g.rotate(a);fn();g.restore()}
+function label(t,x,y,z,col=ink,outline=0,stroke=iv){g.textAlign='center';g.textBaseline='middle';g.font='1000 '+z+'px Arial, sans-serif';if(outline){g.lineWidth=outline;g.strokeStyle=stroke;g.strokeText(t,x,y)}g.fillStyle=col;g.fillText(t,x,y)}
+function sky(){
+let grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#8edcef');grad.addColorStop(.7,'#c4f2ef');grad.addColorStop(1,'#a8e6e4');g.fillStyle=grad;g.fillRect(0,0,W,H)
+for(let i=0;i<12;i++)at((i*347+clock*4)%(W+340)-170,H*(.16+(i*.37)% .68),0,()=>{g.globalAlpha=.55;let k=.5+i%4*.21;g.scale(k,k);for(let [x,y,r] of [[-55,0,29],[0,-16,46],[45,0,28],[77,10,18]])oval(x,y,r,r,iv);box(-97,9,200,20,10,iv)})
+g.save();g.setLineDash([9,10]);line('M-20 '+H*.72+' Q'+W*.15+' '+H*.72+' '+W*.2+' '+H*.39+' T'+(W+30)+' '+H*.23,'#ffffffb0',3);g.restore()
+at(X+306*S,Y-261*S,.28,()=>{g.scale(S*.86,S*.86);shape('M-48 2L-26 -4L-8 -39L3 -40L-5 -5L30 -5L39 -17L45 -17L41 0L45 17L39 17L30 5L-5 5L3 40L-8 39L-26 4Z',iv,3);})
+}
+function logo(){
+at(-2,-282-spare*.34/S,-.045,()=>{g.transform(1,0,-.12,1,0,0);for(let [y,l,col] of [[10,15,ink],[0,14,ink],[0,5,iv]]){label('ZIPPER',-105,y,83,col===ink?ink:iv,l,ink);label('KING',140,y,83,col===ink?ink:yellow,l,ink)}
+at(174,-64,.14,()=>{shape('M-36 -25L-15 -11L0 -35L16 -11L36 -25L29 6H-29Z',yellow,5);for(let [x,y] of [[-36,-25],[0,-35],[36,-25]])oval(x,y,5,5,yellow,3);line('M-24 -1H24',iv,3)})})
+}
+function sticker(x,y,r){at(x,y,r,()=>{box(-59,-38,118,76,9,iv,3);box(-53,-32,106,64,5,'#61cdd3',2);oval(25,-11,14,14,'#ff6452');shape('M-49 17L-12 -24L24 17Z','#4475bd',3);shape('M-29 -5L-12 -24L4 -5L-6 -9L-12 -4L-18 -10Z',iv);box(-52,12,104,19,2,iv);label('JAPAN',0,22,17)})}
+function patch(){at(194,-98,.18,()=>{oval(0,0,48,48,iv,3);oval(0,0,41,41,'#ff845a',2);oval(9,-6,25,25,'#ffd953');g.save();g.clip();g.restore();line('M-33 19Q0 12 33 19M-25 27H22','#15586c',5);line('M-10 14Q-4 -8 -12 -21',ink,6);for(let i=-2;i<=2;i++)at(-12,-21,i*.88,()=>shape('M0 0Q11 -13 24 3Q10 -1 0 0',ink))})}
+function cloth(i){let a=i%4,col=['#ff675c','#6bd5b1','#9f89e5','#ff9f42'][a];box(-85,-50,170,100,29,col,5);g.save();g.clip();if(a%2===0){for(let j=-90;j<100;j+=32)box(j,-50,12,100,1,iv)}else{for(let j=-60;j<90;j+=39)for(let k=-29;k<50;k+=35)oval(j,k,7,7,iv)}g.restore();line('M-70 23Q-40 39 27 26','#132e4a47',5)}
+function bear(){for(let x of [-35,35]){oval(x,-32,19,19,'#c48149',4);oval(x,-32,10,10,'#f2b578')}oval(0,1,49,46,'#d59253',4);oval(0,15,22,17,'#ffe1a8');for(let x of [-18,18])oval(x,-5,4,6,ink);oval(0,9,7,5,ink);line('M0 12V17Q-6 25 -11 18M0 17Q6 25 11 18',ink,3)}
+
+let items,idx,stuck,snap,pop,offset,impact
+function pack(){
+ offset=Math.floor(Math.random()*4)
+ items=[.23+Math.random()*.1,.66+Math.random()*.09].map((p,i)=>({p,name:i?'クマの耳':'シャツの袖',force:.54+.12*Math.random()}))
+ idx=0; stuck=false; snap=0; pop=-5; impact=0
+}
+pack()
+function release(){
+ stop()
+ if(!stuck||end)return
+ stuck=false; idx++; pop=clock; snap=.125
+ stress=Math.max(0,stress-.4); beep(1120,.15)
+}
+function sleeve(){
+ shape('M-15 -9Q10 -8 28 -34L69 -50L84 -9Q37 3 16 23L-12 21Z','#fa637d',5)
+ line('M50 -39L65 -5M40 -35L54 -1',iv,6)
+ box(-17,-12,26,37,6,iv,4)
+}
+function obstacles(){
+ items.forEach(({p},i)=>{
+ let t=i<idx?(clock-pop)/.22:0
+ if(i<idx-1||t>=1)return
+ let caught=stuck&&idx===i, strain=caught?stress:0
+ let x=p*610-305
+ at(x+52*t,7+25*t,0,()=>{
+ g.scale(1-t,1-t)
+ if(i===0){
+ g.scale(1+strain*.54,1-strain*.25);sleeve()
+ }else{
+ at(36+23*strain,31+10*strain,-.12+strain*.38,bear)
+ if(caught){oval(5,2,22+9*strain,17,'#c48149',4);oval(5,2,13,9,'#f2b578')}
+ }
+ if(caught)for(let a of [-2.1,-1.55,-1])at(0,-28,a,()=>line('M13 0H35',red,8))
+ })
+ })
+}
+function crash(){
+ let t=clock-finish
+ if(t<.41)return
+ let u=Math.min(1,(t-.41)*3.2)
+ if(u===1&&!impact){impact=1;beep(94,.2)}
+ at(90*(1-u),-80+70*u,-.28*u,()=>{
+ let z=.5+u*2.72+Math.sin(u*Math.PI)*.5;g.scale(z,z);bear()
+ for(let x of [-18,18])at(x,-5,0,()=>line('M-6 -6L6 6M6 -6L-6 6',ink,4))
+ })
+ if(t>.89)at(0,-330+335*Math.min(1,(t-.89)*5),.16,()=>{
+ shape('M-156 -75H156L141 -16Q67 -20 46 68H-46Q-67 -20 -141 -16Z','#fff5eb',7)
+ for(let x of [-108,-54,0,54,108])oval(x,-35,9,9,red)
+ for(let x of [-50,0,50])oval(x,3,9,9,red)
+ oval(0,42,9,9,red);box(-158,-89,316,31,7,'#79d9eb',6)
+ line('M-150 -74H150',iv,5);label('ボンッ！',0,-192,53,red,10,iv)
+ })
+}
+function luggage(){
+let p=progress,x=-305+610*p,open=end==='lost'?100:(1-p)*57+stress*31;g.scale(1,1+(end?0:stress**3*.075))
+let tilt=end==='lost'?-.13:0
+oval(0,202,342,25,'#23567535')
+for(let i of [-1,1]){box(i*246-26,144,52,62,17,'#2c4662',5);box(i*246-14,180,28,22,9,ink);box(i*246-10,185,20,6,3,'#58718b')}
+box(-332,-90,664,262,53,'#d48724',6)
+box(-334,-70,668,227,48,'#ffb624',5)
+box(-321,-40,642,185,39,'#713b39',5)
+g.save();g.beginPath();g.roundRect(-317,-90,634,221,26);g.clip()
+for(let i=0;i<6;i++)at(-271+i*111,15+(i%2)*12,i%2?.18:-.15,()=>cloth(i+offset))
+
+g.restore()
+let d=end==='lost'?1:0
+function seam(t){return Math.max(0,Math.min(1,(t-x)/118))*Math.min(1,(326-t)/56)*open}
+for(let side of [-1,1]){
+g.save();if(side<0){g.translate(0,-d*90);g.rotate(tilt)}
+let path='M-330 7';for(let t=-330;t<=330;t+=5)path+='L'+t+' '+(7+side*seam(t))
+path+=side<0?'L330 -82Q330 -151 260 -151H-260Q-330 -151 -330 -82Z':'L330 104Q330 169 264 169H-264Q-330 169 -330 104Z'
+shape(path,side<0?'#ffd443':'#ffbb29',6)
+g.save();g.clip(new Path2D(path));for(let j=-270;j<=270;j+=90){box(j-15,side<0?-132:22,30,115,15,'#df891f');box(j-12,side<0?-130:18,26,112,13,'#ffdf58');box(j-10,side<0?-124:19,19,108,10,'#ffc02b')}
+if(side<0){line('M-315 -95Q-309 -139 -255 -139H251Q297 -139 311 -109','#fff391',8);sticker(-191,-99,-.18);patch()}
+else{line('M-304 129Q-290 156 -249 156H249Q282 156 300 136','#e89417',8);box(-103,92,206,44,13,'#e3991e',3);for(let i of [-1,1])box(i*86-15,91,30,38,7,'#49617a',4);box(-81,95,162,29,11,ink,3);box(-74,99,148,7,3,'#506780')}
+g.restore()
+let track='M-328 7';for(let t=-328;t<=328;t+=4)track+='L'+t+' '+(7+side*(seam(t)+6));line(track,ink,21)
+for(let t=-322+(side+1)*3;t<326;t+=12){
+ let age=end==='lost'?clock-finish-Math.abs(t-x)/1800:-1
+ let y=7+side*(seam(t)+6)
+ if(age<0)box(t-4,y-5,8,10,2,'#d7e5ed')
+ else if(age<.6)at(t+age*t*.32,y+side*age*520+340*age*age,age*t,()=>box(-6,-8,12,16,2,iv,2))
+}
+g.restore()}
+if(!end){
+ obstacles()
+ if(clock-pop<.38)label('スルッ！',x-25,-69-(clock-pop)*90,34,'#008765',8,iv)
+ if(stuck)x+=stress*8
+at(x,7,0,()=>{box(-25,-24,50,48,10,'#8da8ba',5);box(-19,-19,38,28,7,'#e8f4fa',3);at(0,2,-.18+Math.sin(clock*4)*.06,()=>{box(-21,1,42,79,13,red,5);box(-11,31,22,34,6,'#ffdb82',4);line('M-12 13H12','#ffb8a9',4)})})
+if(!started)for(let i=0;i<3;i++){let t=x+53+i*23+Math.sin(clock*5)*6;line('M'+t+' -6l12 13 -12 13',ink,11);line('M'+t+' -6l12 13 -12 13',iv,5)}
+}
+}
+function draw(){
+sky();g.save();g.translate(X,Y);g.scale(S,S);g.lineJoin=g.lineCap='round';logo()
+if(!end){let txt=!started?'赤いつまみを右に引こう！':stuck?items[idx].name+'が挟まった！ 離して！':snap?'抜けた！':!down?'つまみを長押しで続けよう':stress>.69?'危険！ 指を離して！':progress>.88?'あと少し！':'その調子！'
+label(txt,0,-193-spare*.13/S,Math.max(29,Math.min(16,36*S)/S),stuck||stress>.69?red:ink,7,iv)}
+at(stress>.7&&down?Math.sin(clock*83)*5:0,0,0,()=>{g.save();luggage();g.restore()})
+for(let q of particles)at(q.x,q.y,q.a,()=>{g.scale(q.s,q.s);if(q.i===6)bear();else if(q.i<6)cloth(q.i);else box(-6,-11,12,22,2,[red,yellow,'#4475bd','#28be91'][q.i%4])})
+if(end==='lost')crash();g.restore()
+let k=meterScale
+g.save();g.translate(X,meterY);g.scale(k,k);g.lineJoin='round'
+for(let i=0;i<2;i++){let a=i?18:-310,v=i?stress:progress;label(i?'張力':'進み具合',a+57,12,24);label(Math.floor(v*100)+'%',a+241,12,28,i&&v>.69?'#cd352c':ink);box(a,35,292,29,14,iv,4);if(v>0)box(a+5,40,282*v,19,9,i?(v>.69?red:'#ff9d32'):'#18bd96');if(i)box(a+201,36,4,26,2,ink)}
+label(started?time.toFixed(2)+' s':'長押しでもOK！ 挟まったら離そう',0,104,23);g.restore()
+}
+document.addEventListener('visibilitychange',()=>{stop();last=performance.now()});function stop(){down=false;pid=null;boost=0}
+function press(){if(end||dlg.open)return;audio();down=started=true}
+c.onpointerdown=e=>{
+ if(down||end||dlg.open||e.button!==0)return
+ let x=X+S*(610*progress-298)
+ if(Math.abs(e.clientX-x)>Math.max(32,S*58)||Math.abs(e.clientY-Y-35*S)>Math.max(40,70*S))return
+ pid=e.pointerId;c.setPointerCapture(pid);px=e.clientX;press()
+}
+c.onpointermove=e=>{if(e.pointerId===pid&&down){boost=Math.min(.18,Math.max(0,boost+(e.clientX-px)/(610*S)));px=e.clientX}}
+c.onpointerup=e=>{if(e.pointerId===pid)release()};c.onpointercancel=c.onlostpointercapture=e=>{if(e.pointerId===pid)stop()}
+onblur=stop;onkeydown=e=>{if(e.code==='Space'&&!dlg.open){e.preventDefault();if(!e.repeat&&!down)press()}};onkeyup=e=>{if(e.code==='Space'&&pid===null)release()}
+function popup(title,desc,action){$('h2').textContent=title;$('p').textContent=desc;$('#ok').textContent=action;$('#share').hidden=!end;dlg.showModal()}
+$('#help').onclick=()=>{stop();popup('遊び方','赤いつまみを長押し。右に引くと加速！\n袖やクマの耳が挟まったら離そう。外れると一気に進むよ。\n張力が100%になるとパンク！\nPCではスペースキーでも遊べます。','戻る')}
+$('#ok').onclick=()=>dlg.close()
+dlg.onclose=()=>{if(end){started=false;end='';time=progress=stress=0;particles=[];finish=0;pack()}$('#share').textContent='記録を共有'}
+$('#share').onclick=async()=>{let text='ZIPPER KING　'+$('h2').textContent+'　'+(end==='won'?time.toFixed(2)+'秒':Math.floor(progress*100)+'%')+'\nhttps://cuichunxue.github.io/Mini_game/#/play/zipper-king';try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('#share').textContent='コピーしました'}}catch(e){if(e.name!=='AbortError')$('#share').textContent=text}}
+function over(win){stop();$("#help").disabled=true;end=win?'won':'lost';finish=clock;let fresh=win&&(!best||time<best);if(fresh){best=time;record();try{localStorage.zipTime=time}catch{}}
+beep(win?1450:130,.4)
+particles=Array.from({length:win?80:20},(_,i)=>({i:win?i+7:i%6,x:Math.random()*440-220,y:5,vx:Math.random()*650-325,vy:-300-Math.random()*550,s:win?1:.42+Math.random()*.46,a:0}))
+setTimeout(()=>{$("#help").disabled=false;popup(win?(fresh?'ベスト更新！':'ぴったり閉まった！'):'パンク！',win?'クリアタイム　'+time.toFixed(2)+' 秒':'あと '+Math.ceil((1-progress)*100)+'% で成功！\n'+(stuck?items[idx].name+'が挟まったら離そう！':'赤くなる前に一度離そう！')+'','もう一度')},win?850:1720)}
+function tick(now){let dt=Math.max(0,Math.min(.5,(now-last)/1000));last=now;clock+=dt
+for(let left=dt;left>0&&started&&!end&&!dlg.open&&!document.hidden;left-=1/120){let dt=Math.min(left,1/120);
+time+=dt
+if(snap>0){
+ let step=Math.min(snap,dt*1.05);progress+=step;snap-=step;stress=Math.max(0,stress-dt*.78);boost=0
+}else if(down){
+ let old=progress,extra=Math.min(dt*1.45,boost)
+ boost-=extra
+ if(stuck){
+ stress+=dt*items[idx].force+extra*.65
+ }else{
+ progress=Math.min(items[idx]?.p??1,progress+dt*.22+extra)
+ stress+=dt*.19+extra*1.24
+ if(items[idx]&&progress>=items[idx].p){stuck=true;boost=0;beep(190,.11)}
+ }
+ stress=Math.min(1,stress)
+
+if(Math.floor(old*76)!==Math.floor(progress*76))beep(stuck?320:690,.039)
+if(stress>=1)over(false);else if(progress>=1)over(true)
+}else stress=Math.max(0,stress-dt*.78)}
+for(let q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=1200*dt;q.a+=q.vx*.018*dt}
+draw();requestAnimationFrame(tick)}requestAnimationFrame(tick)
+</script></html>
