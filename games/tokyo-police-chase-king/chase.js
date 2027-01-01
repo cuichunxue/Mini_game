@@ -118,6 +118,7 @@ class Chase {
   skill(d) { this.tech = clamp(this.tech + d, 0, 20); }
   yelp() { if (this.ye > 0 || this.over || this.p.down) return false; this.ye = 7; this.yeT = 2.6; this.emit('yelp', {}); return true; }
   end(why) { if (this.over || this.god && why !== 'clear') return; this.over = why; this.endT = this.t; const e = this.e; if (why === 'clear') { this.G = 100; e.act = null; e.vs = e.v; e.xs = e.x; e.brake = 1; this.sf = e.s + e.v * e.v / 7; /* 路肩に寄って止まる位置 */ } this.emit('over', { why }); }
+  hpc() { const h = this.p.hp; return h >= 99 ? 100 : Math.ceil(h); } // 画面に出す車体の残り。100と出るときは必ず満点にする（軽くかすった程度は無傷の扱い）
   hurt(d) { const p = this.p; if (this.over || this.god) return; p.hp = Math.max(0, p.hp - d * .52); this.combo = 0; }
   fall(sg, k = 1) { const p = this.p; if (p.down || p.inv > 0 || this.over) return; p.down = 1.7; p.ds = sg || 1; this.falls++; this.skill(-4); this.hurt(12 * k); this.emit('down', { sg }); if (p.hp <= 0) this.end('down'); }
   step(i) {
@@ -171,7 +172,7 @@ class Chase {
     else { const rv = p.vx - c.vx, into = Math.max(0, -rv * sg); p.x += sg * ox; p.vx = c.vx + sg * (into * .5 + .6); if (new_) { this.hits++; if (civ) this.civ++; this.skill(-1.5); this.hurt(c.foe ? .8 + into * .3 : 1.5 + into * .7); p.wob = Math.min(.9, .2 + into / 12); this.emit('hit', { f: clamp(into / 12, .15, .7), x: (p.x + c.x) / 2, s: p.s, c, side: 1, civ }); if (!c.foe && into > 16) this.fall(sg, .8); } c.inv = .6; if (c.foe && this.e.act && this.e.act.k === 'ram') this.e.act.t = 0; } }
   /* 100点: 確保30 安全30 技術20 時間10 損傷10 */
   score() {
-    const cl = this.over === 'clear', T = this.clock(), b = { cap: cl ? 30 : Math.round(this.G * .2), safe: Math.max(0, 30 - this.civ * 6), tech: Math.round(this.tech), time: cl ? clamp(10 - Math.max(0, Math.ceil((T - 194) / 3)), 0, 10) : 0, dmg: Math.round(this.p.hp / 10 - (this.p.hp < 100 && this.p.hp > 95 ? .5 : 0)) }; if (!cl) { b.safe = Math.round(b.safe * this.G / 100); b.tech = Math.round(b.tech * this.G / 100); b.dmg = this.over === 'down' ? 0 : Math.round(b.dmg * this.G / 100); }
+    const cl = this.over === 'clear', T = this.clock(), b = { cap: cl ? 30 : Math.round(this.G * .2), safe: Math.max(0, 30 - this.civ * 6), tech: Math.round(this.tech), time: cl ? clamp(10 - Math.max(0, Math.ceil((T - 194) / 3)), 0, 10) : 0, dmg: this.hpc() === 100 ? 10 : Math.min(9, Math.round(this.p.hp / 10)) }; if (!cl) { b.safe = Math.round(b.safe * this.G / 100); b.tech = Math.round(b.tech * this.G / 100); b.dmg = this.over === 'down' ? 0 : Math.round(b.dmg * this.G / 100); }
     b.total = b.cap + b.safe + b.tech + b.time + b.dmg; b.rank = b.total >= 100 ? 'SSS' : b.total >= 95 ? 'SS' : b.total >= 90 ? 'S' : b.total >= 80 ? 'A' : 'B'; return b; }
   clock() { return 13.6 + Math.max(0, (this.endT || this.t) - (this.started || this.t)); }
 }
