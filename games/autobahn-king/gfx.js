@@ -10,11 +10,16 @@ const glowTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32
 
 /* ---------- 車両 ---------- */
 const carGeo = {};
-function unpack(o) { const b = atob(o.b), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); o.b = ''; const B = u.buffer, out = {};
-  for (const q of o.parts) { const n = q.nv, p = new Int16Array(B, q.p, n * 4), r = new Int8Array(B, q.q, n * 4), P = new Float32Array(n * 3), N = new Float32Array(n * 3), M = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = p[i * 4 + k] / 1e4; N[i * 3 + k] = r[i * 4 + k] / 127; } M[i * 2] = r[i * 4 + 3]; M[i * 2 + 1] = p[i * 4 + 3] / 32767; }
-    const d = out[q.n] = { c: V3(...q.c), P, N, M, idx: new Uint16Array(B.slice(q.i, q.i + q.ni * 2)) }; if (q.m) d.morph = q.m.map(([a, b]) => { const x = new Int16Array(B, a, n * 4), y = new Int8Array(B, b, n * 4), D = new Float32Array(n * 3), E = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { D[i * 3 + k] = x[i * 4 + k] / 1e4; E[i * 3 + k] = y[i * 4 + k] / 63; } return [D, E]; }); }
-  return out; }
+function parseCar(buf) {
+  const dv = new DataView(buf); let i = 0; const parts = [];
+  for (let n = 0; n < 5; n++) {
+    const c = new Float32Array(buf, i, 3), a = dv.getUint32(i + 12, true), o = dv.getUint32(i + 16, true); i += 20;
+    const s = new Int16Array(buf, i, a * 8); i += 16 * a; const P = new Float32Array(a * 3), N = new Float32Array(a * 3), M = new Float32Array(a * 2);
+    for (let p = 0; p < a; p++) { for (let g = 0; g < 3; g++) { P[p * 3 + g] = s[p * 8 + g] / 1e4; N[p * 3 + g] = s[p * 8 + 3 + g] / 3e4; } M[p * 2] = s[p * 8 + 6]; M[p * 2 + 1] = s[p * 8 + 7] / 3e4; }
+    const idx = new Uint16Array(buf, i, o); i += o * 2 + o % 2 * 2; parts.push({ c: V3(c[0], c[1], c[2]), P, N, M, idx });
+  }
+  return parts;
+}
 const mkGeo = (P, N, M, I) => { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setAttribute('normal', new T3.BufferAttribute(N, 3)); g.setAttribute('mid', new T3.BufferAttribute(M, 2)); g.setIndex(new T3.BufferAttribute(I, 1)); return g; };
 /* 頂点クラスタリングによるLOD（遠景・影・反射用） */
 function simplify(parts, cell) {
@@ -39,7 +44,10 @@ const LAMPREF = `vec3 lampRef(vec3 r,float s,vec2 f,float tun,vec3 c){if(r.y<.02
 const ORG = { x: 0, y: 0, z: 0 }; /* 浮動原点: 描画座標は常に自車のまわり */
 const SH = {};
 
-function loadCar() { const p = unpack(window.RCAR), w = [p.wf, p.wr], tex = new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); tex.needsUpdate = true; const W = w.map(q => mkGeo(q.P, q.N, q.M, q.idx)); carGeo.apex = { tex, body: mkGeo(p.body.P, p.body.N, p.body.M, p.body.idx), wheels: [0, 0, 1, 1].map((k, i) => ({ c: V3(i % 2 ? -w[k].c.x : w[k].c.x, w[k].c.y, w[k].c.z), g: W[k], flip: i % 2 })), lod: simplify([p.body, { ...p.wf, c: w[0].c }, { ...p.wr, c: w[1].c }], .06) }; }
+const carOf = (parts, tex) => ({ tex, body: mkGeo(parts[0].P, parts[0].N, parts[0].M, parts[0].idx), wheels: parts.slice(1).map(q => ({ c: q.c, g: mkGeo(q.P, q.N, q.M, q.idx) })), lod: simplify(parts, .06) });
+/* 車の形は TOKYO HIGHWAY KING と共用 */
+function loadCar() { const b = atob(window.APEX37), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); window.APEX37 = ''; const tex = new T3.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); tex.needsUpdate = true; carGeo.apex = carOf(parseCar(u.buffer), tex); }
+async function loadExtra(t) { if (carGeo[t]) return; const [buf, tex] = await Promise.all([fetch(`../snow-drift-king/${t}.car?v=2`).then(r => { if (!r.ok) throw Error(t); return r.arrayBuffer(); }), new T3.TextureLoader().loadAsync(`../tokyo-highway-king-2/livery-${t}.webp`)]); tex.anisotropy = 4; await new Promise(r => setTimeout(r, 30)); const q = parseCar(buf); await new Promise(r => setTimeout(r, 30)); carGeo[t] = carOf(q, tex); }
 function carMat(type, paint, accent, livery) {
   const u = { uPaint: { value: new T3.Color(...paint) }, uAcc: { value: new T3.Color(...accent) }, uLiv: { value: carGeo[type].tex }, uLs: { value: 0 }, uLc: { value: new T3.Color(1, .8, .5) }, uTh: { value: 0 }, uTun: { value: 0 }, uOn: { value: livery ? 1 : 0 }, uBrake: { value: 0 }, uLamp: { value: 0 }, uDent: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) } };
   const m = new T3.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .035, side: T3.DoubleSide, envMapIntensity: 1 }); m.u = u;
@@ -67,6 +75,7 @@ if(k==11){c=vec3(.2,.004,.002);cG=vec3(3.4,.05,.02)*(.12+uLamp*.5+2.6*uBrake);}i
   m.customProgramCacheKey = () => 'car' + (m.wheel ? 1 : 0); return m;
 }
 function makeCar(type, paint, accent, livery, player) {
+  if (!carGeo[type]) type = 'apex'; if (type !== 'apex') { const m = Math.max(...paint); if (m > .42) paint = paint.map(v => v * (.42 + (m - .42) * .12) / m); } /* 塗装面が広いので、白飛びしない明るさにおさえる */
   const G = carGeo[type], root = new T3.Group(), tilt = new T3.Group(), full = new T3.Group(); root.add(tilt); tilt.add(full);
   const mat = carMat(type, paint, accent, livery), wm = carMat(type, paint, accent, livery); wm.wheel = true; wm.u.uBrake = mat.u.uBrake;
   const body = new T3.Mesh(G.body, mat); full.add(body); 
@@ -74,7 +83,7 @@ function makeCar(type, paint, accent, livery, player) {
   const lod = new T3.Mesh(G.lod, mat);  tilt.add(lod); 
   const sh = new T3.Mesh(new T3.PlaneGeometry(3.5, 6.3), new T3.MeshBasicMaterial({ map: blobTex, color: 0, transparent: true, depthWrite: false, opacity: .9, polygonOffset: true, polygonOffsetFactor: -2 })); sh.rotation.x = -PI / 2; sh.position.y = .015; sh.renderOrder = 2; root.add(sh);
   const lamps = []; for (const s of [-1, 1]) for (const [z, col, sz] of [[-2.25, 0xcfe4ff, .8], [2.33, 0xff2412, .55]]) { const l = new T3.Sprite(new T3.SpriteMaterial({ map: glowTex, color: col, blending: T3.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); l.position.set(s * .72, .66, z); l.scale.set(sz * 1.5, sz * .6, 1); l.back = z > 0; tilt.add(l); lamps.push(l); }
-  return { root, tilt, full, lod, body, wheels, mat, wm, sh, lamps, player, roll: 0,
+  return { type, root, tilt, full, lod, body, wheels, mat, wm, sh, lamps, player, roll: 0,
     dents(d) { for (let i = 0; i < 4; i++) d[i] ? mat.u.uDent.value[i].set(d[i][1], -d[i][0], d[i][2] * 1.5, 0) : mat.u.uDent.value[i].set(0, 0, 0, 0); },
     light(on, brake) { mat.u.uLamp.value = on; mat.u.uBrake.value = brake; for (const l of lamps) l.material.opacity = l.back ? on * .2 + brake * .7 : on * .34; },
     dispose() { mat.dispose(); wm.dispose(); sh.material.dispose(); } };

@@ -4,16 +4,29 @@ const TYPES = {
   kei: { L: 3.9, W: 1.7, H: 1.5, m: 1, v: [30, 36] }, sedan: { L: 4.8, W: 1.84, H: 1.46, m: 1.5, v: [36, 48] }, suv: { L: 4.8, W: 1.94, H: 1.76, m: 2, v: [33, 43] },
   truck: { L: 15.5, W: 2.5, H: 3.95, m: 14, v: [23, 25.5] }, sports: { L: 4.5, W: 1.9, H: 1.26, m: 1.5, v: [56, 70] }, apex: { L: 4.8, W: 2.0, H: 1.4, m: 1.4, v: [90, 120] },
 };
-const GEAR = [0, 90, 145, 205, 270, 340, 415, 560], WALL = [300, 400, 450, 500, 550];
+const WALL = [300, 400, 450, 500, 550];
 const V0 = 33.4; /* 制限120km/h */
 /* 最高速: 素の力 / ブースト / 車の真後ろ (m/s) */
-const VM = { n: 108, b: 130, d: 6, c: .8 }; /* c: 連続すり抜け1回ごとに伸びる分(30回まで) */
+const VM = { d: 6, c: .8 }; /* c: 連続すり抜け1回ごとに伸びる分(30回まで) */
+
+/* 車ごとの個性。最高速は「出力と空気抵抗の釣り合い」、加速は「車重あたりの出力」から求める。
+   ps 出力 / kg 車重 / cda 空気抵抗 / bx ブースト時の出力倍率 / tr 低速の食いつき(駆動方式) / mid 中速のトルク / tl ターボ依存 / lag ターボの立ち上がり秒 / sh 変速で力が抜ける秒
+   m 実測値: 120→300km/hの秒 / 最高速 / ブースト最高速 / 300→100km/hの制動m / 1車線の移動秒
+   hr ハンドルの応答 / hv 横へ動く速さ / bk ブレーキ / roll 車体の傾き / yb アクセルを抜くか制動で尾が出る量 / yt 踏むと尾が出る量 / dm 傷みやすさ / g 段数 / cam ボンネット視点の高さ */
+const CARS = [
+  { id: 'apex', m: [5.6, 389, 468, 132, .51], n: 'APEX 37', eng: 'V12 自然吸気', drv: 'MR', ps: 640, kg: 1250, cda: .622, bx: 1.744, tr: 1, mid: 1, tl: 0, lag: 0, sh: .04, hr: 7.5, hv: 1, bk: 1, roll: 1, yb: .012, yt: .008, dm: 1, g: 7, cam: 1.13, tx: 'くせがなく、どの速さでも思いどおりに動く。' },
+  { id: 'gtr', m: [4.8, 382, 460, 139, .56], n: '35号車', eng: 'V6 ツインターボ', drv: '4WD', ps: 720, kg: 1600, cda: .74, bx: 1.744, tr: 1.5, mid: 1.04, tl: .22, lag: .35, sh: .03, hr: 6.1, hv: .95, bk: .93, roll: 1.25, yb: 0, yt: 0, dm: .74, g: 6, cam: 1.24, tx: '4輪で路面をつかみ、減速後の立ち上がりが最速。重くて丈夫。' },
+  { id: 'p911', m: [5.6, 372, 458, 110, .46], n: '11号車', eng: '水平対向6気筒 自然吸気', drv: 'RR', ps: 560, kg: 1180, cda: .62, bx: 1.86, tr: 1.2, mid: .98, tl: 0, lag: 0, sh: .03, hr: 9.2, hv: 1.1, bk: 1.28, roll: .8, yb: .075, yt: 0, dm: 1.12, g: 7, cam: 1.16, tx: 'いちばん軽く、よく曲がり、よく止まる。曲げながらアクセルを抜くと尾が流れる。' },
+  { id: 'm4', m: [5.9, 390, 470, 127, .51], n: '82号車', eng: '直列6気筒 ツインターボ', drv: 'FR', ps: 680, kg: 1470, cda: .655, bx: 1.744, tr: .92, mid: 1.2, tl: .15, lag: .25, sh: .05, hr: 7.1, hv: 1.02, bk: 1.05, roll: 1.1, yb: .01, yt: .035, dm: .9, g: 8, cam: 1.22, tx: '200km/hからの伸びが強い。踏み込むと尾がわずかに流れる。' },
+  { id: 'supra', m: [6.4, 405, 487, 136, .53], n: '90号車', eng: '直列6気筒 大型シングルターボ', drv: 'FR', ps: 800, kg: 1420, cda: .69, bx: 1.744, tr: .8, mid: 1.02, tl: .5, lag: 1, sh: .16, hr: 6.8, hv: 1, bk: .96, roll: 1.15, yb: .01, yt: .055, dm: .95, g: 6, cam: 1.19, tx: '最高速はいちばん。ターボが効くまで一呼吸おくれるので、アクセルを抜かずに走る。' },
+];
+for (const c of CARS) { c.vn = Math.cbrt(c.ps * 735.5 * 2 / (1.2 * c.cda)); c.vb = c.vn * Math.cbrt(c.bx); c.A = (c.ps / c.kg / (640 / 1250)) ** .6; c.gr = Array.from({ length: c.g + 1 }, (_, i) => i ? 90 * (560 / 90) ** (((i - 1) / (c.g - 1)) ** .92) : 0); }
 
 class Race {
-  constructor(seed) { this.seed = seed; this.tr = new Track(seed); this.st = STAGE; this.reset(); }
+  constructor(seed, car = 0, foe = 0) { this.K = CARS[car]; this.fk = CARS[foe]; this.seed = seed; this.tr = new Track(seed); this.st = STAGE; this.reset(); }
   reset() {
     const t = this.tr; this.r = RNG(this.seed * 31 + 5); this.t = 0; this.tick = 0; this.ev = []; this.started = 0;
-    this.p = { s: 40, x: t.laneX(0), v: V0, vx: 0, a: 0, st: 0, roll: 0, rv: 0, pitch: 0, pv: 0, yaw: 0, yo: 0, yv: 0, h: 0, hv: 0, slip: 0, brake: 0, bo: .45, on: 0, draft: 0, gear: 2, rpm: .4, hp: 100, down: 0, inv: 0, tb: 0, gt: 0, ki: 0, wall: 0, wob: 0, L: 4.8, W: 2.0, me: true };
+    this.p = { s: 40, x: t.laneX(0), v: V0, vx: 0, a: 0, st: 0, roll: 0, rv: 0, pitch: 0, pv: 0, yaw: 0, yo: 0, yv: 0, h: 0, hv: 0, slip: 0, brake: 0, bo: .45, on: 0, draft: 0, gear: 2, rpm: .4, sp: .6, cut: 0, yk: 0, hp: 100, down: 0, inv: 0, tb: 0, gt: 0, ki: 0, wall: 0, wob: 0, L: 4.8, W: 2.0, me: true };
     this.cars = []; this.front = 130; this.over = null; this.ch = 0; this.near = 0; this.hits = 0; this.crash = 0; this.top = 0; this.topS = 0; this.wl = 0; this.combo = this.comboT = this.maxC = 0; this.ye = this.yeT = 0; this.lead = 0; this.passed = 0; this.slot = 0; this.gap = 0; this.sc = 1500; this.sn = 0; this.ct = 5; this.ti = 0; this.traps = []; this.dash = 0;
     const e = this.e = this.mk('apex', -400, 0, 70); e.foe = 1; e.on = 0; e.bo = 1; while (this.front < 1200) this.spawn();
   }
@@ -69,7 +82,7 @@ class Race {
     if (b) { const l = this.laneOf(p.x), free = n => { if (n < 0 || n > 3) return false; const X = n === 3 ? tr.W / 2 + 1.7 : tr.laneX(n); for (const c of this.cars) { if (Math.abs(c.x + c.vx * .4 - X) > (c.W + p.W) / 2 + .2) continue; const L = (c.L + p.L) / 2 + 2, q = c.s - p.s, q2 = q - (p.v - c.v) * 1.1; if (Math.min(q, q2) < L && Math.max(q, q2) > -L) return false; } return true; }; b.l = free(l - 1); b.r_ = free(l + 1); } return b; }
   flash() { if (this.ye > 0 || this.over || this.p.down) return false; this.ye = 2.2; this.yeT = .9; this.emit('flash', {}); return true; }
   end(why) { if (this.over) return; this.over = why; this.endT = this.t; this.win = why === 'goal' && this.p.s > this.e.s; this.emit('over', { why, win: this.win }); }
-  hurt(d) { const p = this.p; if (this.over || this.god) return; p.hp = Math.max(0, p.hp - d); }
+  hurt(d) { d *= this.K.dm; const p = this.p; if (this.over || this.god) return; p.hp = Math.max(0, p.hp - d); }
   charge(q) { const p = this.p; p.bo = Math.min(1, p.bo + q); }
   /* 時間の計測は標識を通ってから */
   clock() { return this.started ? (this.over ? this.endT : this.t) - this.started : 0; }
@@ -86,23 +99,24 @@ class Race {
     /* ---- 縦: 最高速へ近づくほど伸びが鈍る。ブーストと前の車の真後ろで上限が上がる */
     let dr = 0; for (const c of this.cars) { const d = c.s - p.s - (c.L + p.L) / 2; if (d > 0 && d < 60 && Math.abs(c.x - p.x) < 1.2) dr = Math.max(dr, (1 - d / 60) * (c.type === 'truck' ? 1 : .8)); } p.draft += (dr - p.draft) * dt * 4; if (p.draft > .5 && !this.dfl) { this.dfl = 1; this.emit('draft', {}); } else if (p.draft < .15) this.dfl = 0;
     const bst = free && i.tk && !i.br && !p.down && p.bo > 0 && (p.on || p.bo > .06) ? 1 : 0; if (bst !== p.on) { p.on = bst; if (bst && p.bo > .3) p.ki = .55; this.emit('boost', { on: bst }); } p.bo = clamp(p.bo + (bst ? -dt / 6.5 : dt * (.012 + p.draft * .16)), 0, 1); p.brake += ((i.br || 0) - p.brake) * Math.min(1, dt * (12 + 30 * fz));
-    const sho = p.x > tr.W / 2 + .9 ? 1 : 0; this.sho = sho; const fa = bst || p.tb > 0, vm = (fa ? VM.b + Math.min(30, this.combo) * VM.c : VM.n) + p.draft * VM.d - sho * 22; let a = free ? (v < vm ? (fa ? 21 : 12.6) * (1 - (v / vm) ** (fa ? 2.6 : 2.4)) + (p.ki > 0 && v < vm ? 13 : 0) * (v < 60 ? 1.15 : 1) : -Math.min(9, (v - vm) * .32 + .6)) : (V0 - v) * .8; if (free && !gas && !fa) a = -Math.max(0, Math.min((v - 28) * .5, 3.5 + v * .05)); a -= p.brake * (13 + v * .09) + p.slip * 3; if (p.hp < 30) a -= v > 100 ? .5 : 0;
+    /* ターボの過給 */ const K = this.K; p.sp += ((gas || bst ? 1 : 0) - p.sp) * Math.min(1, dt / Math.max(.05, K.lag * (gas || bst ? .6 : .35))); p.cut = Math.max(0, p.cut - dt); const tq = K.A * lerp(1, K.tr, clamp((82 - v) / 30, 0, 1)) * lerp(1, K.mid, clamp(1 - Math.abs(v - 84) / 34, 0, 1)) * (1 - K.tl * (1 - p.sp)) * (p.cut > 0 ? .25 : 1);
+    const sho = p.x > tr.W / 2 + .9 ? 1 : 0; this.sho = sho; const fa = bst || p.tb > 0, vm = (fa ? K.vb + Math.min(30, this.combo) * VM.c : K.vn) + p.draft * VM.d - sho * 22; let a = free ? (v < vm ? tq * (fa ? 21 : 12.6) * (1 - (v / vm) ** (fa ? 2.6 : 2.4)) + (p.ki > 0 && v < vm ? 13 : 0) * (v < 60 ? 1.15 : 1) : -Math.min(9, (v - vm) * .32 + .6)) : (V0 - v) * .8; if (free && !gas && !fa) a = -Math.max(0, Math.min((v - 28) * .5, 3.5 + v * .05)); a -= p.brake * (13 + v * .09) * K.bk + p.slip * 3; if (p.hp < 30) a -= v > 100 ? .5 : 0;
     if (p.down) { p.down -= dt; a = v > 46 ? -34 : 0; if (p.down <= 0) { p.down = 0; p.inv = 2.6; p.v = Math.max(p.v, 58); p.vx = 0; p.yo = p.yv = 0; let l = 0, bs = -1; for (let k = 0; k < 3; k++) { let q = 400; for (const c of this.cars) if (Math.abs(c.x - tr.laneX(k)) < 2.4 && c.s > p.s - 20) q = Math.min(q, Math.abs(c.s - p.s)); if (q > bs) { bs = q; l = k; } } p.x = tr.laneX(l); p.tl = null; this.emit('up', {}); } }
     if (this.over === 'down') a = -13; else if (this.over) a = -7.5;
     p.a += (a - p.a) * Math.min(1, dt * 12); p.v = Math.max(0, p.v + a * dt);
     /* ---- 横: i.tx=指やキーが示す位置へ遅れなく寄せる。tc=スロー中も手応えを変えないための倍率 */ const tc = this.tc || 1;
     p.st += (i.st - p.st) * Math.min(1, dt * (13 + 30 * fz)); if (i.ln) { if (!this.over && !p.down) { const from = p.tl ?? (p.x > tr.W / 2 + .9 ? 3 : this.laneOf(p.x)); p.tl = clamp(from + i.ln, 0, 3); } i.ln = 0; } if (Math.abs(i.st) >= .08 || p.down || this.over) p.tl = null;
-    const cen = at.k * v * v, wf = tr.gust(p.s) * (.75 + .25 * Math.sin(this.t * 6)); let vt = p.st * Math.min(v * .4, 5 + v * .06) * tc;
+    const cen = at.k * v * v, wf = tr.gust(p.s) * (1250 / K.kg) * (.75 + .25 * Math.sin(this.t * 6)); let vt = p.st * Math.min(v * .4, 5 + v * .06) * tc;
     if (i.tx != null && !p.down && !this.over) p.tl = null;
     else if (Math.abs(i.st) < .08 && this.assist !== false && !p.down) { const l = p.tl ?? this.laneOf(p.x), X = l === 3 ? tr.W / 2 + 1.7 : tr.laneX(l); vt = clamp((X - p.x) * (p.tl != null ? 7.5 : 2.2) * tc, -13 * tc, 13 * tc) - p.drift * .85 || 0; }
     /* 指に付いてくる動き: 行きすぎないばね。指の速さも先取りするので、動かしている間の遅れがほとんど無い */
     const fo = i.tx != null && !p.down && !this.over, om = (i.w || 16) * tc, lim = (fo ? 260 : 48) * tc * tc, al = fo ? clamp(om * om * (i.tx - p.x) + 2 * om * ((i.tv || 0) * tc * .9 - p.vx - (p.drift || 0)), -lim, lim) : clamp((vt - p.vx) * 19 * tc, -lim, lim); p.la = (p.la || 0) + (al / tc / tc - (p.la || 0)) * Math.min(1, dt * 14);
     const v0x = p.vx, use = Math.hypot(cen * .55 + (fo || this.hk ? 0 : al / tc / tc * .26), p.brake * 9) / 15; p.slip += (clamp((use - .95) * 1.5, 0, 1) - p.slip) * dt * 5; if (!p.down) p.vx = clamp(p.vx + al * dt * (fo ? 1 : 1 - p.slip * .3), -32 * tc, 32 * tc);
     /* ハンドル方式 (TOKYO HIGHWAY KING と同じ手応え): 倒した量だけ横へ進み、離すとゆるやかに車線の中央へ */
-    const hk = this.hk && !p.down && !this.over; if (hk) { p.hs = (p.hs || 0) + (i.st - (p.hs || 0)) * Math.min(1, dt * 14 * tc); let q = p.hs * Math.min(v * .42, 3.6 + Math.min(v, 118) * .098) * tc; if (this.assist !== false && Math.abs(i.st) < .08) q = clamp((tr.laneX(this.laneOf(p.x)) - p.x) * 1.7 - (p.drift || 0) * .85, -3.2, 3.2) * tc; p.hq = q; p.vx = v0x + (q - v0x) * Math.min(1, dt * 7.5 * (1 - p.slip * .45) * tc); } else p.hs = 0;
+    const hk = this.hk && !p.down && !this.over; if (hk) { p.hs = (p.hs || 0) + (i.st - (p.hs || 0)) * Math.min(1, dt * 14 * tc); let q = p.hs * Math.min(v * .42, 3.6 + Math.min(v, 118) * .098) * tc * K.hv; if (this.assist !== false && Math.abs(i.st) < .08) q = clamp((tr.laneX(this.laneOf(p.x)) - p.x) * 1.7 - (p.drift || 0) * .85, -3.2, 3.2) * tc; p.hq = q; p.vx = v0x + (q - v0x) * Math.min(1, dt * K.hr * (1 - p.slip * .45) * tc); } else p.hs = 0;
     p.drift = (p.drift || 0) + (-cen * .11 * (1 + p.slip) + wf - (p.drift || 0)) * dt * 3; p.x += (p.vx + p.drift * Math.min(1, v / 25)) * dt * (p.down ? .3 : 1); p.s += v * dt * (1 - p.x * at.k);
-    /* ---- 姿勢 */
-    p.rv += ((clamp(-(cen + p.la * (fo ? .2 : .5)) * .0028, -.07, .07) - p.roll) * 90 - p.rv * 12) * dt; if (!hk) p.roll += p.rv * dt; p.pv += ((clamp(-p.a * .0019, -.03, .045) - p.pitch) * 80 - p.pv * 11) * dt; p.pitch += p.pv * dt; p.yaw += hk ? (Math.atan2(p.vx / tc, Math.max(v, 14)) * 1.15 + p.hs * .025 - p.yaw) * Math.min(1, dt * 9 * tc) : (clamp(Math.atan2(p.vx / tc, Math.max(v, 30)) * 1.3, -.16, .16) - p.yaw) * Math.min(1, dt * 18); if (hk) { p.roll += (clamp((cen + (p.hq - p.vx) / tc * 3) * .0032, -.08, .08) - p.roll) * Math.min(1, dt * 6); p.rv = 0; } p.yv += (p.down ? p.ds * 26 * Math.min(1, v / 40) - p.yv * 2.2 : -p.yo * 40 - p.yv * 8 + Math.sin(this.t * 34) * p.wob * 22) * dt; p.yo += p.yv * dt;
+    /* ---- 姿勢: 後輪駆動は踏むと、後ろが重い車はアクセルを抜くか制動で、曲げた側へ尾が流れる */ { const q = p.down ? 0 : clamp(p.vx / tc / 9, -1, 1), lift = Math.max(p.brake, gas ? 0 : .7), y = q * (K.yb * lift + K.yt * (bst ? 1 : gas * .45)) * clamp((v - 25) / 40, 0, 1); p.yk += (y - p.yk) * Math.min(1, dt * 5); p.sk = clamp((Math.abs(p.yk) - .018) / .04, 0, 1); p.v -= p.sk * 1.1 * dt; }
+    p.rv += ((clamp(-(cen + p.la * (fo ? .2 : .5)) * .0028, -.07, .07) - p.roll) * 90 - p.rv * 12) * dt; if (!hk) p.roll += p.rv * dt; p.pv += ((clamp(-p.a * .0019, -.03, .045) - p.pitch) * 80 - p.pv * 11) * dt; p.pitch += p.pv * dt; p.yaw += hk ? (Math.atan2(p.vx / tc, Math.max(v, 14)) * 1.15 + p.hs * .025 - p.yaw) * Math.min(1, dt * 9 * tc) : (clamp(Math.atan2(p.vx / tc, Math.max(v, 30)) * 1.3, -.16, .16) - p.yaw) * Math.min(1, dt * 18); if (hk) { p.roll += (clamp((cen + (p.hq - p.vx) / tc * 3) * .0032 * K.roll, -.09, .09) - p.roll) * Math.min(1, dt * 6); p.rv = 0; } p.yv += (p.down ? p.ds * 26 * Math.min(1, v / 40) - p.yv * 2.2 : (p.yk - p.yo) * 40 - p.yv * 8 + Math.sin(this.t * 34) * p.wob * 22) * dt; p.yo += p.yv * dt;
     const g2 = (tr.slope(p.s + 2) - tr.slope(p.s - 2)) / 4 * v * v, rf = Math.sin(p.s * .9) * .4 + Math.sin(p.s * 2.3) * .3; p.hv += (-(g2 * .9) + rf * Math.min(1, v / 60) * 1.6 - p.h * 120 - p.hv * 10) * dt; p.h = clamp(p.h + p.hv * dt, -.05, .09); this.g2 = g2;
     if (Math.floor(p.s / 25) !== this.jn) { this.jn = Math.floor(p.s / 25); if (at && tr.sec(p.s).k === 'tal') { p.hv -= .35; this.emit('joint', {}); } }
     /* ---- ガードレール */
@@ -116,7 +130,7 @@ class Race {
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     const k = p.v * KMH; if (!this.over && this.started && k > this.top) { this.top = k; this.topS = p.s; } while (!this.over && this.wl < WALL.length && k >= WALL[this.wl]) this.emit('wallv', { v: WALL[this.wl++] });
-    let gr = 1; while (gr < 7 && k > GEAR[gr]) gr++; if (gr < p.gear && k > GEAR[gr] * .93) gr = p.gear; if (gr !== p.gear) { this.emit('shift', { up: gr > p.gear }); p.gear = gr; } p.rpm += (clamp((k - GEAR[gr - 1] * .55) / (GEAR[gr] - GEAR[gr - 1] * .55) * .74 + .26, .16, 1.02) - p.rpm) * dt * 15;
+    const GR = K.gr; let gr = 1; while (gr < K.g && k > GR[gr]) gr++; if (gr < p.gear && k > GR[gr] * .93) gr = p.gear; if (gr !== p.gear) { if (gr > p.gear) p.cut = K.sh; this.emit('shift', { up: gr > p.gear }); p.gear = gr; } p.rpm += (clamp((k - GR[gr - 1] * .55) / (GR[gr] - GR[gr - 1] * .55) * .74 + .26, .16, 1.02) - p.rpm) * dt * 15;
     if (!this.over && p.s > tr.len) this.end('goal');
   }
   bump(c, ox, os, rel, ds) {
