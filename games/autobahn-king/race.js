@@ -4,7 +4,7 @@ const TYPES = {
   kei: { L: 3.9, W: 1.7, H: 1.5, m: 1, v: [30, 36] }, sedan: { L: 4.8, W: 1.84, H: 1.46, m: 1.5, v: [36, 48] }, suv: { L: 4.8, W: 1.94, H: 1.76, m: 2, v: [33, 43] },
   truck: { L: 15.5, W: 2.5, H: 3.95, m: 14, v: [23, 25.5] }, sports: { L: 4.5, W: 1.9, H: 1.26, m: 1.5, v: [56, 70] }, apex: { L: 4.8, W: 2.0, H: 1.4, m: 1.4, v: [90, 120] },
 };
-const GEAR = [0, 90, 145, 205, 270, 340, 415, 560], WALL = [300, 400, 450, 500];
+const GEAR = [0, 90, 145, 205, 270, 340, 415, 560], WALL = [300, 400, 450, 500, 550];
 const V0 = 33.4; /* 制限120km/h */
 /* 最高速: 素の力 / ブースト / 車の真後ろ (m/s) */
 const VM = { n: 108, b: 130, d: 6, c: .8 }; /* c: 連続すり抜け1回ごとに伸びる分(30回まで) */
@@ -52,7 +52,7 @@ class Race {
   /* ライバル: 前に出て誘い、抜かれると追い返す。最後の直線では手加減しない */
   foe(dt) {
     const e = this.e, p = this.p, g = this.gap = e.s - p.s, fin = e.s > 12600; let vt = [0, 88, 99, 105, 102, 107, 117][this.ch] || 88, up = 7;
-    if (!fin) { if (g > 60) vt = Math.min(vt, Math.max(p.v * lerp(1.0, .72, clamp((g - 60) / 260, 0, 1)), 48)); else if (g < -60) { vt = Math.max(vt, p.v + 9); up = 14; } else if (g < 0) { vt += 5; up = 11; } } else { const q = this.hard ?? 1; vt = (g > 0 ? 116.5 : 120.5) * q; if (g > 320) vt = Math.min(vt, p.v * .93 + 6); if (g < -260) vt += 5; up = 10; }
+    if (!fin) { if (g > 60) vt = Math.min(vt, Math.max(p.v * lerp(1.0, .72, clamp((g - 60) / 260, 0, 1)), 48)); else if (g < -60) { vt = Math.max(vt, p.v + 9); up = 14; } else if (g < 0) { vt += 5; up = 11; } } else { const q = this.hard ?? 1; vt = (g > 0 ? 116.5 : 120.5) * q; if (g > 110) vt = Math.min(vt, p.v * .94 + 5); if (g < -110) vt += g < -240 ? 11 : 7; up = 10; }
     /* 抜かれて数秒たつと、勢いをつけて抜き返しに来る */ e.bk = g < 0 ? (e.bk || 0) + dt : 0; if (!fin && e.bk > 7) e.sg = 6; if (e.sg > 0) { e.sg -= dt; vt = p.v + 20; up = 18; if (g > 45) e.sg = 0; } vt = Math.min(vt, e.sg > 0 ? 142 : 128); e.bst = vt > 110 || g < 0 && vt > p.v ? 1 : 0;
     e.lt -= dt; if (e.lt < 0) { e.lt = .12; e.to = this.pick(e, 520); } let o = null, gg = 1e9; for (const q of this.cars) if (q !== e && Math.abs(q.x - e.x) < (q.W + e.W) / 2 + .15 && q.s > e.s) { const d = q.s - e.s - (q.L + e.L) / 2; if (d < gg) { gg = d; o = q; } } if (Math.abs(p.x - e.x) < 2.1 && p.s > e.s && !p.down) { const d = p.s - e.s - 4.8; if (d < gg) { gg = d; o = p; } }
     if (o) vt = Math.min(vt, o.v + Math.sqrt(Math.max(0, gg - 4) * 34)); e.a = clamp((vt - e.v) * 2, -22, up); e.brake = e.a < -4 ? 1 : 0; e.lane = this.laneOf(e.x);
@@ -68,10 +68,11 @@ class Race {
   charge(q) { const p = this.p; p.bo = Math.min(1, p.bo + q); }
   /* 時間の計測は標識を通ってから */
   clock() { return this.started ? (this.over ? this.endT : this.t) - this.started : 0; }
-  step(i) {
-    const p = this.p, tr = this.tr, dt = DT, at = tr.at(p.s, this.tmp || (this.tmp = {})), e = this.e; this.t += dt; if (this.over) i = { st: 0, br: 0, tk: 0 }; this.ye = Math.max(0, this.ye - dt); this.yeT = Math.max(0, this.yeT - dt); if (i.ye) this.flash();
-    if (!this.started && p.s >= FREE) { this.started = this.t; this.emit('free', {}); } while (this.ch < 6 && p.s >= CHAP[this.ch].at) { this.ch++; this.emit('chap', { n: this.ch }); }
-    if (this.tick++ % 4 === 0) { this.ai(dt * 4); if (e.on) this.foe(dt * 4); while (this.front < p.s + 1300) this.spawn(); }
+  /* dt は可変(最大1/120秒)。画面1コマの時間をちょうど割り切って進め、進み方のむらを無くす */
+  step(i, dt = DT) {
+    const p = this.p, tr = this.tr, at = tr.at(p.s, this.tmp || (this.tmp = {})), e = this.e; this.t += dt; if (this.over) i = { st: 0, br: 0, tk: 0 }; this.ye = Math.max(0, this.ye - dt); this.yeT = Math.max(0, this.yeT - dt); if (i.ye) this.flash();
+    if (!this.started && p.s >= FREE) { this.started = this.t; this.emit('free', {}); } while (this.ch < 6 && p.s >= CHAP[this.ch].at) { this.ch++; this.emit('chap', { n: this.ch }); if (this.ch > 1 && p.hp < 100 && !this.over) { p.hp = Math.min(100, p.hp + 10); this.emit('heal', {}); } }
+    this.ait = (this.ait || 0) + dt; if (this.tick++ % 4 === 0) { const q = this.ait; this.ait = 0; this.ai(q); if (e.on) this.foe(q); while (this.front < p.s + 1300) this.spawn(); }
     if (this.started && !e.on && this.t > this.started + 2.6) { e.on = 1; e.s = p.s - 100; e.v = p.v + 40; const q = this.laneOf(p.x); e.to = e.lane = q === 1 ? 2 : 1; e.x = tr.laneX(e.to); e.lt = .5; e.sg = 9; this.emit('foe', {}); }
     p.inv = Math.max(0, p.inv - dt); p.wob *= Math.exp(-dt * 2.4); const fz = this.focus || 0, v = p.v, free = this.started && !this.over;
     /* ---- 縦: 最高速へ近づくほど伸びが鈍る。ブーストと前の車の真後ろで上限が上がる */
@@ -81,14 +82,15 @@ class Race {
     if (p.down) { p.down -= dt; a = v > 34 ? -34 : 0; if (p.down <= 0) { p.down = 0; p.inv = 2.6; p.v = Math.max(p.v, 36); p.vx = 0; p.yo = p.yv = 0; let l = 0, bs = -1; for (let k = 0; k < 3; k++) { let q = 400; for (const c of this.cars) if (Math.abs(c.x - tr.laneX(k)) < 2.4 && c.s > p.s - 20) q = Math.min(q, Math.abs(c.s - p.s)); if (q > bs) { bs = q; l = k; } } p.x = tr.laneX(l); p.tl = null; this.emit('up', {}); } }
     if (this.over === 'down') a = -13; else if (this.over) a = -7.5;
     p.a += (a - p.a) * Math.min(1, dt * 12); p.v = Math.max(0, p.v + a * dt);
-    /* ---- 横: はじくと1車線、その車線の中央に落ち着く。押し続けると自由に動く */
+    /* ---- 横: i.tx=指やキーが示す位置へ遅れなく寄せる。tc=スロー中も手応えを変えないための倍率 */ const tc = this.tc || 1;
     p.st += (i.st - p.st) * Math.min(1, dt * (13 + 30 * fz)); if (i.ln) { if (!this.over && !p.down) { const from = p.tl ?? (p.x > tr.W / 2 + .9 ? 3 : this.laneOf(p.x)); p.tl = clamp(from + i.ln, 0, 3); } i.ln = 0; } if (Math.abs(i.st) >= .08 || p.down || this.over) p.tl = null;
-    const cen = at.k * v * v, wf = tr.gust(p.s) * (.75 + .25 * Math.sin(this.t * 6)); let vt = p.st * Math.min(v * .4, 5 + v * .06) * (1 + .3 * fz);
-    if (Math.abs(i.st) < .08 && this.assist !== false && !p.down) { const l = p.tl ?? this.laneOf(p.x), X = l === 3 ? tr.W / 2 + 1.7 : tr.laneX(l); vt = clamp((X - p.x) * (p.tl != null ? 4.6 : 2.2), -12, 12) - p.drift * .85 || 0; }
-    const lim = 25 * (1 + .4 * fz), al = clamp((vt - p.vx) * 10 * (1 + .5 * fz), -lim, lim), use = Math.hypot(cen * .55 + al * .55, p.brake * 9) / 15; p.slip += (clamp((use - .95) * 1.5, 0, 1) - p.slip) * dt * 5; if (!p.down) p.vx += al * dt * (1 - p.slip * .3);
+    const cen = at.k * v * v, wf = tr.gust(p.s) * (.75 + .25 * Math.sin(this.t * 6)); let vt = p.st * Math.min(v * .4, 5 + v * .06) * tc;
+    if (i.tx != null && !p.down && !this.over) { p.tl = null; vt = clamp((i.tx - p.x) * 14 * tc, -17 * tc, 17 * tc) - (p.drift * .85 || 0); }
+    else if (Math.abs(i.st) < .08 && this.assist !== false && !p.down) { const l = p.tl ?? this.laneOf(p.x), X = l === 3 ? tr.W / 2 + 1.7 : tr.laneX(l); vt = clamp((X - p.x) * (p.tl != null ? 7.5 : 2.2) * tc, -13 * tc, 13 * tc) - p.drift * .85 || 0; }
+    const fo = i.tx != null, lim = (fo ? 90 : 48) * tc * tc, al = clamp((vt - p.vx) * (fo ? 38 : 19) * tc, -lim, lim), use = Math.hypot(cen * .55 + al / tc / tc * (fo ? .14 : .26), p.brake * 9) / 15; p.slip += (clamp((use - .95) * 1.5, 0, 1) - p.slip) * dt * 5; if (!p.down) p.vx += al * dt * (1 - p.slip * .3);
     p.drift = (p.drift || 0) + (-cen * .11 * (1 + p.slip) + wf - (p.drift || 0)) * dt * 3; p.x += (p.vx + p.drift * Math.min(1, v / 25)) * dt * (p.down ? .3 : 1); p.s += v * dt * (1 - p.x * at.k);
     /* ---- 姿勢 */
-    p.rv += ((clamp(-(cen + al) * .0028, -.07, .07) - p.roll) * 90 - p.rv * 12) * dt; p.roll += p.rv * dt; p.pv += ((clamp(-p.a * .0019, -.03, .045) - p.pitch) * 80 - p.pv * 11) * dt; p.pitch += p.pv * dt; p.yaw = Math.atan2(p.vx, Math.max(v, 16)) * 1.5; p.yv += (p.down ? p.ds * 26 * Math.min(1, v / 40) - p.yv * 2.2 : -p.yo * 40 - p.yv * 8 + Math.sin(this.t * 34) * p.wob * 22) * dt; p.yo += p.yv * dt;
+    p.rv += ((clamp(-(cen + al / tc / tc * (fo ? .28 : .5)) * .0028, -.07, .07) - p.roll) * 90 - p.rv * 12) * dt; p.roll += p.rv * dt; p.pv += ((clamp(-p.a * .0019, -.03, .045) - p.pitch) * 80 - p.pv * 11) * dt; p.pitch += p.pv * dt; p.yaw = Math.atan2(p.vx / tc, Math.max(v, 16)) * 1.5; p.yv += (p.down ? p.ds * 26 * Math.min(1, v / 40) - p.yv * 2.2 : -p.yo * 40 - p.yv * 8 + Math.sin(this.t * 34) * p.wob * 22) * dt; p.yo += p.yv * dt;
     const g2 = (tr.slope(p.s + 2) - tr.slope(p.s - 2)) / 4 * v * v, rf = Math.sin(p.s * .9) * .4 + Math.sin(p.s * 2.3) * .3; p.hv += (-(g2 * .9) + rf * Math.min(1, v / 60) * 1.6 - p.h * 120 - p.hv * 10) * dt; p.h = clamp(p.h + p.hv * dt, -.05, .09); this.g2 = g2;
     if (Math.floor(p.s / 25) !== this.jn) { this.jn = Math.floor(p.s / 25); if (at && tr.sec(p.s).k === 'tal') { p.hv -= .35; this.emit('joint', {}); } }
     /* ---- ガードレール */
