@@ -101,7 +101,9 @@ const TOD = [
   [9750, [.025, .038, .13], [.26, .12, .15], [.085, .065, .10], [.3, .1, .08], .012, [.085, .09, .145], .55, .0008],
   [11600, [.010, .017, .065], [.075, .055, .10], [.03, .029, .055], [0, 0, 0], .01, [.05, .06, .105], 1, .0011],
   [12800, [.007, .011, .04], [.13, .065, .055], [.038, .029, .04], [0, 0, 0], .01, [.042, .05, .082], 1, .0012]];
-function tod(s) { let i = 0; while (i < TOD.length - 2 && s > TOD[i + 1][0]) i++; const a = TOD[i], b = TOD[i + 1], k = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a.map((v, j) => Array.isArray(v) ? v.map((q, n) => lerp(q, b[j][n], k)) : lerp(v, b[j], k)); }
+/* 走る時間帯。相手ごとに、コースの始めと終わりの時刻を変える */
+const DAY = [0, 1], todS = s => lerp(DAY[0], DAY[1], clamp(s / 16600, 0, 1)) * 16600;
+function tod(q) { const s = todS(q); let i = 0; while (i < TOD.length - 2 && s > TOD[i + 1][0]) i++; const a = TOD[i], b = TOD[i + 1], k = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a.map((v, j) => Array.isArray(v) ? v.map((q, n) => lerp(q, b[j][n], k)) : lerp(v, b[j], k)); }
 
 class World {
   constructor(scene) { this.root = new T3.Group(); scene.add(this.root); this.ch = new Map(); this.tg = {}; this.rot = [];

@@ -4,7 +4,7 @@ const TYPES = {
   kei: { L: 3.9, W: 1.7, H: 1.5, m: 1, v: [30, 36] }, sedan: { L: 4.8, W: 1.84, H: 1.46, m: 1.5, v: [36, 48] }, suv: { L: 4.8, W: 1.94, H: 1.76, m: 2, v: [33, 43] },
   truck: { L: 15.5, W: 2.5, H: 3.95, m: 14, v: [23, 25.5] }, sports: { L: 4.5, W: 1.9, H: 1.26, m: 1.5, v: [56, 70] }, apex: { L: 4.8, W: 2.0, H: 1.4, m: 1.4, v: [90, 120] },
 };
-const WALL = [300, 400, 450, 500, 550];
+const WALL = [300, 400, 450, 500, 550, 600];
 const V0 = 33.4; /* 制限120km/h */
 /* 最高速: 素の力 / ブースト / 車の真後ろ (m/s) */
 const VM = { d: 6, c: .8 }; /* c: 連続すり抜け1回ごとに伸びる分(30回まで) */
@@ -22,19 +22,28 @@ const CARS = [
 ];
 for (const c of CARS) { c.vn = Math.cbrt(c.ps * 735.5 * 2 / (1.2 * c.cda)); c.vb = c.vn * Math.cbrt(c.bx); c.A = (c.ps / c.kg / (640 / 1250)) ** .6; c.gr = Array.from({ length: c.g + 1 }, (_, i) => i ? 90 * (560 / 90) ** (((i - 1) / (c.g - 1)) ** .92) : 0); }
 
+/* 勝ち抜き戦の相手。q 最後の直線の速さ / v 道中の速さ / sg 抜き返しに来るまでの秒 / gp 交通の間隔 / ct 割り込みの間隔 / blk 前をふさぐ / day 時間帯 / k 星2の最高速 / c 星3の連続すり抜け */
+const RIV = [
+  { n: 'ハヤテ', t: '駆け出しの走り屋', car: 2, col: ['#1f6fd0', '#f2f6ff'], q: .85, v: .92, sg: 7, gp: 1.22, ct: 1.5, day: [0, .3], k: 500, c: 12, foe: 'おさきに。ついて来られる？', on: '速いね。でも、まだまだ。', win: '負けた……。この先はもっと速い人がいるよ。', lose: 'ほらね。もう一回やる？' },
+  { n: 'ミラ', t: '霧の峠の女王', car: 3, col: ['#7a2fb0', '#ffd6f4'], q: .93, v: .97, sg: 5.5, gp: 1.08, ct: 1.2, day: [.1, .55], k: 525, c: 18, foe: 'ハヤテを抜いた人ね。見せてもらう。', on: 'いい抜き方。返すわよ。', win: '完敗。気持ちのいい走りだった。', lose: '惜しかった。次は分からないわね。' },
+  { n: 'ガルド', t: '前をゆずらない男', car: 1, col: ['#3a3f46', '#ff8a1f'], q: 1, v: 1, sg: 5, gp: 1, ct: 1, blk: 1, day: [.3, .85], k: 545, c: 24, foe: '俺の前は走らせん。', on: '横から来たか。', win: 'この俺を、抜き切るとはな。', lose: '壁は越えられなかったな。' },
+  { n: 'シオン', t: '直線の魔術師', car: 4, col: ['#e8eef4', '#19b7c9'], q: 1.07, v: 1.03, sg: 3.8, gp: .96, ct: .9, day: [.55, 1], k: 565, c: 30, foe: '一瞬で終わらせるよ。', on: 'その差、3秒で消える。', win: '計算が、狂った。', lose: '予定どおり。' },
+  { n: 'クロガネ', t: 'アウトバーンの王', car: 0, col: ['#08080c', '#d0101c'], q: 1.2, v: 1.07, sg: 3.2, gp: .9, ct: .8, blk: 1, day: [.82, 1], k: 580, c: 36, foe: 'ここまで来たか。王座を取ってみろ。', on: '面白い。本気で行く。', win: '今夜から、おまえが王だ。', lose: '王座は、まだ遠い。' },
+];
+
 class Race {
-  constructor(seed, car = 0, foe = 0) { this.K = CARS[car]; this.fk = CARS[foe]; this.seed = seed; this.tr = new Track(seed); this.st = STAGE; this.reset(); }
+  constructor(seed, car = 0, rv = 2) { this.K = CARS[car]; this.R = RIV[rv]; this.seed = seed; this.tr = new Track(seed); this.st = STAGE; this.reset(); }
   reset() {
     const t = this.tr; this.r = RNG(this.seed * 31 + 5); this.t = 0; this.tick = 0; this.ev = []; this.started = 0;
-    this.p = { s: 40, x: t.laneX(0), v: V0, vx: 0, a: 0, st: 0, roll: 0, rv: 0, pitch: 0, pv: 0, yaw: 0, yo: 0, yv: 0, h: 0, hv: 0, slip: 0, brake: 0, bo: .45, on: 0, draft: 0, gear: 2, rpm: .4, sp: .6, cut: 0, yk: 0, hp: 100, down: 0, inv: 0, tb: 0, gt: 0, ki: 0, wall: 0, wob: 0, L: 4.8, W: 2.0, me: true };
-    this.cars = []; this.front = 130; this.over = null; this.ch = 0; this.near = 0; this.hits = 0; this.crash = 0; this.top = 0; this.topS = 0; this.wl = 0; this.combo = this.comboT = this.maxC = 0; this.ye = this.yeT = 0; this.lead = 0; this.passed = 0; this.slot = 0; this.gap = 0; this.sc = 1500; this.sn = 0; this.ct = 5; this.ti = 0; this.traps = []; this.dash = 0;
+    this.p = { s: 40, x: t.laneX(0), v: V0, vx: 0, a: 0, st: 0, roll: 0, rv: 0, pitch: 0, pv: 0, yaw: 0, yo: 0, yv: 0, h: 0, hv: 0, slip: 0, brake: 0, bo: .45, on: 0, draft: 0, gear: 2, rpm: .4, sp: .6, cut: 0, yk: 0, hp: 100, down: 0, inv: 0, tb: 0, gt: 0, ki: 0, wall: 0, wob: 0, zn: 0, L: 4.8, W: 2.0, me: true };
+    this.cars = []; this.front = 130; this.over = null; this.ch = 0; this.near = 0; this.hits = 0; this.crash = 0; this.top = 0; this.topS = 0; this.wl = 0; this.combo = this.comboT = this.maxC = 0; this.ye = this.yeT = 0; this.lead = 0; this.passed = 0; this.slot = 0; this.gap = 0; this.sc = 1500; this.sn = 0; this.ct = 5; this.ti = 0; this.traps = []; this.dash = 0; this.zt = 10; this.zones = 0;
     const e = this.e = this.mk('apex', -400, 0, 70); e.foe = 1; e.on = 0; e.bo = 1; while (this.front < 1200) this.spawn();
   }
   emit(k, o) { this.ev.push({ k, ...o }); }
   mk(type, s, lane, v) { const T = TYPES[type], c = { type, L: T.L, W: T.W, H: T.H, m: T.m, s, x: this.tr.laneX(lane), lane, to: lane, v, v0: v, a: 0, vx: 0, lt: 1 + this.r() * 3, bl: 0, brake: 0, yaw: 0, yv: 0, col: 0, sd: this.r(), spun: 0, inv: 0, slow: 0 }; this.cars.push(c); return c; }
   /* 車の流れ: 右端はトラック、左へ行くほど速い。先へ行くほど混む */
   spawn() {
-    const r = this.r, s = this.front, k = this.tr.sec(s).k, n = this.slot++, gp = s < 1200 ? 125 : s < 3200 ? 116 : k === 'wald' ? 106 : k === 'wind' ? 98 : k === 'tunnel' ? 108 : k === 'tal' ? 104 : 94; this.front += gp * (.5 + r()) * (n < 3 ? 1.2 : 1);
+    const r = this.r, s = this.front, k = this.tr.sec(s).k, n = this.slot++, gp = s < 1200 ? 125 : s < 3200 ? 116 : k === 'wald' ? 106 : k === 'wind' ? 98 : k === 'tunnel' ? 108 : k === 'tal' ? 104 : 94; this.front += gp * this.R.gp * (.5 + r()) * (n < 3 ? 1.2 : 1);
     if (s > this.tr.len - 250) return; if (s > this.sc && s < this.tr.len - 700) return this.canyon(s); const q = r(), type = q < .3 ? 'truck' : q < .46 ? 'kei' : q < .74 ? 'sedan' : q < .91 ? 'suv' : 'sports', z = r();
     let lane = type === 'truck' ? (z < .82 ? 2 : 1) : type === 'kei' ? (z < .5 ? 2 : 1) : type === 'sports' ? 0 : z < .22 ? 2 : z < .68 ? 1 : 0; const T = TYPES[type], v = lerp(T.v[0], T.v[1], r()) + (lane === 0 && type !== 'sports' ? 9 : lane === 1 && type !== 'truck' ? 3 : 0);
     for (let i = 0; i < 3; i++) { const l = (lane + i) % 3; if (!l && (type === 'truck' || s < 800)) continue; if (!this.cars.some(c => Math.abs(c.s - s) < (c.L + T.L) / 2 + 10 && (c.lane === l || c.to === l)) && !this.full(s, T.L, l, null)) { this.mk(type, s, l, v).col = Math.floor(r() * 8); break; } }
@@ -42,7 +51,7 @@ class Race {
   /* トラックの谷間: 左右に並んだトラックの間を走り抜ける見せ場。真ん中は必ず通れる */
   canyon(s) { const n = 2 + Math.min(2, this.sn++); for (let i = 0; i < n; i++) for (const l of [0, 2]) { const c = this.mk('truck', s + 60 + i * 25, l, 35); c.lock = 1; c.col = Math.floor(this.r() * 8); } this.cz = s + 60; this.front = s + 60 + n * 25 + 260; this.sc = s + 2500 + this.r() * 700; }
   /* 割り込み: 迫ったところで、隣の車が合図を出して前へ入ってくる。逃げ道がある時だけ */
-  cutin(dt) { const p = this.p, k0 = this.cars.find(c => c.lock && !c.said && c.s > p.s && c.s - p.s < (p.v - c.v) * 4); if (k0 && p.v > 50) { for (const c of this.cars) if (c.lock && c.s - k0.s < 120) c.said = 1; this.emit('canyon', {}); } if ((this.ct -= dt) > 0 || p.s < 1100 || p.down || this.over || p.v < 62) return; const l = this.laneOf(p.x); for (const c of this.cars) { if (c.foe || c.lock || c.to !== c.lane || c.want != null || c.yl || c.spun > 0 || Math.abs(c.lane - l) !== 1 || c.type === 'truck' && !l) continue; const d = c.s - p.s - (c.L + p.L) / 2, t = d / Math.max(1, p.v - c.v); if (t < 2.3 || t > 3.1 || this.full(c.s, c.L, l, c, 30)) continue; if (this.cars.some(o => o !== c && !o.foe && (o.lane === l || o.to === l) && Math.abs(o.s - c.s) < (o.L + c.L) / 2 + 7) || this.cars.some(o => o.lock && Math.abs(o.s - c.s) < 260)) continue; c.want = l; c.wt = .45; c.bl = l - c.lane; c.cut = 1; this.ct = lerp(8, 5, clamp(p.s / 12000, 0, 1)) + this.r() * 3; this.emit('cut', { side: Math.sign(c.x - p.x) }); return; } }
+  cutin(dt) { const p = this.p, k0 = this.cars.find(c => c.lock && !c.said && c.s > p.s && c.s - p.s < (p.v - c.v) * 4); if (k0 && p.v > 50) { for (const c of this.cars) if (c.lock && c.s - k0.s < 120) c.said = 1; this.emit('canyon', {}); } if ((this.ct -= dt) > 0 || p.s < 1100 || p.down || this.over || p.v < 62) return; const l = this.laneOf(p.x); for (const c of this.cars) { if (c.foe || c.lock || c.to !== c.lane || c.want != null || c.yl || c.spun > 0 || Math.abs(c.lane - l) !== 1 || c.type === 'truck' && !l) continue; const d = c.s - p.s - (c.L + p.L) / 2, t = d / Math.max(1, p.v - c.v); if (t < 2.3 || t > 3.1 || this.full(c.s, c.L, l, c, 30)) continue; if (this.cars.some(o => o !== c && !o.foe && (o.lane === l || o.to === l) && Math.abs(o.s - c.s) < (o.L + c.L) / 2 + 7) || this.cars.some(o => o.lock && Math.abs(o.s - c.s) < 260)) continue; c.want = l; c.wt = .45; c.bl = l - c.lane; c.cut = 1; this.ct = (lerp(8, 5, clamp(p.s / 12000, 0, 1)) + this.r() * 3) * this.R.ct; this.emit('cut', { side: Math.sign(c.x - p.x) }); return; } }
   /* 3車線が横一列にふさがるかどうか */
   full(s, L, lane, self, span = 45) { let m = 1 << lane; for (const c of this.cars) if (c !== self && !c.foe && Math.abs(c.s - s) < (c.L + L) / 2 + span) m |= 1 << c.lane | 1 << c.to; return m === 7; }
   laneOf(x) { return clamp(Math.floor((x + this.tr.W / 2) / this.st.lw), 0, 2); }
@@ -68,10 +77,10 @@ class Race {
   pick(c, look) { let b = c.to, bs = -1e9; for (let l = 0; l < 3; l++) { let g = look, sd = 0; const X = this.tr.laneX(l); for (const o of this.cars) { if (o === c) continue; if (Math.abs(o.x - X) > (o.W + c.W) / 2 + .35 && !(o.to === l && o.to !== o.lane)) continue; const d = o.s - c.s - (o.L + c.L) / 2; if (d > 0) g = Math.min(g, d + Math.max(0, o.v - 20) * 1.5); else if (d > -(o.L + c.L) - 3) sd = 1; } const q = this.p, dp = q.s - c.s; if (Math.abs(q.x - X) < 2 && dp > -8 && dp < 30) sd = 1; if (c.foe && Math.abs(q.x - X) < 2 && dp <= -8 && dp > -130) g -= 190; const sc = g - Math.abs(X - c.x) * 6 - sd * 400; if (sc > bs) { bs = sc; b = l; } } return b; }
   /* ライバル: 前に出て誘い、抜かれると追い返す。最後の直線では手加減しない */
   foe(dt) {
-    const e = this.e, p = this.p, g = this.gap = e.s - p.s, fin = e.s > 12600; let vt = [0, 96, 109, 115, 113, 118, 124][this.ch] || 88, up = 7;
-    if (!fin) { if (g > 30) vt = Math.min(vt, Math.max(p.v * lerp(1.0, .7, clamp((g - 30) / 240, 0, 1)), 48)); else if (g > 10) vt = Math.min(vt, Math.max(p.v - 2.5, 48)); else if (g < -25) { vt = Math.max(vt, p.v + 9 + Math.min(16, -g * .08)); up = 17; } else if (g < 0) { vt += 5; up = 11; } } else { const q = this.hard ?? 1; vt = (g > 0 ? 126 : 131) * q; if (g > 110) vt = Math.min(vt, p.v * .94 + 5); if (g < -110) vt += g < -240 ? 11 : 7; up = 10; }
-    /* 抜かれて数秒たつと、勢いをつけて抜き返しに来る */ e.bk = g < 0 ? (e.bk || 0) + dt : 0; if (!fin && e.bk > 4.5 && g > -70) { e.sg = 5; e.bk = -4; this.emit('surge', {}); } if (e.sg > 0) { e.sg -= dt; vt = p.v + 20; up = 18; if (g > 28) e.sg = 0; } vt = Math.min(vt, e.sg > 0 ? 148 : 142); e.bst = vt > 110 || g < 0 && vt > p.v ? 1 : 0;
-    e.lt -= dt; if (e.lt < 0) { e.lt = .12; e.to = this.pick(e, 520); } let o = null, gg = 1e9; for (const q of this.cars) if (q !== e && Math.abs(q.x - e.x) < (q.W + e.W) / 2 + .15 && q.s > e.s) { const d = q.s - e.s - (q.L + e.L) / 2; if (d < gg) { gg = d; o = q; } } if (Math.abs(p.x - e.x) < 2.1 && p.s > e.s && !p.down) { const d = p.s - e.s - 4.8; if (d < gg) { gg = d; o = p; } }
+    const e = this.e, p = this.p, g = this.gap = e.s - p.s, fin = e.s > 12600; let vt = [0, 96, 109, 115, 113, 118, 124][this.ch] || 88, up = 7; vt *= this.R.v;
+    if (!fin) { if (g > 30) vt = Math.min(vt, Math.max(p.v * lerp(1.0, .7, clamp((g - 30) / 240, 0, 1)), 48)); else if (g > 10) vt = Math.min(vt, Math.max(p.v - 2.5, 48)); else if (g < -25) { vt = Math.max(vt, p.v + 9 + Math.min(16, -g * .08)); up = 17; } else if (g < 0) { vt += 5; up = 11; } } else { const q = this.R.q; vt = (g > 0 ? 126 : 131) * q; if (g > 110) vt = Math.min(vt, p.v * (.94 + Math.max(0, q - 1) * .5) + 5); if (g < -110) vt += g < -240 ? 11 : 7; up = 10; }
+    /* 抜かれて数秒たつと、勢いをつけて抜き返しに来る */ e.bk = g < 0 ? (e.bk || 0) + dt : 0; if (!fin && e.bk > this.R.sg && g > -70) { e.sg = 5; e.bk = -4; this.emit('surge', {}); } if (e.sg > 0) { e.sg -= dt; vt = p.v + 20; up = 18; if (g > 28) e.sg = 0; } vt = Math.min(vt, e.sg > 0 ? 148 : 142 + Math.max(0, this.R.q - 1) * 60); e.bst = vt > 110 || g < 0 && vt > p.v ? 1 : 0;
+    e.lt -= dt; if (e.lt < 0) { e.lt = .12; e.to = this.pick(e, 520); /* 前をふさぐ相手 */ if (this.R.blk && g > 11 && g < 55 && !this.over) { const l = this.laneOf(p.x); if (l !== e.to && !this.cars.some(o => o !== e && (o.lane === l || o.to === l) && o.s > e.s - 12 && o.s < e.s + 90)) { e.to = l; e.lt = .7; } } } let o = null, gg = 1e9; for (const q of this.cars) if (q !== e && Math.abs(q.x - e.x) < (q.W + e.W) / 2 + .15 && q.s > e.s) { const d = q.s - e.s - (q.L + e.L) / 2; if (d < gg) { gg = d; o = q; } } if (Math.abs(p.x - e.x) < 2.1 && p.s > e.s && !p.down) { const d = p.s - e.s - 4.8; if (d < gg) { gg = d; o = p; } }
     /* 画面の外まで離れたら、ほかの車に詰まらず追いついてくる */ if (!fin && g < -45 && o !== p) o = null;
     if (o) vt = Math.min(vt, o.v + Math.sqrt(Math.max(0, gg - 4) * 34)); e.a = clamp((vt - e.v) * 2, -22, up); e.brake = e.a < -4 ? 1 : 0; e.lane = this.laneOf(e.x);
     const ld = g < 0 ? 1 : 0; if (ld !== this.lead && Math.abs(g) > 5 && !this.over) { this.lead = ld; this.emit('lead', { on: ld }); if (ld) this.passed++; }
@@ -81,7 +90,7 @@ class Race {
     const p = this.p, tr = this.tr; let b = null; for (const c of this.cars) { if (c.foe && !c.on) continue; const d = c.s - p.s - (c.L + p.L) / 2, r = p.v - c.v; if (d < -.5 || d > 260 || r < 4) continue; const w = (c.W + p.W) / 2 + .08, x0 = c.x - p.x, x1 = x0 + c.vx * .4 - p.vx * .18; if (Math.abs(x1) > w || Math.abs(x0) > w && c.vx * x0 >= 0 && p.vx * x0 <= 0) continue; const g = Math.max(0, d), t = g / Math.max(r, 5); if (!b || t < b.t) b = { t, d: g, c, r }; }
     if (b) { const l = this.laneOf(p.x), free = n => { if (n < 0 || n > 3) return false; const X = n === 3 ? tr.W / 2 + 1.7 : tr.laneX(n); for (const c of this.cars) { if (Math.abs(c.x + c.vx * .4 - X) > (c.W + p.W) / 2 + .2) continue; const L = (c.L + p.L) / 2 + 2, q = c.s - p.s, q2 = q - (p.v - c.v) * 1.1; if (Math.min(q, q2) < L && Math.max(q, q2) > -L) return false; } return true; }; b.l = free(l - 1); b.r_ = free(l + 1); } return b; }
   flash() { if (this.ye > 0 || this.over || this.p.down) return false; this.ye = 2.2; this.yeT = .9; this.emit('flash', {}); return true; }
-  end(why) { if (this.over) return; this.over = why; this.endT = this.t; this.win = why === 'goal' && this.p.s > this.e.s; this.emit('over', { why, win: this.win }); }
+  end(why) { if (this.over) return; this.over = why; this.endT = this.t; this.win = why === 'goal' && this.p.s > this.e.s; this.mg = Math.abs(this.e.s - this.p.s) / Math.max(40, this.e.v); this.emit('over', { why, win: this.win }); }
   hurt(d) { d *= this.K.dm; const p = this.p; if (this.over || this.god) return; p.hp = Math.max(0, p.hp - d); }
   charge(q) { const p = this.p; p.bo = Math.min(1, p.bo + q); }
   /* 時間の計測は標識を通ってから */
@@ -100,7 +109,8 @@ class Race {
     let dr = 0; for (const c of this.cars) { const d = c.s - p.s - (c.L + p.L) / 2; if (d > 0 && d < 60 && Math.abs(c.x - p.x) < 1.2) dr = Math.max(dr, (1 - d / 60) * (c.type === 'truck' ? 1 : .8)); } p.draft += (dr - p.draft) * dt * 4; if (p.draft > .5 && !this.dfl) { this.dfl = 1; this.emit('draft', {}); } else if (p.draft < .15) this.dfl = 0;
     const bst = free && i.tk && !i.br && !p.down && p.bo > 0 && (p.on || p.bo > .06) ? 1 : 0; if (bst !== p.on) { p.on = bst; if (bst && p.bo > .3) p.ki = .55; this.emit('boost', { on: bst }); } p.bo = clamp(p.bo + (bst ? -dt / 6.5 : dt * (.012 + p.draft * .16)), 0, 1); p.brake += ((i.br || 0) - p.brake) * Math.min(1, dt * (12 + 30 * fz));
     /* ターボの過給 */ const K = this.K; p.sp += ((gas || bst ? 1 : 0) - p.sp) * Math.min(1, dt / Math.max(.05, K.lag * (gas || bst ? .6 : .35))); p.cut = Math.max(0, p.cut - dt); const tq = K.A * lerp(1, K.tr, clamp((82 - v) / 30, 0, 1)) * lerp(1, K.mid, clamp(1 - Math.abs(v - 84) / 34, 0, 1)) * (1 - K.tl * (1 - p.sp)) * (p.cut > 0 ? .25 : 1);
-    const sho = p.x > tr.W / 2 + .9 ? 1 : 0; this.sho = sho; const fa = bst || p.tb > 0, vm = (fa ? K.vb + Math.min(30, this.combo) * VM.c : K.vn) + p.draft * VM.d - sho * 22; let a = free ? (v < vm ? tq * (fa ? 21 : 12.6) * (1 - (v / vm) ** (fa ? 2.6 : 2.4)) + (p.ki > 0 && v < vm ? 13 : 0) * (v < 60 ? 1.15 : 1) : -Math.min(9, (v - vm) * .32 + .6)) : (V0 - v) * .8; if (free && !gas && !fa) a = -Math.max(0, Math.min((v - 28) * .5, 3.5 + v * .05)); a -= p.brake * (13 + v * .09) * K.bk + p.slip * 3; if (p.hp < 30) a -= v > 100 ? .5 : 0;
+    if (p.zn > 0) { p.zn -= dt; this.comboT = Math.max(this.comboT, 1.2); if (p.zn <= 0) { p.zn = 0; this.zt = this.combo + 14; this.emit('zoneout', {}); } }
+    const sho = p.x > tr.W / 2 + .9 ? 1 : 0; this.sho = sho; const fa = bst || p.tb > 0 || p.zn > 0, vm = (p.zn > 0 ? 7 : 0) + (fa ? K.vb + Math.min(30, this.combo) * VM.c : K.vn) + p.draft * VM.d - sho * 22; let a = free ? (v < vm ? tq * (fa ? 21 : 12.6) * (1 - (v / vm) ** (fa ? 2.6 : 2.4)) + (p.ki > 0 && v < vm ? 13 : 0) * (v < 60 ? 1.15 : 1) : -Math.min(9, (v - vm) * .32 + .6)) : (V0 - v) * .8; if (free && !gas && !fa) a = -Math.max(0, Math.min((v - 28) * .5, 3.5 + v * .05)); a -= p.brake * (13 + v * .09) * K.bk + p.slip * 3; if (p.hp < 30) a -= v > 100 ? .5 : 0;
     if (p.down) { p.down -= dt; a = v > 46 ? -34 : 0; if (p.down <= 0) { p.down = 0; p.inv = 2.6; p.v = Math.max(p.v, 58); p.vx = 0; p.yo = p.yv = 0; let l = 0, bs = -1; for (let k = 0; k < 3; k++) { let q = 400; for (const c of this.cars) if (Math.abs(c.x - tr.laneX(k)) < 2.4 && c.s > p.s - 20) q = Math.min(q, Math.abs(c.s - p.s)); if (q > bs) { bs = q; l = k; } } p.x = tr.laneX(l); p.tl = null; this.emit('up', {}); } }
     if (this.over === 'down') a = -13; else if (this.over) a = -7.5;
     p.a += (a - p.a) * Math.min(1, dt * 12); p.v = Math.max(0, p.v + a * dt);
@@ -126,8 +136,9 @@ class Race {
       c.v = Math.max(0, c.v + c.a * dt); c.s += c.v * dt; const X = tr.laneX(c.to), q = c.foe ? 11 : c.fast ? 5.2 : 2.3; if (c.spun > 0) { c.x += c.vx * dt; c.vx *= 1 - dt * 1.2; } else { const vq = clamp((X - c.x) * (q > 3 ? 4 : 1.6), -q, q); c.vx += (vq - c.vx) * Math.min(1, dt * (q > 5 ? 9 : 20)); c.x += c.vx * dt; } c.x = clamp(c.x, tr.L0 + c.W / 2, tr.R0 - c.W / 2);
       c.yv += (-(c.spun > 0 ? c.yaw * 4 : c.yaw * 20) - c.yv * 3.5) * dt; c.yaw += c.yv * dt; c.inv = Math.max(0, c.inv - dt); const ds = p.s - c.s; if (p.down || p.inv > 0 || this.over || c.foe && !c.on || Math.abs(ds) > 24) { c.pd = ds; continue; }
       const ox = (p.W + c.W) / 2 - Math.abs(p.x - c.x), os = (p.L + c.L) / 2 - Math.abs(ds), rel = v - c.v; if (ox > 0 && os > 0) { this.bump(c, ox, os, rel, ds); c.pd = p.s - c.s; continue; }
-      if (c.pd < 0 && ds >= 0 && rel > 14 && c.inv <= 0 && -ox < 2.4) { const gp = -ox; this.combo = this.comboT > 0 ? Math.min(99, this.combo + 1) : 1; this.maxC = Math.max(this.maxC, this.combo); this.comboT = 3.5; this.near++; const both = this.cars.some(o => o !== c && !o.foe && Math.abs(o.s - p.s) < (o.L + p.L) / 2 + 9 && (o.x - p.x) * (c.x - p.x) < 0 && Math.abs(o.x - p.x) < 4.6); this.charge((both ? .13 : gp < 1 ? .1 : .055) + Math.min(this.combo, 8) * .006); if (gas && p.v < vm + 4) p.v += both ? 1.5 : gp < 1 ? .8 : .3; if (both) p.tb = Math.max(p.tb, .5); this.emit('near', { both, close: gp < 1, combo: this.combo, side: Math.sign(c.x - p.x), big: c.type === 'truck', foe: c.foe }); } c.pd = ds;
+      if (c.pd < 0 && ds >= 0 && rel > 14 && c.inv <= 0 && -ox < 2.4) { const gp = -ox; this.combo = this.comboT > 0 ? Math.min(99, this.combo + 1) : 1; this.maxC = Math.max(this.maxC, this.combo); if (this.combo === 1) this.zt = 10; if (p.zn <= 0 && this.combo >= this.zt && !this.over) { p.zn = 6.5; this.zones++; this.emit('zone', {}); } this.comboT = 3.5; this.near++; const both = this.cars.some(o => o !== c && !o.foe && Math.abs(o.s - p.s) < (o.L + p.L) / 2 + 9 && (o.x - p.x) * (c.x - p.x) < 0 && Math.abs(o.x - p.x) < 4.6); this.charge((both ? .13 : gp < 1 ? .1 : .055) + Math.min(this.combo, 8) * .006); if (gas && p.v < vm + 4) p.v += both ? 1.5 : gp < 1 ? .8 : .3; if (both) p.tb = Math.max(p.tb, .5); this.emit('near', { both, close: gp < 1, combo: this.combo, side: Math.sign(c.x - p.x), big: c.type === 'truck', foe: c.foe }); } c.pd = ds;
     }
+    if (p.zn > 0 && !this.combo) { p.zn = 0; this.emit('zoneout', { hit: 1 }); }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     const k = p.v * KMH; if (!this.over && this.started && k > this.top) { this.top = k; this.topS = p.s; } while (!this.over && this.wl < WALL.length && k >= WALL[this.wl]) this.emit('wallv', { v: WALL[this.wl++] });
     const GR = K.gr; let gr = 1; while (gr < K.g && k > GR[gr]) gr++; if (gr < p.gear && k > GR[gr] * .93) gr = p.gear; if (gr !== p.gear) { if (gr > p.gear) p.cut = K.sh; this.emit('shift', { up: gr > p.gear }); p.gear = gr; } p.rpm += (clamp((k - GR[gr - 1] * .55) / (GR[gr] - GR[gr - 1] * .55) * .74 + .26, .16, 1.02) - p.rpm) * dt * 15;
@@ -140,8 +151,10 @@ class Race {
     if (p.hp <= 0) this.end('down');
   }
   boom(sg) { const p = this.p; if (p.down) return; p.down = 1.25; p.ds = sg; this.crash++; this.hurt(14); this.emit('crash', {}); if (p.hp <= 0) this.end('down'); }
+  /* 星: 勝つ / 最高速 / 連続すり抜け。どれもゴールした時だけ */
+  stars() { const g = this.over === 'goal'; return [g && this.win, g && Math.floor(this.top) >= this.R.k, g && this.maxC >= this.R.c]; }
   /* 得点は最高速度そのもの。ランクは勝敗と最高速度で決まる */
-  rank() { const k = Math.floor(this.top); return this.over !== 'goal' ? 'C' : this.win ? (k >= 560 ? 'SSS' : k >= 540 ? 'SS' : k >= 520 ? 'S' : 'A') : k >= 520 ? 'A' : 'B'; }
+  rank() { const k = Math.floor(this.top); return this.over !== 'goal' ? 'C' : this.win ? (k >= 590 ? 'SSS' : k >= 565 ? 'SS' : k >= 535 ? 'S' : 'A') : k >= 520 ? 'A' : 'B'; }
 }
 /* 自動運転: タイトルのデモと動作テスト用。k=腕前 0..1 */
 class Bot {
