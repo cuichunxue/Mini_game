@@ -10,6 +10,7 @@ https://github.com/mrdoob/three.js
 - `games/drift-parking-king/three.min.js`、`games/ski-drift-king/three.min.js`、`games/tokyo-highway-king/three.min.js`（TOKYO HIGHWAY KING 2・3、TOKYO POLICE CHASE KING 2、ROAD RAGE KING、BACK STREET KING も同じファイルを使用）、`games/tokyo-police-chase-king/three.min.js`、`games/kangaroo-fight-king/three.min.js`（r149）
 - `games/sky-pedal/js/vendor/three.min.js`、`games/sky-pedal/js/vendor/three-extras.js`（r147）
 - `games/rugby-king/index.html` に埋め込んだもの
+- `games/kakizome-king/play.js` にまとめたもの（r180。ライセンス本文は `games/kakizome-king/three-license.txt`）
 - `games/sneeze-king/vendor/` の `three.module.min.js`、`three.core.min.js`、`GLTFLoader.js`、`BufferGeometryUtils.js`（r180）。`three.module.min.js` と `three.core.min.js` は AMBER KING も同じファイルを使用
 
 ```
@@ -51,6 +52,7 @@ THE SOFTWARE.
 | Montserrat | Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git) | `games/nova-strike/sport.woff`（ライセンス本文は `games/nova-strike/OFL.txt`） |
 | Bangers | Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers) | `games/sneeze-king/vendor/`（ライセンス本文も同梱） |
 | Lilita One | Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One" | `games/sneeze-king/vendor/`（ライセンス本文も同梱） |
+| Yuji Boku | Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji) | `games/kakizome-king/files/`（ライセンス本文は `games/kakizome-king/font-license.txt`） |
 
 このほか、一部のゲームは Google Fonts のフォントを読み込んでいます（ファイルはこのリポジトリに含みません）。
 
@@ -59,6 +61,12 @@ THE SOFTWARE.
 https://github.com/dimforge/rapier.js
 
 - `games/sneeze-king/vendor/rapier.js`: ライセンスの本文は `games/sneeze-king/vendor/rapier-LICENSE.txt` にあります。
+
+## KanjiVG（CC BY-SA 3.0）
+
+https://kanjivg.tagaini.net/
+
+- `games/kakizome-king/play.js` の漢字の筆順データ（福・金・愛・夢・勝・縁）: KanjiVG © Ulrich Apel。抽出して拡大しています。このデータは CC BY-SA 3.0 で、本文は `games/kakizome-king/kanjivg-license.txt` にあります。
 
 ## MakeHuman（CC0）
 

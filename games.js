@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "322";
+window.GAMES_VERSION = "323";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1422,5 +1422,15 @@ window.GAMES = [
     emoji: "🧳",
     color: "#a6e6ed",
     accent: "#ff5146"
+  },
+  {
+    id: "kakizome-king",
+    title: "書き初め王",
+    description: "指で漢字を一文字書いて、2027年の運勢を占う書き初め。筆順どおりになぞる「お手本」つきで、筆の速さや形が点数とおみくじになる。テーマは福・金・愛・夢・勝・縁の6つ。作品は年賀状の画像にして保存できる。",
+    path: "games/kakizome-king/index.html",
+    noAudioHelper: true,
+    emoji: "🖌️",
+    color: "#eedab6",
+    accent: "#be3320"
   }
 ];
