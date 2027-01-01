@@ -79,6 +79,7 @@ https://kanjivg.tagaini.net/
 - `games/autobahn-king/voice.mp3`: ナビの声も、同じ HTS Voice "Mei" で合成しています。
 - `games/tokyo-police-chase-king-2/voice.mp3`: 無線の声も、同じ HTS Voice "Mei" で合成し、無線らしい音に加工しています。
 - `games/kangaroo-fight-king/voice.mp3`: 実況の声も、同じ HTS Voice "Mei" で合成し、会場の放送らしく加工しています。
+- `games/janken-fight-king/voice.mp3`: じゃんけんの掛け声も、同じ HTS Voice "Mei" で合成し、力強く加工しています。
 - Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
 - ライセンス: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
 

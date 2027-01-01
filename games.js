@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "333";
+window.GAMES_VERSION = "334";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1071,6 +1071,16 @@ window.GAMES = [
     emoji: "🚓",
     color: "#12306e",
     accent: "#ff4436"
+  },
+  {
+    id: "janken-fight-king",
+    title: "JANKEN FIGHT KING",
+    description: "巨大なグー・チョキ・パーを飛ばし合う3Dじゃんけんバトル。飛んでくる手に、勝つ手で打ち返せ。返すたびに速く重くなり、ラリーが続くほど一撃が大きくなる。ぎりぎりまで引きつける「後出し」は威力が上がり、早すぎると相手に余裕を渡す。同じ手がぶつかれば「あいこで、しょ！」の読み合い。飛ばした手を途中で変える「変わり手」、全部に勝つ必殺「グチョパ砲」も使える。グーばかりの石頭から後出しの王まで、癖の違う5人を勝ち抜く。相手ごとに星が3つ。スマホは3つのボタン、PCはキーボードで操作。",
+    path: "games/janken-fight-king/index.html",
+    noAudioHelper: true,
+    emoji: "✌️",
+    color: "#4a1c4e",
+    accent: "#ffc21a"
   },
   {
     id: "word-fight-king",
