@@ -23,9 +23,7 @@ class Track {
     }
     for (let i = 1; i < n; i++) { H[i] = H[i - 1] + (K[i] + K[i - 1]) / 2 * STEP; const m = (H[i] + H[i - 1]) / 2; X[i] = X[i - 1] + Math.sin(m) * STEP; Z[i] = Z[i - 1] - Math.cos(m) * STEP; }
     this.ph = r() * 6; this.gusts = []; for (let q = TAL[0] + 120; q < TAL[1] - 250; q += 420 + r() * 160) this.gusts.push({ a: q, b: q + 230, f: (r() < .5 ? -1 : 1) * (1.5 + r()) });
-    this.gates = []; let l = 1; for (let q = 1150; q < this.len - 500; q += 620 + r() * 420) { l = (l + 1 + (r() < .5 ? 1 : 0)) % 3; if (Math.abs(q - 7990) < 90) q += 180; this.gates.push({ s: Math.round(q), l }); }
   }
-  /* ターボゲート: 車線1本分の光の門。くぐると一気に伸びる */
   sec(s) { for (const q of this.secs) if (s < q.b) return q; return this.secs[this.secs.length - 1]; }
   /* 起伏: 丘の頂上では体がふっと浮く。トンネル・橋・街は平ら */
   y(s) { const A = ss(450, 1500, s) * ss(7900, 7100, s) + ss(11500, 11900, s) * ss(12700, 12200, s) * .5; return A ? A * (7 * Math.sin(s / 270 + this.ph) + 4 * Math.sin(s / 190 + 1)) : 0; }

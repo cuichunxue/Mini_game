@@ -152,8 +152,6 @@ class World {
     }
     /* 跨線橋 */
     if (['feld', 'wald', 'wind'].includes(kindAt(A + 60)) && ci % 6 === 2 && A > 500 && A < 7300) { const s = A + 64, c = [.52, .5, .46]; box(s, OC / 2, 6.1, 9, 78, 1.3, c); for (const d of [-4.4, 4.4]) { box(s + d, OC / 2, 7.4, .25, 78, .9, [.3, .42, .34]); } for (const x of [R0 + 2.4, OC / 2, F0 - 2.4]) box(s, x, -1, 7, .9, 7.2, c); for (const x of [R0 + 20, F0 - 20]) box(s, x, -3, 11, 27, 9.6, [.2, .24, .1]); }
-    /* ターボゲート */
-    for (const q of tr.gates) { if (q.s < A || q.s >= A + CH) continue; const x = tr.laneX(q.l), e = [.35, 3.4, 5.2], tn = kindAt(q.s) === 'tunnel' ? 1 : 0; for (const d of [-1.62, 1.62]) { box(q.s, x + d, 0, .22, .13, 3.5, dk, e, tn); lamp(q.s, x + d, 1.7, 1.3, [.08, .7, 1.1]); } box(q.s, x, 3.5, .22, 3.37, .16, dk, e, tn); for (let i = 0; i < 7; i++) { const a = q.s - 34 + i * 5.2, l = L(a), k = .25 + i * .12; M.quad(T(a, x - 1.45, .03), T(a, x + 1.45, .03), T(a + 2.1, x + 1.45, .03), T(a + 2.1, x - 1.45, .03), dk, e.map(v => v * k * .5), l, [Math.max(0, a - A), x, tn], [Math.max(0, a - A), x, tn]); } }
     /* 標識 */
     const gan = (s, list, y = 6.3) => { if (!near(s) || kindAt(s) === 'tunnel') return; const c = [.42, .43, .45]; box(s, R0 + .9, -.4, .5, .5, y + 3.9, c); box(s, L0 - MED / 2, -.2, .5, .5, y + 3.7, c); box(s, (L0 - MED / 2 + R0) / 2, y + 2.9, .4, R0 - L0 + 2.6, .4, c); box(s, (L0 - MED / 2 + R0) / 2, y + 1.4, .25, R0 - L0 + 2.6, .25, c); for (const [n, x, w, e = 0] of list) sgn(n, s - .35, x, y, w, w / 2, e, e ? 0 : 1, e ? 0 : 1); };
     const post = (n, s, h = 1) => { if (!near(s)) return; for (const x of [R0 + 1.5, L0 - MED / 2]) { box(s, x, -.3, .14, .14, 4.9, stl); sgn(n, s - .12, x, 2.9, 2.3, 2.3, .12, 1.4, 1.15, 1); } };

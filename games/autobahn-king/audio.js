@@ -41,7 +41,7 @@ const Snd = {
   free() { this.tone(48, 1, 1.3, 'sine', 0, 30, this.m); this.noise(300, .5, 1.5, 1.2, 'lowpass', 0, this.m); this.noise(3000, .6, .5, 1.4, 'bandpass', 0, this.m); },
   flash() { this.tone(1900, .07, .05, 'square', 0, 0, this.m); this.tone(1900, .07, .05, 'square', this.now(.13), 0, this.m); },
   boost(on) { if (on) { this.noise(700, .6, 1, .5, 'bandpass', 0, this.m); this.tone(60, .7, .5, 'sine', 0, 110, this.m); } else this.noise(2600, 1.2, .5, .32, 'highpass', 0, this.m); },
-  gate(n) { [0, 7, 12].forEach((v, i) => this.tone(587 * 2 ** ((v + (n % 4) * 2) / 12), .16, .3, 'triangle', this.now(i * .045), 0, this.m)); this.noise(900, .7, .9, .5, 'bandpass', 0, this.m); },
+  horn(side) { for (const f of [392, 494]) this.tone(f, .13, .42, 'sawtooth', this.now(.12)); this.noise(700, 2, .3, .4, 'bandpass', 0, null, side * .8); },
   shutter() { this.noise(5200, .8, .05, .5, 'bandpass', 0, this.m); this.noise(3400, .8, .07, .45, 'bandpass', this.now(.07), this.m); },
   wallv(i) { this.tone(52, 1, .9, 'sine', 0, 26, this.m); this.noise(500, .5, 1.3, .8, 'lowpass', 0, this.m); [0, 4, 7, 12].slice(0, 2 + Math.min(2, i)).forEach((n, k) => this.tone(659 * 2 ** (n / 12), .13, .5, 'sawtooth', this.now(.05 + k * .06), 0, this.m)); },
   hit(k) { this.noise(260, .6, 1.4 * k, .35 + k * .35, 'lowpass'); this.noise(2600, .8, .55 * k, .25); this.tone(78, k, .4, 'sine', 0, 30); for (const f of [523, 811, 1370, 2210]) this.tone(f * (1 + Math.random() * .1), .07 * k, .3 + Math.random() * .4, 'triangle'); if (k > .5) for (let i = 0; i < 10; i++) this.noise(4200 + Math.random() * 4500, 9, .16 * k, .09, 'bandpass', this.now(.05 + Math.random() * .7)); },
