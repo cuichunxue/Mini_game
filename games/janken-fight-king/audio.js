@@ -1,5 +1,5 @@
 // 声・効果音・太鼓BGMをすべてWeb Audioで合成（文字の発射と声を同時に鳴らす）
-const VT={"jan":[0,.466],"pon":[.566,.202],"r":[.868,.245],"s":[1.213,.354],"p":[1.667,.279],"aiko":[2.045,.482],"sho":[2.627,.235],"x":[2.963,.821],"late":[3.884,.52],"ko":[4.503,.648],"win":[5.252,.719],"chg":[6.071,.502]};
+const VT={"jan":[0.0,0.466],"pon":[0.566,0.202],"r":[0.868,0.245],"s":[1.213,0.354],"p":[1.667,0.279],"aiko":[2.045,0.482],"sho":[2.627,0.235],"x":[2.963,0.821],"late":[3.884,0.52],"ko":[4.503,0.648],"win":[5.252,0.719],"chg":[6.071,0.502],"last":[6.673,1.385],"fin":[8.158,0.483],"rev":[8.741,0.515],"perf":[9.356,0.915],"rush":[10.371,0.873],"ken":[11.344,0.231],"jn":[11.675,0.239]};
 class Sound{
   constructor(){this.on=true;this.c=null;this.lastV=[0,0]}
   init(){if(this.c){this.c.resume&&this.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=this.c=new A();
@@ -16,6 +16,10 @@ class Sound{
   whoosh(side,k){const c=this.c;if(!c)return;const t=c.currentTime,p=side?.45:-.45;this.noise(t,.18+.25*k,700,1.1,.2+.3*k,'bandpass',2600,p);if(k>.5){this.tone(t,.6,90,34,.6*k);this.noise(t,.4,500,.7,.3*k,'lowpass',90)}}
   // 返すたびに音が上がる
   back(n,g,x){const c=this.c;if(!c)return;const t=c.currentTime,f=262*2**([0,2,4,7,9,12,14,16,19,21,24][Math.min(10,n-1)]/12),p=clamp(x/6,-.6,.6);this.tone(t,.22,f,0,.2,'triangle',p);this.tone(t,.16,f*1.5,0,.1,'square',p);if(g)this.tone(t+.05,.4,f*2,0,.16,'triangle',p);if(g>1)this.tone(t+.1,.5,f*3,0,.14,'triangle',p);this.noise(t,.05,2600,1,.4,'bandpass',900,p)}
+  heart(k=1){const c=this.c;if(!c)return;const t=c.currentTime;this.tone(t,.16,78,40,.8*k);this.tone(t+.17,.2,66,34,.6*k)}
+  // 街の人の歓声：ざわめきが持ち上がって落ちる
+  cheer(k=1){const c=this.c;if(!c)return;const t=c.currentTime;if(t-(this.lch||-9)<.6)return;this.lch=t;for(const [f,q,g,d] of [[620,1.6,.20,1.3],[980,2.2,.16,1.5],[1500,2.6,.09,1.1]])for(const p of [-.6,.6])this.noise(t+Math.random()*.06,d*(.7+.5*k),f*.8,q,g*k,'bandpass',f*1.15,p)}
+  roll(d=.9){const c=this.c;if(!c)return;const t=c.currentTime;for(let i=0;i<d/.06;i++)this.noise(t+i*.06,.05,1900,.8,.07+.16*i*.06/d,'bandpass',1400)}
   tickTock(u){const c=this.c;if(c)this.tone(c.currentTime,.06,u?1320:880,0,.16,'square')}
   crash(big,x=0){const c=this.c;if(!c)return;const t=c.currentTime;if(!big&&t-(this.lc||0)<.035)return;this.lc=t;const p=clamp(x/6,-.7,.7);this.noise(t,big?.7:.16,big?2200:3400,.7,big?.75:.42,'bandpass',big?300:1400,p);for(let i=0;i<(big?6:3);i++)this.tone(t+Math.random()*.05,.09+Math.random()*.1,1400+Math.random()*2600,0,.07,'triangle',p);this.tone(t,big?.6:.09,big?120:210,big?30:90,big?.9:.32,'sine',p)}
   hit(k,side){const c=this.c;if(!c)return;const t=c.currentTime;if(t-(this.lh||0)<.04)return;this.lh=t;const p=side?.5:-.5;this.tone(t,.14+.2*k,190-60*k,42,.55+.4*k,'sine',p);this.noise(t,.07+.12*k,1500,.8,.5+.3*k,'bandpass',500,p)}

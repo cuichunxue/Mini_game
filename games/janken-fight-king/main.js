@@ -29,7 +29,7 @@ function icons(){const g=G.g,N=256,w=cv.width,h=cv.height,sh=G.shadows;cv.width=
     const o=document.createElement('canvas');o.width=o.height=N;o.getContext('2d').drawImage(cv,0,0);const u=`url(${o.toDataURL('image/webp',.92)})`;for(const e of document.querySelectorAll('.ic'+s))e.style.backgroundImage=u});
   g.clearColor(0,0,0,1);cv.width=w;cv.height=h;G.shadows=sh}
 function newMatch(){
-  town.reset();sim=new Sim();bodies=[new Body(0,'you'),new Body(1,foe)];fx.sh.length=fx.p.length=0;slow=1;slowT=0;hold=0;shake=0;koT=0;koInfo=null;koBreak=0;rec=[];replay=null;shotCv=null;endT=0;cam=null;intro=0;hudC={};$('vig').classList.remove('dgr','zn');$('ral').textContent='';
+  town.reset();sim=new Sim();bodies=[new Body(0,'you'),new Body(1,foe)];fx.sh.length=fx.p.length=0;slow=1;slowT=0;hold=0;shake=0;koT=0;koInfo=null;koBreak=0;rec=[];replay=null;shotCv=null;endT=0;cam=null;intro=0;hudC={};$('vig').classList.remove('dgr','zn','ls');heat=0;supW=0;pops.length=0;$('ral').textContent='';
 }
 function startDemo(){newMatch();auto=true;const p={pref:[.34,.33,.33],ans:.97,dec:.03,react:[.25,.4],late:.5,wait:[.3,.6],chg:.6,morph:.2,tie:.1,see:0,tell:.4,sup:.5};brains=[new Brain(sim,0,p),new Brain(sim,1,{...p,fast:FOES[fi].fast})];sim.f[0].rage=60}
 function startGame(){
@@ -57,7 +57,7 @@ const input={p:{},
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 for(const s of [0,1,2]){const b=$('h'+s);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}input.down(s,e.pointerId)});for(const t of ['pointerup','pointercancel'])b.addEventListener(t,e=>input.up(e.pointerId))}
 // 必殺は、自分の手が飛んでいる間に押しても覚えておき、出せるようになったら撃つ
-let supW=0;const sup=()=>{if(input.live()&&!sim.special(0)&&sim.f[0].rage>=100)supW=1.2};
+let supW=0,hbT=0;const sup=()=>{if(input.live()&&!sim.special(0)&&sim.f[0].rage>=100)supW=1.2};
 $('sup').addEventListener('pointerdown',e=>{e.preventDefault();sup()});
 addEventListener('contextmenu',e=>{if(!e.target.closest('#shot'))e.preventDefault()});
 addEventListener('keydown',e=>{const c=e.code;if(mode==='play'){if(c in KEYS||c==='Space')e.preventDefault();if(e.repeat)return;if(c in KEYS)input.down(KEYS[c],c);else if(c==='Space'||c==='Enter')sup();else if(c==='Escape'||c==='KeyP')pause(!paused)}
@@ -76,6 +76,7 @@ const lookKey=s=>s?foe:'you';
 function mouthPos(s){const p=bodies[s].pts;if(!p)return[s?4.2:-4.2,2.05,0];const f=V.norm(V.sub(p.F,p.H));return[p.H[0]+f[0]*.27,p.H[1]-.2,p.H[2]+f[2]*.27]}
 const say=(k,s,g=1)=>{if(!auto)snd.voice(k,s,rate(s),g)};
 const big=p=>p>=36,wOf=h=>({k:sizeK(h),big:big(h.pow)||!!h.X});
+let lastN=0;const pops=[];
 function smash(h,x,f=1){const s=sizeOf(h),c=h.X?COL[3]:COL[h.s];for(let i=0;i<2;i++)fx.shatter([x,RULE.y,0],0,s*(i?.6:.9),GLY[h.X?3:h.s].pts,c,h.side?-1:1,f)}
 function events(){
   const quiet=auto;
@@ -87,7 +88,8 @@ function events(){
     else if(e.type==='hold'&&e.ch){const m=mouthPos(e.side);fx.ring([m[0],m[1]+.7,.4],C3[e.s],.3,1.3,.2)}
     else if(e.type==='win'){const p=[e.x,RULE.y,.35],s=sizeOf(e.h);smash(e.old,e.x,1.3);fx.star([p[0],p[1],-.9],e.g>1?[1,.82,.15]:[1,.95,.6],.9+s*.45,.15);fx.ring(p,e.g?[1,.82,.25]:C3[e.h.s],.4,2.4+s+e.g*1.8,.35);fx.sparks(p,14+e.g*14+Math.min(20,e.rally*2),e.g?[1,.8,.3]:[1,.9,.7],11+e.g*3,.04);
       hold=Math.min(.1,.035+e.h.pow*.0005);shake=Math.max(shake,.14+Math.min(.4,e.h.pow*.004)+e.g*.08);punch=Math.max(punch,.35+e.g*.3);if(e.h.pow>60)town.sway=Math.max(town.sway,.5);
-      if(!quiet){snd.back(e.rally,e.g,e.x);snd.crash(e.h.pow>45,e.x);if(e.g>1){slow=.3;slowT=.16;flash(.25,'#ffe9a8')}if(!e.side){buzz(e.g>1?[12,20,30]:16);if(e.g>1)banner('神・後出し！',.6,'威力 ×1.4','#ffc21a');else if(e.g)banner('後出し！',.45,'威力 ×1.2','#ffe08a')}else if(e.g>1)banner('後出しされた！',.5,'','#ff8d7d')}}
+      if(e.rally===RULE.gear[0]||e.rally===RULE.gear[1]||e.rally===RULE.gear[2]){const g=gear(e.rally);fx.ring([e.x,.15,.2],[1,.7,.25],.6,9+g*4,.6);shake=Math.max(shake,.3+.1*g);town.sway=Math.max(town.sway,.5*g);if(!quiet){snd.cheer(.5+.25*g);flash(.16+.08*g,'#ffb14a')}}
+      if(!quiet){snd.back(e.rally,e.g,e.x);if(e.rally===RULE.gear[0]||e.rally===RULE.gear[1]||e.rally===RULE.gear[2])banner(['白熱！','限界突破！','神ラリー！！'][gear(e.rally)-1],.75,`${e.rally}回　威力 ${Math.round(e.h.pow)}`,'#ffc21a');else snd.crash(e.h.pow>45,e.x);if(e.g>1){slow=.3;slowT=.16;flash(.25,'#ffe9a8')}if(!e.side){buzz(e.g>1?[12,20,30]:16);if(gear(e.rally)>gear(e.rally-1));else if(e.g>1)banner('神・後出し！',.6,'威力 ×1.4','#ffc21a');else if(e.g)banner('後出し！',.45,'威力 ×1.2','#ffe08a')}else if(e.g>1)banner('後出しされた！',.5,'','#ff8d7d')}}
     else if(e.type==='broken'){smash(e.h,e.x,1.2);fx.star([e.x,RULE.y,-.6],[1,.4,.3],1.1,.13);shake=Math.max(shake,.25);if(!quiet){snd.crash(false,e.x);if(!e.side){buzz(30);banner(e.by.X?'砕かれた！':`${NAME[e.by.s]}に${NAME[e.h.s]}は負け！`,.7,'','#ff8d7d')}}}
     else if(e.type==='guardX'){if(!quiet)banner(e.side?'受け流された':'受け流した！',.6,'ダメージ半減','#a9d8ff');fx.ring([e.x,RULE.y,.4],[.5,.8,1],.4,4,.35);shake=.4}
     else if(e.type==='even'){fx.star([e.x,RULE.y,-.8],[1,.95,.7],3.4,.2);town.clash(e.x);shake=.7}
@@ -102,6 +104,15 @@ function events(){
       fx.star(p,[1,.98,.9],clamp(.5+e.dmg*.014,.6,1.9),.15);fx.ring(p,C3[h.X?3:h.s],.4,2+e.dmg*.05,.3);fx.sparks(p,12+e.dmg*.4,[1,.8,.5],11);for(let i=0;i<6;i++)fx.add({k:0,add:0,p:[...p],v:[(e.side?1:-1)*Math.random()*5,2+Math.random()*3,(Math.random()-.5)*4],L:.4,s:.05,c:[.75,.9,1],g:14});
       if(!quiet){snd.hit(clamp(e.dmg/60,.2,1),e.side);if(e.big)snd.slam();if(e.side===0){buzz(e.big?45:22);$('vig').animate&&$('vig').animate([{boxShadow:'inset 0 0 80px 25px rgba(230,20,10,.6)'},{boxShadow:'inset 0 0 0 0 rgba(230,20,10,0)'}],260)}else if(e.dmg>=60&&!sim.over)banner(`${Math.round(e.dmg)} ダメージ！`,.7,'','#ffc21a')}
       shake=Math.max(shake,clamp(e.dmg*.008,.15,.75));hold=clamp(e.dmg*.0014,.03,.13);if(e.dmg>50){slow=.3;slowT=.25}}
+    else if(e.type==='last'){lastN=0;pops.length=0;slow=1;slowT=0;flash(.5,'#fff');$('vig').classList.add('ls');town.sway=1;if(!quiet){banner('最後のじゃんけん',1.5,e.side?'勝てばとどめ、負ければ復活される':'勝てば復活、負ければ終わり','#ffc21a');$('ban').firstChild.style.fontSize='min(1.25em,10.5vw)';snd.music(false);snd.voice('last',-1,1);snd.slam();snd.roll(1.5);buzz([40,60,40])}}
+    else if(e.type==='lastShow'){if(e.s>=0){const p=[2.1,3.1,.4];fx.ring(p,C3[e.s],.5,4,.3);shake=Math.max(shake,.3);if(!quiet){snd.voice(e.real?'pon':'ken',1,rate(1),1);if(e.real){snd.slam();banner('ぽん！',.6,`${NAME[e.s]}に勝つ手を出せ`,'#ffc21a')}}}else if(!quiet)banner('まだだ！',.35,'手が止まるまで待て','#ffe08a')}
+    else if(e.type==='lastPick'){fx.ring([-2.1,3.1,.4],C3[e.s],.4,3.4,.25);if(!quiet){say(VK[e.s],0);buzz(15)}}
+    else if(e.type==='lastTie'){town.clash(0);flash(.4,'#fff');shake=.6;if(!quiet){banner('あいこで…',.7,`${NAME[e.s]}どうし`);say('aiko',0);say('aiko',1,.6);snd.crash(true,0);snd.roll(.8)}}
+    else if(e.type==='lastEnd'){$('vig').classList.remove('ls');flash(.6,e.win?'#ffb0a0':'#ffe9a8');shake=.8;town.clash(0);slow=.3;slowT=.35;const b=bodies[e.win];b.point=1;b.fire({k:'X',big:true},.6);fx.ring([0,2.4,.4],e.win?[1,.35,.25]:[1,.85,.35],.5,13,.7);fx.sparks([0,2.4,.4],40,[1,.8,.3],16,.05);
+      if(!quiet){snd.crash(true,0);snd.music(true);const y=!e.win;snd.cheer(y?1:.6);banner(e.re?(y?'根性で復活！':'復活された！'):y?'とどめだ！':'読み負けた…',1,e.lose<0?'出し遅れ':`${NAME[e.h.s]}で${NAME[e.lose]}に勝ち`,y?'#ffc21a':'#ff8d7d');snd.voice(e.re?'rev':'fin',e.win,rate(e.win),1);buzz(y?[30,40,80]:60)}}
+    else if(e.type==='rush'){pops.length=0;const m=mouthPos(1);fx.ring([m[0],m[1],.4],[1,.4,.25],.4,7,.5);shake=.4;flash(.3,'#ff6a55');bodies[1].fire({k:'X',big:true},.6);if(!quiet){banner(e.p.name,1.25,`${['勝つ手','同じ手','負ける手'][e.p.rule]}で${e.n}連続返せ`,'#ffc21a');snd.voice('rush',1,rate(1),1);snd.slam();snd.roll(1.1);buzz([20,40,20])}}
+    else if(e.type==='rushOk'){const s=1.6;fx.shatter([e.x,RULE.y,0],0,1.5,GLY[e.old].pts,COL[e.old],1,1.2);pops.push({s:e.s,x:e.x-.5,t:0});fx.star([e.x,RULE.y,-.9],e.g?[1,.82,.15]:[1,.95,.6],1.5,.14);fx.ring([e.x,RULE.y,.35],C3[e.s],.4,3+e.i*.5,.3);hold=.03;shake=Math.max(shake,.22+.05*e.i);bodies[0].point=1;bodies[0].fire({k:'M',big:false},.2);if(!quiet){say(VK[e.s],0,.9);snd.back(e.i*2+1,e.g,e.x);snd.crash(false,e.x);buzz(18);if(e.i<e.n-1)banner(`${e.i+1}`,.3,'','#ffc21a')}}
+    else if(e.type==='rushEnd'){if(e.ok){flash(.45,'#ffe9a8');slow=.3;slowT=.3;shake=.6;bodies[0].fire({k:'X',big:true},.6);if(!quiet){banner('完全攻略！',.9,'まとめて打ち返せ','#ffc21a');snd.voice('perf',0,1,1);snd.cheer(.9);buzz([20,30,50])}}else if(!quiet)banner(e.s<0?'間に合わない！':'その手じゃない！',.8,`${NAME[e.old]}には${NAME[e.need]}`,'#ff8d7d')}
     else if(e.type==='ko'||e.type==='timeup')finish(e);
   }
   sim.ev.length=0;
@@ -120,12 +131,13 @@ const mix=(a,b,t)=>a+(b-a)*t;
 function baseCam(){const as=cv.width/cv.height,po=as<1.05;const eye=po?[-9.4,4.3,10.2]:[-2.4,2.9,12.6],tg=po?[.7,1.7,-.3]:[.15,1.9,0],sh=po?.2:.17;
   let lo=.25,hi=1.6;for(let i=0;i<18;i++){const f=(lo+hi)/2,m=M4.mul(M4.persp(f,as,.1,200,sh),M4.look(eye,tg));let ok=true;for(const p of [[-5.15,.1,0],[-5.15,3,0],[5.15,.1,0],[5.15,3,0]]){const w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15],X=(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,Y=(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w;if(Math.abs(X)>(po?.93:.8)||Y>.66||Y<(po?-.3:-.7))ok=false}ok?hi=f:lo=f}
   return{eye,tg,f:hi,sh,po}}
-let bc=null;
+let bc=null,heat=0;const gear=n=>n>=RULE.gear[2]?3:n>=RULE.gear[1]?2:n>=RULE.gear[0]?1:0;
 function camera(dt){
   if(!bc)bc=baseCam();let eye=[...bc.eye],tg=[...bc.tg],f=bc.f,sh=bc.sh,sx=0,k=1-Math.exp(-dt*5);
   if(mode==='title'){const t=time*.13;if(bc.po){sh=.12}else{sh=-.05;sx=.52;eye[0]+=1.5+Math.sin(t)*1.1;f*=1.5}eye[1]+=Math.sin(t*1.3)*.3}
-  if(sim.clash){const q=sim.clash.k||0;tg=V.mix(tg,[sim.clash.x,2,0],.55+.2*q);eye=V.mix(eye,[sim.clash.x,2.3,eye[2]*.85],.18+.17*q);f*=cv.width>cv.height?.98-.1*q:.86-.14*q;if(cv.width>cv.height)tg[1]=3.15}
+  const K=sim.clash||(sim.last&&{k:Math.min(1,sim.last.t/2.2),x:0})||(sim.rush&&{k:-.9,x:-.4});if(K){const q=K.k||0;tg=V.mix(tg,[K.x,2,0],.55+.2*q);eye=V.mix(eye,[K.x,2.3,eye[2]*.85],.18+.17*q);f*=cv.width>cv.height?.98-.1*q:.86-.14*q;if(cv.width>cv.height)tg[1]=3.15}
   else if(mode==='play'&&sim.hands.some(h=>h.X||h.pow>75)){f*=cv.width>cv.height?1.28:1.1;if(cv.width>cv.height)tg=V.add(tg,[0,1.35,0])}
+  if(mode==='play'&&!K&&!sim.over){const g=gear(sim.rally),h=sim.hands.find(h=>h.rally>=4);heat+=((h?g/3:0)-heat)*(1-Math.exp(-dt*3));f*=1-.13*heat;if(h)tg=V.mix(tg,[sim.xOf(h)*.5,2,0],.55*heat)}
   if(mode==='play'&&intro>1.15){const p=bodies[1].pts;if(p){eye=[p.H[0]-2.3,1.75,p.H[2]+2.9];tg=[p.H[0]-.1,1.75,p.H[2]];f=.72;sh=cv.width>cv.height?0:.1;k=1}}
   if(punch>0){f*=1-.08*punch;punch=Math.max(0,punch-dt*2.2)}
   if(koInfo&&mode!=='result'||replay&&koInfo){const p=(replay?replay.P:bodies[koInfo.lo].pts.P),d=koInfo.lo?1:-1;
@@ -146,10 +158,19 @@ function inv4(m){const a=m,o=new Float32Array(16),b=[];const s=(i,j)=>a[i]*a[j+1
 function snapshot(){
   const L=[],jit=a=>(Math.random()-.5)*a,c=sim.clash;
   for(const h of sim.hands){const d=h.side?-1:1,s=sizeOf(h)*(bc&&bc.po?1.28:1)*clamp(.35+h.u*3.2+(h.rally||h.aiko?.65:0),.3,1),x=sim.xOf(h),sp=h.X?1:0,mk=h.mt>0?1:0;
-    L.push([h.X?3:h.s,x,RULE.y+(s-1.6)*.22+Math.sin(time*9+h.id)*.05,0,Math.sin(time*7+h.id)*.16,d*-.2,d*Math.sin(time*11+h.id)*.06,s*(1+mk*.14*Math.sin(time*50)),h.side,Math.min(1,h.flash*.6+mk*(.45+.45*Math.sin(time*60))),0])}
+    L.push([h.X?3:h.s,x,RULE.y+(s-1.6)*.22+Math.sin(time*9+h.id)*.05,0,Math.sin(time*7+h.id)*.16,d*-.2,d*Math.sin(time*11+h.id)*.06,s*(1+mk*.14*Math.sin(time*50)),h.side,Math.min(1,h.flash*.6+mk*(.45+.45*Math.sin(time*60))),0,gear(h.rally)])}
   // あいこ：真ん中で同じ手が押し合う
   if(c){const q=c.k||0,s=1.35+Math.min(.8,c.pot/110)+.12*c.n;for(const i of [0,1])L.push([c.s,c.x+(i?1:-1)*s*(1.12-.05*Math.sin(time*40))+jit(.05+.08*q),RULE.y+.1+jit(.04+.08*q),0,0,i?.2:-.2,0,s,i,.14*q*Math.abs(Math.sin(time*22)),.15+q*.5]);
     for(const i of [0,1]){const b=bodies[i].pts.H,shown=i?(c.t>=c.end-(c.showT||.4)?c.show&&c.show[1]:-1):c.pick[0],kn=shown!=null&&shown>=0;if(!i&&!kn)continue;L.push([kn?shown:roul,b[0]+(i?-.25:.25),b[1]+1.25,.3,0,i?.25:-.25,0,kn?1.12+.08*Math.sin(time*20):.7,i,kn?.05:.4,0])}}
+  // 最後のじゃんけん：2人の頭上で巨大な手が向き合う
+  if(sim.last){const l=sim.last,v=sim.lastShow(),in_=clamp((l.t-(l.n?0:.5))/.4,0,1),j=.03+.05*Math.min(1,l.t/l.at),S=(bc&&bc.po?1.5:1.75)*in_;if(in_>0){const w=clamp(1-(l.t-l.at)/l.win,0,1);
+    L.push([v>=0?v:roul,2.05+jit(j),3+jit(j)+(v<0?Math.abs(Math.sin(l.t*7.5))*.35:0),.2,0,-.22,0,S*(v>=0?1.15+.25*Math.max(0,1-(l.t-l.at)*6)*(l.t>=l.at?1:0):.92),1,v>=0?0:.35,0]);
+    L.push([l.pick>=0?l.pick:roul,-2.05+jit(j),3+jit(j)+(l.pick<0?Math.abs(Math.sin(l.t*7.5))*.35:0),.2,0,.22,0,S*(l.pick>=0?1.15:.8),0,l.pick>=0?0:.55,0]);
+    if(l.t>=l.at&&l.pick<0)fx.p.push({k:2,add:1,p:[2.05,3,.6],v:[0,0,0],t:0,L:.02,once:1,s:.9+w*2.6,c:w>.4?[1,.9,.4]:[1,.3,.2],al:1,hold:1})}}
+  // 連続じゃんけん：列になって飛んでくる
+  if(sim.rush){const r=sim.rush;for(let i=r.seq.length-1;i>=r.i;i--){const u=sim.rushU(i);if(u<-.02)continue;const x=RULE.reach*(1-2*u),hid=r.p.hide&&u<.42,s=(r.p.big?2.15:1.5)*(bc&&bc.po?1.15:1)*clamp(.4+u*5,.4,1)*(i===r.i?1.08:.92);L.push([hid?roul:r.seq[i],x,RULE.y+.1+Math.sin(time*10+i)*.06,-.05*(i-r.i),0,.2,Math.sin(time*12+i)*.05,s,1,hid?.75:0,0]);
+    if(i===r.i)fx.p.push({k:2,add:1,p:[x,RULE.y,.6],v:[0,0,0],t:0,L:.02,once:1,s:s*1.25,c:u>=RULE.late?[1,.8,.2]:[1,1,1],al:.6,hold:1})}}
+  for(const q of pops)L.push([q.s,q.x+q.t*3,RULE.y,.35,0,-.2,0,1.9*(1-q.t*2),0,Math.max(0,.6-q.t*4),0]);
   // 構え：頭の上に、次に出す手が見える
   for(const f of sim.f)if(f.hold>=0&&!sim.over){const n=sim.level(f),m=mouthPos(f.side),d=f.side?-1:1,s=.72+.3*n+Math.min(.1,f.holdT*.3);L.push([f.hold,m[0]+d*.15+jit(.02+n*.015),m[1]+1.15+n*.12,.25,0,d*-.25,Math.sin(time*(12+n*9))*.05,s,f.side,n>2?.2+.2*Math.sin(time*30):0,0])}
   fx.fill(GLY.shards,GLY.parts);town.fill(GLY.debris);
@@ -173,6 +194,7 @@ function record(S){rec.push({t:recT,L:S.L,T:S.T,d:GLY.debris.arr.slice(0,GLY.deb
 
 // ── 1コマ進める
 function update(rdt){
+  for(let i=fx.p.length;i--;)if(fx.p[i].once)fx.p.splice(i,1); // 1コマだけの印（スロー中に重ならないように）
   time+=rdt;if(slowT>0){slowT-=rdt;if(slowT<=0)slow=1}if(hold>0){hold-=rdt;rdt*=.05}pulse[2]*=Math.exp(-rdt*4);
   const dt=rdt*slow;recT+=dt;rollT-=rdt;if(rollT<0){rollT=.07;roul=(roul+1)%3}
   if(intro>0&&mode==='play'){intro-=rdt;if(introS===0&&intro<1.15){introS=1;banner('じゃん　けん',.75);snd.voice('jan',-1,1);}if(introS===1&&intro<=.12){introS=2;intro=0;banner('ぽん！',.5,'','#ffc21a');snd.voice('pon',-1,1);snd.slam();shake=.3}}
@@ -180,15 +202,19 @@ function update(rdt){
   if(go){const n=Math.max(1,Math.ceil(dt*120));for(let i=0;i<n;i++){const h=dt/n;if(!sim.over)for(const b of brains)b&&b.step(h);sim.step(h)}}
   if(supW>0){supW-=rdt;if(!input.live()||sim.special(0))supW=0}
   events();
+  for(const q of pops)q.t+=dt;while(pops[0]&&pops[0].t>.22)pops.shift();
+  // 危ない手が目の前に来ると、世界が一瞬ゆっくりになる（1つの手につき1回）
+  if(mode==='play'&&!sim.over&&!sim.clash){const h=sim.foeHand(0);if(h&&!h.ans&&!h.X&&h.u>.6&&h.slo!==h.rally&&!sim.mine(0)&&(h.rally>=6||h.pow>=sim.f[0].hp)){h.slo=h.rally;slow=.42;slowT=.3;snd.heart(1)}}
+  if(mode==='play'&&!sim.over&&(sim.last||sim.f[0].hp<RULE.hp*.2)){hbT-=rdt;if(hbT<0){hbT=sim.last?.42:.85;snd.heart(sim.last?1:.6)}}
   town.q=fx.q;town.step(dt,koInfo?bodies[koInfo.lo].pts.P[2]:null);if(town.quake){shake=Math.max(shake,town.quake);town.quake=0}
   for(const [b,x] of town.sound.splice(0).slice(0,3))if(!auto)snd.crash(!!b&&Math.random()<.6,x);
   sim.f.forEach((f,i)=>{const b=bodies[i];b.update(dt,{hp01:f.hp/RULE.hp,breath:100,exhausted:false,guard:0,stun:sim.over?0:f.stun*.8+(f.numb>.5?.2:0),charge:sim.over||f.hold<0?0:sim.level(f)/3+.08,rage:f.rage/100})});
   const c=sim.clash;if(c){const q=c.k||0;fx.sparks([c.x,RULE.y+(Math.random()-.5)*2.4,.3],2+q*6,[1,.8,.4],10+q*8);shake=Math.max(shake,.16+.2*q);if(Math.random()<.14)fx.ring([c.x,RULE.y,-1],[1,.8,.5],.3,3+q*4,.3);if(Math.random()<.4)fx.smoke([c.x,.2,0],1,1.3);town.sway=Math.max(town.sway,.25+.4*q);if(!auto&&!c.tk&&c.t>=c.end-.02){c.tk=1}}
   // スピードライン
-  for(const h of sim.hands)if(h.u>.06&&!c){const d=h.side?-1:1,s=sizeOf(h),x=sim.xOf(h);for(let i=0;i<(h.pow>40?2:1);i++)if(Math.random()<dt*50*fx.q)fx.add({k:1,add:1,p:[x-d*s*(.5+Math.random()*.4),RULE.y+(Math.random()-.5)*s*.9,(Math.random()-.5)*.6],v:[d*2,0,0],ax:[d,0,0],len:.5+s*.8,L:.18,s:.03+s*.018,c:C3[h.X?3:h.s],al:.8});if(h.pow>45&&Math.random()<dt*24)fx.smoke([x-d*s*.5,.15,0],1,1,[.8,.66,.55],.4)}
+  for(const h of sim.hands)if(h.u>.06&&!c){const d=h.side?-1:1,s=sizeOf(h),x=sim.xOf(h);for(let i=0;i<(h.pow>40?2:1);i++)if(Math.random()<dt*50*fx.q)fx.add({k:1,add:1,p:[x-d*s*(.5+Math.random()*.4),RULE.y+(Math.random()-.5)*s*.9,(Math.random()-.5)*.6],v:[d*2,0,0],ax:[d,0,0],len:.5+s*.8,L:.18,s:.03+s*.018,c:C3[h.X?3:h.s],al:.8});const gr=gear(h.rally);if(gr)for(let i=0;i<gr;i++)if(Math.random()<dt*55*fx.q)fx.add({k:0,add:0,p:[x-d*s*(.3+Math.random()*.7),RULE.y+(Math.random()-.5)*s*1.1,(Math.random()-.5)*.8],v:[-d*(1+Math.random()*2),1.5+Math.random()*2.5,0],L:.25+Math.random()*.25,s:.1+.05*gr,c:[1,.35+Math.random()*.4,.05],al:.95});if(h.pow>45&&Math.random()<dt*24)fx.smoke([x-d*s*.5,.15,0],1,1,[.8,.66,.55],.4)}
   // 自分へ来る手：輪が縮む。金色の間が「後出し」
-  const e=sim.foeHand(0);let zone=0;if(mode==='play'&&!sim.over&&e&&!e.ans&&!c){const h=bodies[0].pts.H,u=e.u;zone=u>=RULE.god?2:u>=RULE.late?1:0;fx.p.push({k:2,add:1,p:[h[0]+.3,RULE.y,.5],v:[0,0,0],t:0,L:.02,s:.7+(1-u)*3.2,c:zone>1?[1,.95,.5]:zone?[1,.72,.12]:[1,1,1],al:zone?1:.4,hold:1})}
-  if(mode==='play'&&!sim.over)for(const [u,cc,al] of [[RULE.late,[1,.6,.1],.5],[RULE.god,[1,.9,.35],.8]]){const x=RULE.reach-2*RULE.reach*u;for(let i=0;i<9;i++)fx.p.push({k:0,add:1,p:[x,.07,-1.6+i*.42],v:[0,0,0],t:0,L:.02,s:.13,c:cc,al:al*(zone?1:.55),hold:1})}
+  const e=sim.foeHand(0);let zone=0;if(mode==='play'&&!sim.over&&e&&!e.ans&&!c){const h=bodies[0].pts.H,u=e.u;zone=u>=RULE.god?2:u>=RULE.late?1:0;fx.p.push({k:2,add:1,p:[h[0]+.3,RULE.y,.5],v:[0,0,0],t:0,L:.02,once:1,s:.7+(1-u)*3.2,c:zone>1?[1,.95,.5]:zone?[1,.72,.12]:[1,1,1],al:zone?1:.4,hold:1})}
+  if(mode==='play'&&!sim.over)for(const [u,cc,al] of [[RULE.late,[1,.6,.1],.5],[RULE.god,[1,.9,.35],.8]]){const x=RULE.reach-2*RULE.reach*u;for(let i=0;i<9;i++)fx.p.push({k:0,add:1,p:[x,.07,-1.6+i*.42],v:[0,0,0],t:0,L:.02,once:1,s:.13,c:cc,al:al*(zone?1:.55),hold:1})}
   if((zone>0)!==zoneOn){zoneOn=zone>0;$('vig').classList.toggle('zn',zoneOn)}
   fx.step(koT>0&&slow<1?Math.max(dt,rdt*.55):dt);
   if(koT>0){koT+=rdt;if(koBreak&&koT>koBreak){koBreak=0;sim.hands.length=0}const b=koInfo&&bodies[koInfo.lo];
@@ -204,27 +230,28 @@ let zoneOn=false,hudC={};const setS=(id,k,v)=>{if(hudC[id+k]!==v){hudC[id+k]=v;$
 function hud(){
   sim.f.forEach((f,i)=>{const h=f.hp/RULE.hp,p=Math.ceil(h*100);setS('b'+i,'transform',`scaleX(${h.toFixed(3)})`);setS('g'+i,'transform',`scaleX(${h.toFixed(3)})`);if(hudC['h'+i]!==p){hudC['h'+i]=p;$('hp'+i).textContent=p}
     const r=(f.rage/100).toFixed(2);if(hudC['r'+i]!==r){hudC['r'+i]=r;$('rg'+i).firstElementChild.style.transform=`scaleX(${r})`;if(!i){$('sup').firstElementChild.style.height=f.rage+'%';const y=f.rage>=100;if(y&&!hudC.rd)snd.ready();hudC.rd=y;$('sup').classList.toggle('rdy',y)}}});
-  const f=sim.f[0],tm=Math.max(0,Math.ceil(RULE.time-sim.t));if(hudC.t!==tm){hudC.t=tm;$('tm').textContent=tm;$('tm').classList.toggle('hot',tm<=10)}
+  const f=sim.f[0],tm=Math.max(0,Math.ceil(RULE.time-sim.clk));if(hudC.t!==tm){hudC.t=tm;$('tm').textContent=tm;$('tm').classList.toggle('hot',tm<=10)}
   $('vig').classList.toggle('dgr',f.hp<RULE.hp*.22&&!sim.over);
-  const e=sim.foeHand(0),c=sim.clash,top=sim.hands.find(h=>h.rally>0),n=c?0:top?top.rally:0,pw=top?Math.round(top.pow):0,rk=n+'/'+pw;
-  if(hudC.rk!==rk){const up=(hudC.rn||0)!==n;hudC.rk=rk;hudC.rn=n;const r=$('ral');r.innerHTML=n?`<b>${n}</b>ラリー<small>威力 ${pw}</small>`:'';r.style.setProperty('--z',Math.min(1.7,1+n*.06));if(up&&n){r.classList.remove('go');void r.offsetWidth;r.classList.add('go')}}
+  const e=sim.foeHand(0),c=sim.clash,top=sim.hands.find(h=>h.rally>0),n=c?0:top?top.rally:0,pw=top?Math.round(top.pow):0,lethal=!!top&&top.pow>=sim.f[1-top.side].hp,rk=n+'/'+pw+lethal;
+  const ru=sim.rush,rr=ru?`${['勝つ手','同じ手','負ける手'][ru.p.rule]}で返せ<small>${ru.i} / ${ru.seq.length}</small>`:'';if(ru){if(hudC.rk!==rr){hudC.rk=rr;const r=$('ral');r.innerHTML=ru.t>1.1?rr:'';if(ru.t<=1.1)hudC.rk='';r.style.setProperty('--z',1.25)}}
+  else if(hudC.rk!==rk){const up=(hudC.rn||0)!==n;hudC.rk=rk;hudC.rn=n;const r=$('ral');r.innerHTML=n?`<b>${n}</b>ラリー<small class="${lethal?'lt':''}">${lethal?(top.side?'食らえば終わり！':'決まればとどめ！'):'威力 '+pw}</small>`:'';r.style.setProperty('--z',Math.min(1.75,1+n*.07));r.dataset.g=gear(n);if(up&&n){r.classList.remove('go');void r.offsetWidth;r.classList.add('go')}}
   // 勝つ手のお手本：手助け「あり」のとき、最初の相手だけ
-  let a=-1;if(REC.help&&!sim.over){if(c){if(c.t>=c.end-(c.showT||.4)&&c.show&&c.show[1]>=0)a=winOf(c.show[1])}else if(e&&!e.X&&f.numb<=0&&!sim.mine(0)&&(fi===0||e.rally<2&&fi===1))a=winOf(e.mt>0?e.to:e.s)}
+  let a=-1;if(REC.help&&!sim.over){if(sim.last){if(fi<2&&sim.last.t>=sim.last.at&&sim.last.pick<0)a=winOf(sim.last.s)}else if(sim.rush){const u=sim.rushU(sim.rush.i);if(fi<2&&u>.06)a=sim.need(sim.rush.seq[sim.rush.i])}else if(c){if(c.t>=c.end-(c.showT||.4)&&c.show&&c.show[1]>=0)a=winOf(c.show[1])}else if(e&&!e.X&&f.numb<=0&&!sim.mine(0)&&(fi===0||e.rally<2&&fi===1))a=winOf(e.mt>0?e.to:e.s)}
   if(hudC.a!==a){hudC.a=a;for(const s of [0,1,2])$('h'+s).classList.toggle('ans',s===a)}
   const nb=f.numb>.15&&!c&&!!e;if(hudC.nb!==nb){hudC.nb=nb;$('pad').classList.toggle('numb',nb)}
   const nr=f.hold>=0?sim.level(f):0;if(hudC.lv!==nr){hudC.lv=nr;$('pad').dataset.lv=nr}
-  if(fi===0&&!won(0)&&!sim.over){const s=f.st,t=sim.t;let m='';if(c)m='相手の頭の上に手が見えたら、勝つ手を押す';else if(!s.win&&e&&!e.ans)m=`${NAME[e.s]}が来た。光る「${NAME[winOf(e.s)]}」で打ち返せ`;else if(s.win<4)m=s.win?'いいぞ。返すほど速く、強くなる':'手を押すと、自分からも飛ばせる';else if(!s.late&&t>10)m='輪が金色になるまで待つと、威力が上がる';else if(s.serve&&t>20&&t<32&&!hintDone.c)m='長押しで大きな手を溜められる';else if(f.rage>=100)m='必殺「グチョパ砲」が使える';tip(m)}else tip('');
+  if(sim.last||sim.rush)tip('');else if(fi===0&&!won(0)&&!sim.over){const s=f.st,t=sim.t;let m='';if(c)m='相手の頭の上に手が見えたら、勝つ手を押す';else if(!s.win&&e&&!e.ans)m=`${NAME[e.s]}が来た。光る「${NAME[winOf(e.s)]}」で打ち返せ`;else if(s.win<4)m=s.win?'いいぞ。返すほど速く、強くなる':'手を押すと、自分からも飛ばせる';else if(!s.late&&t>10)m='輪が金色になるまで待つと、威力が上がる';else if(s.serve&&t>20&&t<32&&!hintDone.c)m='長押しで大きな手を溜められる';else if(f.rage>=100)m='必殺「グチョパ砲」が使える';tip(m)}else tip('');
 }
 const hintDone={};
 
 // ── 結果
-const TITLES={first:'じゃんけん王',god:'神の後出し',rally:'ラリー職人',perfect:'無傷の勝利',come:'大逆転',aiko:'あいこ制覇',one:'一撃必殺',king:'最強の手'};
+const TITLES={first:'じゃんけん王',god:'神の後出し',rally:'ラリー職人',perfect:'無傷の勝利',come:'大逆転',aiko:'あいこ制覇',one:'一撃必殺',rev:'根性復活',perf:'連続じゃんけん攻略',king:'最強の手'};
 let resData=null;
 function result(){
   mode='result';document.body.classList.remove('playing');const p=sim.f[0],c=sim.f[1],s=p.st,win=sim.over.win===0,ko=sim.over.ko,F=FOES[fi];
   if(!ko){bodies[sim.over.win].mode='win';bodies[1-sim.over.win].mode='lose'}
-  const fly=koInfo?koInfo.fly:0,score=Math.round((s.win*60+s.late*60+s.god*140+s.rally*120+s.aikoWin*200+s.maxDmg*12+(win?3000+p.hp*8+Math.max(0,RULE.time-sim.over.t)*40:0))/10)*10,got=[];
-  if(win){got.push('first');if(s.taken===0)got.push('perfect');if(p.minHp<=RULE.hp*.15)got.push('come');if(fi===4)got.push('king')}if(s.god>=6)got.push('god');if(s.rally>=10)got.push('rally');if(s.aikoWin>=3)got.push('aiko');if(s.maxDmg>=150)got.push('one');
+  const fly=koInfo?koInfo.fly:0,score=Math.round((s.win*60+s.late*60+s.god*140+s.rally*120+s.aikoWin*200+(s.rush||0)*600+(s.rev?800:0)+s.maxDmg*12+(win?3000+p.hp*8+Math.max(0,RULE.time-sim.over.t)*40:0))/10)*10,got=[];
+  if(win){got.push('first');if(s.taken===0)got.push('perfect');if(p.minHp<=RULE.hp*.15)got.push('come');if(fi===4)got.push('king')}if(s.god>=6)got.push('god');if(s.rally>=10)got.push('rally');if(s.aikoWin>=3)got.push('aiko');if(s.maxDmg>=150)got.push('one');if(win&&s.rev)got.push('rev');if(s.rush)got.push('perf');
   const had=REC.st[fi],bit=(win?1:0)|(s.rally>=F.ral?2:0)|(s.god>=F.god?4:0),open=win&&!(had&1)&&fi<4,king=win&&!(had&1)&&fi===4;REC.st[fi]=had|bit;
   const fresh=got.filter(k=>!REC.titles.includes(k));REC.titles.push(...fresh);const nb=score>REC.best,nr=s.rally>REC.maxRally;REC.best=Math.max(REC.best,score);REC.maxRally=Math.max(REC.maxRally,s.rally);REC.maxFly=Math.max(REC.maxFly,win?fly:0);if(win)REC.wins++;REC.played++;if(win)REC.rv=Math.min(4,fi+(open?1:0));save();
   resData={win,ko,word:koInfo?koInfo.word:null,fly,score,yen:town.yen,rally:s.rally,max:s.maxDmg,wmax:(win?p:c).st.maxDmg,foe:F.nick};
@@ -277,7 +304,7 @@ function perf(ms){warm++;if(capped||warm<40||document.hidden||ms>300)return;acc+
 let ended=false;
 function frame(rdt){
   if(replay){const r=stepReplay(rdt);if(r){camera(rdt);drawScene(r);if(vid.on)vid.paint();return}}
-  if(!paused)update(rdt);if(mode==='play'){hud();if(!paused)snd.tick(Math.min(1,sim.t/RULE.time*.6+(sim.hands[0]?sim.hands[0].rally*.06:0)))}
+  if(!paused)update(rdt);if(mode==='play'){hud();if(!paused)snd.tick(Math.min(1,sim.t/RULE.time*.5+(sim.hands[0]?sim.hands[0].rally*.09:0)+(sim.rush?.5:0)))}
   camera(paused?0:rdt);const S=snapshot();drawScene(S);
   if(shotWant&&koT>shotWant){grab();shotWant=0}
   if(!auto&&!paused&&mode==='play')record(S);
