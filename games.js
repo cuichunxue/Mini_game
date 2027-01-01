@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "324";
+window.GAMES_VERSION = "325";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1051,6 +1051,16 @@ window.GAMES = [
     emoji: "🥋",
     color: "#5a1410",
     accent: "#ffb52e"
+  },
+  {
+    id: "autobahn-king",
+    title: "AUTOBAHN KING",
+    description: "ドイツの速度無制限の高速道路を、時速500kmの向こう側まで駆け抜ける3Dレース。「制限解除」の標識をくぐったら全開だ。車のすぐ横をすり抜けてブーストをため、連続で決めるほど最高速が伸びる。パッシングで前の車をどかし、黒いライバルとゴールを争う。夕焼けの畑、黒い森、風車の丘、トンネル、谷にかかる橋、ネオンの街まで、16.6kmを約2分半。記録は最高速度のひとつだけ。今日は何km/h出せる？",
+    path: "games/autobahn-king/index.html",
+    noAudioHelper: true,
+    emoji: "🏎️",
+    color: "#3a1d3f",
+    accent: "#ffc21a"
   },
   {
     id: "tokyo-police-chase-king-2",
