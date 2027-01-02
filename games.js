@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "340";
+window.GAMES_VERSION = "341";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1051,6 +1051,16 @@ window.GAMES = [
     emoji: "🥋",
     color: "#5a1410",
     accent: "#ffb52e"
+  },
+  {
+    id: "fish-advance-king",
+    title: "FISH ADVANCE KING",
+    description: "6cmの小魚から、16mの古代ザメへ。自分より小さい魚を食べて大きくなる3D海中サバイバル。サンゴ礁、海藻の森、沈没船、外洋、そして水深1,100mの深海へと、進化しながら5つの海を渡る。大きい魚に狙われたら、とびかかる瞬間にダッシュでかわせ。成長すれば立場は逆転し、追ってきた相手も食べられる。各海の主は、ウツボ、オニカマス、シュモクザメ、シャチ、ダイオウイカ。突進をかわし、疲れたすきにかみついて倒せ。群れに飛びこむ連続食いは「食べほうだい」に突入する。スマホは左のボールと右のダッシュ、PCはキーボードで遊べる。",
+    path: "games/fish-advance-king/index.html",
+    noAudioHelper: true,
+    emoji: "🐟",
+    color: "#04465c",
+    accent: "#ff7a45"
   },
   {
     id: "cliff-road-king",
