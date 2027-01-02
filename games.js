@@ -14,7 +14,7 @@
  *
  * サイト上の「管理」画面からも追加・削除できます（その場合はこのブラウザだけに保存されます）。
  */
-window.GAMES_VERSION = "336";
+window.GAMES_VERSION = "337";
 
 /* 管理画面のパスワード（SHA-256 ハッシュ。パスワードそのものは書かない）
  * 変更するには: "mini-game-arcade:" + 新しいパスワード を SHA-256 にかけた値に置き換える */
@@ -1051,6 +1051,16 @@ window.GAMES = [
     emoji: "🥋",
     color: "#5a1410",
     accent: "#ffb52e"
+  },
+  {
+    id: "cliff-road-king",
+    title: "CLIFF ROAD KING",
+    description: "標高2,000mの断崖絶壁で、ライバル車19台を崖から落とす3D物理サバイバル。アクセルは自動、左右で寄せて体当たり。崖側の相手は落としやすいが、攻めるほど自分も崖に近づく。ガードレールの山道から、九十九折り、絶壁道路、雲海の尾根へと、道幅は12mから5mまで狭くなる。最後は外側から崩れ落ちる山頂の足場で決戦だ。攻撃型、逃走型、重量級、そして岩を積んだ大型ダンプのボスが待つ。落ちた瞬間は、負けても見せ場のリプレイになる。車は4種類、最高27,800点。スマホは左右のボタン、PCはキーボードで操作。",
+    path: "games/cliff-road-king/index.html",
+    noAudioHelper: true,
+    emoji: "⛰️",
+    color: "#4a3a2c",
+    accent: "#ffcb1f"
   },
   {
     id: "autobahn-king",
