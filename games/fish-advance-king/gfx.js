@@ -9,7 +9,7 @@ float caust(vec3 p){ vec2 q=(p.xz-uS.xz/uS.y*p.y)*uCS.y; float a=texture2D(uCa,q
 vec3 tone(vec3 c){ c*=uEx; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(.4545)); }
 vec3 fogIt(vec3 c,vec3 P){ vec3 v=P-uCam; float d=length(v); return mix(water(v/d),c*exp(-uExt*d),exp(-pow(d*uFog,1.35))); }
 vec3 uw(vec3 alb,vec3 N,vec3 P,float sp,float gl,float wrap){
-  vec3 V=normalize(uCam-P); float dep=exp(P.y*.022),nl=dot(N,uS),di=max((nl+wrap)/(1.+wrap),0.),ca=caust(P)*smoothstep(-.35,.5,N.y)*uCS.x;
+  vec3 V=normalize(uCam-P); float dep=exp(P.y*.0115),nl=dot(N,uS),di=max((nl+wrap)/(1.+wrap),0.),ca=caust(P)*smoothstep(-.35,.5,N.y)*uCS.x;
   vec3 L=uSun*dep*(di*(.55+ca*3.4))+mix(uDn*1.3,uUp*1.25+uMid*.3,N.y*.5+.5)*1.05;
   vec3 l=uLP-P; float ld=length(l); l/=ld; float at=1./(1.+ld*ld*.035); L+=uLC*at*max((dot(N,l)+.35)/1.35,0.);
   vec3 H=normalize(uS+V); float s=pow(max(dot(N,H),0.),gl)*sp; vec3 Hl=normalize(l+V); vec3 c=alb*L+uSun*dep*s*(.35+ca*3.)+uLC*at*pow(max(dot(N,Hl),0.),gl)*sp*.7;
@@ -34,7 +34,7 @@ void main(){ vec4 T=texture2D(uCol,vU); if(T.a<.5)discard; vec3 c=pow(T.rgb,vec3
   vec3 X=normalize(vX),Y=normalize(vY),Z=cross(X,Y),N=normalize(X*n.x+Y*n.y+Z*n.z),V=normalize(uCam-vP); if(dot(N,V)<0.&&vF.y>.5)N=-N;
   if(vF.y<.5){ float l=dot(c,vec3(.33)); sp*=.55+l*1.1; } else if(vF.y<1.5){ wr=.9; sp*=.3; } else if(eye){ sp=3.2; gl=130.; } else if(vF.y<3.5){ sp=.55; gl=34.; }
   c*=.92+.16*fract(vB.y*7.3); vec3 o=uw(c,N,vP,sp,gl,wr);
-  if(vF.y>.5&&vF.y<1.5)o+=c*uSun*exp(vP.y*.022)*pow(max(dot(-V,uS),0.),2.)*.55; /* ひれは光を通す */
+  if(vF.y>.5&&vF.y<1.5)o+=c*uSun*exp(vP.y*.0115)*pow(max(dot(-V,uS),0.),2.)*.55; /* ひれは光を通す */
   if(vF.y<.5){ float f0=pow(1.-max(dot(N,V),0.),3.); o+=(.5+.5*cos(6.283*(f0*1.2+vec3(0.,.33,.67))))*f0*sp*.10*(uUp+uSun*.2); } /* 虹色のつや */
   if(vF.y>4.5)o+=(uGlow+c*.3)*(1.5+.5*sin(uT*3.+vB.y*9.));
   float fr=pow(1.-max(dot(N,V),0.),2.2); o+=max(vB.x,0.)*(fr*.75+.05)*vec3(1.,.78,.34)*.62; o+=max(-vB.x,0.)*(fr*.8+.06)*vec3(1.,.07,.03)*.9; o+=step(2.,vB.x)*vec3(.55,.34,.06)*(.7+.3*sin(uT*9.)); o=mix(o,vec3(1.6,.5,.35),vB.z*.55); o+=mix(vec3(.5,.85,1.),uGlow,step(.01,uGlow.x))*vB.w*fr;
