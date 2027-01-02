@@ -120,7 +120,7 @@ class Game {
     if (f.st === 'pass') {
       if (!f.by && l > 17) f.w = [p.p[0] + f.sd[0] * 7, p.p[1] + 2.5, p.p[2] + f.sd[1] * 7]; else if (!f.by) { f.by = 1; f.w = [f.p[0] + f.d[0] * 90, f.p[1] + 3, f.p[2] + f.d[2] * 90]; }
       f.turn(f.w[0] - f.p[0], f.w[1] - f.p[1], f.w[2] - f.p[2], 1, sl); f.go(f.by ? 6.4 : f.t < 3 ? 2.6 : 8.5, sl, 1.5); this.threat = Math.max(this.threat, clamp(1 - l / 40, .15, .75));
-      const sees = f.t > 3 && l < 27 && c > .3 && !p.hide && !p.safe && this.pw.stop <= 0 && p.inv <= 0 && !this.blind(f.p, p.p); this.al = clamp(this.al + (sees ? (1.3 - l / 27) * (p.dash > 0 ? 1.5 : .95) : -.6) * dt, 0, 1); if (this.al >= 1) { f.st = 'hunt'; f.t = 0; this.emit('seen', { f }); }
+      const sees = f.t > 3 && l < 30 && c > .05 && !p.hide && !p.safe && this.pw.stop <= 0 && p.inv <= 0 && !this.blind(f.p, p.p); this.al = clamp(this.al + (sees ? (1.75 - l / 30) * (p.dash > 0 ? 1.4 : 1) : -.6) * dt, 0, 1); if (this.al >= 1) { f.st = 'hunt'; f.t = 0; this.emit('seen', { f }); }
       /* 尾をかじる */ const m = this.mouth(p), q = this.tail(f), e = Math.min(len3(m[0] - q[0], m[1] - q[1], m[2] - q[2]), len3(m[0] - f.p[0] + f.d[0] * f.len * .36, m[1] - f.p[1] + f.d[1] * f.len * .36, m[2] - f.p[2] + f.d[2] * f.len * .36)); if (e < p.len * .5 + f.len * .1 && (p.dash > 0 || p.safe)) { f.bit = 1; f.st = 'leave'; f.t = 0; this.wnd = 1; this.food += this.G.need * .1; const pt = 1000 * (this.k + 1); this.score += pt; p.hp = 100; p.sta = 1; p.bite = .2; this.emit('nip', { f, pt, at: m }); }
       else if (f.by && f.st === 'pass' && (c < 0 && l > 24 || f.t > 20)) { const pt = 400 * (this.k + 1); this.score += pt; p.hp = Math.min(100, p.hp + 25); p.sta = 1; f.st = 'leave'; f.t = 0; this.emit('safe', { pt }); }
     } else if (f.st === 'hunt') {
